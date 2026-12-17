@@ -183,19 +183,27 @@ jobs:
       - name: Publish Rust crate if CARGO_REGISTRY_TOKEN is set
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          RELEASE_VERSION: ${{ needs.prepare-release.outputs.release_version }}
         run: |
           if [ -z "${CARGO_REGISTRY_TOKEN}" ]; then
             echo "CARGO_REGISTRY_TOKEN secret is not configured; skipping crates.io publish."
             exit 0
           fi
+          if curl -fsSL -H "User-Agent: survey-obstacle-planner-ci" "https://crates.io/api/v1/crates/survey-obstacle-planner/${RELEASE_VERSION}" >/dev/null 2>&1; then
+            echo "survey-obstacle-planner@${RELEASE_VERSION} is already published on crates.io; skipping."
+            exit 0
+          fi
           cargo test --manifest-path rust/Cargo.toml
-          cargo publish --manifest-path rust/Cargo.toml --locked || cargo publish --manifest-path rust/Cargo.toml
+          cargo publish --manifest-path rust/Cargo.toml
 
   nuget-publish:
-    name: Publish to NuGet.org (when NUGET_API_KEY is configured)
+    name: Pack & Publish C# NuGet (GitHub Packages & Release)
     needs: [prepare-release]
     if: needs.prepare-release.outputs.should_publish == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Checkout release tag
         uses: actions/checkout@v4
@@ -206,34 +214,74 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
-      - name: Pack and publish NuGet package if NUGET_API_KEY is set
+      - name: Test and pack C# .NET NuGet package
+        run: |
+          dotnet test csharp/tests/SurveyObstaclePlanner.Tests/SurveyObstaclePlanner.Tests.csproj -c Release
+          dotnet pack csharp/src/SurveyObstaclePlanner/SurveyObstaclePlanner.csproj -c Release -o ./nupkg
+
+      - name: Upload NuGet package artifact for GitHub Release
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-package-distributions
+          path: nupkg/*.nupkg
+
+      - name: Push NuGet package to GitHub Packages (built-in GITHUB_TOKEN)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_OWNER: ${{ github.repository_owner }}
+        run: |
+          dotnet nuget add source \
+            --username "${REPO_OWNER}" \
+            --password "${GITHUB_TOKEN}" \
+            --store-password-in-clear-text \
+            --name github \
+            "https://nuget.pkg.github.com/${REPO_OWNER}/index.json"
+          dotnet nuget push ./nupkg/*.nupkg \
+            --api-key "${GITHUB_TOKEN}" \
+            --source github \
+            --skip-duplicate
+
+      - name: Push NuGet package to NuGet.org if NUGET_API_KEY is set
         env:
           NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
         run: |
           if [ -z "${NUGET_API_KEY}" ]; then
-            echo "NUGET_API_KEY secret is not configured; skipping NuGet.org publish."
+            echo "NUGET_API_KEY secret is not configured; published to GitHub Packages & Release only."
             exit 0
           fi
-          dotnet test csharp/tests/SurveyObstaclePlanner.Tests/SurveyObstaclePlanner.Tests.csproj -c Release
-          dotnet pack csharp/src/SurveyObstaclePlanner/SurveyObstaclePlanner.csproj -c Release -o ./nupkg
-          dotnet nuget push ./nupkg/*.nupkg --api-key "${NUGET_API_KEY}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          dotnet nuget push ./nupkg/*.nupkg \
+            --api-key "${NUGET_API_KEY}" \
+            --source https://api.nuget.org/v3/index.json \
+            --skip-duplicate
 
   github-release:
     name: Create GitHub Release
-    needs: [prepare-release, pypi-publish]
+    needs: [prepare-release, pypi-publish, nuget-publish]
     if: needs.prepare-release.outputs.should_publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Create GitHub Release for tag
+      - name: Download NuGet package artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: nuget-package-distributions
+          path: nupkg/
+
+      - name: Create GitHub Release and attach .nupkg asset
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.prepare-release.outputs.release_tag }}
         run: |
           if ! gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             gh release create "${RELEASE_TAG}" \
+              ./nupkg/*.nupkg \
               --repo "${GITHUB_REPOSITORY}" \
               --title "${RELEASE_TAG}" \
               --generate-notes
+          else
+            gh release upload "${RELEASE_TAG}" \
+              ./nupkg/*.nupkg \
+              --repo "${GITHUB_REPOSITORY}" \
+              --clobber
           fi

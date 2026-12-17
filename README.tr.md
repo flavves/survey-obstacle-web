@@ -222,7 +222,7 @@ dotnet test csharp/tests/SurveyObstaclePlanner.Tests/SurveyObstaclePlanner.Tests
 dotnet run --project csharp/examples/BasicSurvey/BasicSurvey.csproj -c Release
 ```
 
-Ayrıntılar için [`csharp/README.md`](csharp/README.md) dosyasına bakın.
+[GitHub Releases `.nupkg`](https://github.com/flavves/survey-obstacle-web/releases) indirme ve [GitHub Packages (NuGet)](https://github.com/flavves/survey-obstacle-web/packages) kurulum adımları için [`csharp/README.md`](csharp/README.md) dosyasına bakın.
 
 ## Web Uygulaması
 

@@ -18,6 +18,7 @@ ros2/build/
 ros2/install/
 ros2/log/
 rust/target/
+rust/Cargo.lock
 csharp/**/bin/
 csharp/**/obj/
 .vscode/
