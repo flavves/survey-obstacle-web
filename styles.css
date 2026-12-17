@@ -246,16 +246,206 @@
   /* Bottom HUD */
   .map-hud-bottom {
     position: absolute;
-    inset-block-end: 16px;
+    inset-block-end: 14px;
     inset-inline-start: 14px;
     inset-inline-end: 14px;
     z-index: 900;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .map-hud-bottom-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    pointer-events: none;
+  }
+
+  /* Flight / Drive Simulation Dock */
+  .sim-dock {
+    pointer-events: auto;
+    align-self: center;
+    inline-size: min(740px, 100%);
+    padding: 9px 12px 7px;
+    background: rgba(15, 23, 42, 0.93);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-elevated);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .sim-top-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+  }
+
+  .sim-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .sim-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-inline-size: 30px;
+    min-block-size: 30px;
+    padding: 0 9px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    font-size: 0.79rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .sim-btn-primary {
+    background: var(--accent-amber);
+    border-color: var(--accent-amber);
+    color: #0b111b;
+    font-weight: 700;
+    padding-inline: 11px;
+  }
+
+  @media (hover: hover) {
+    .sim-btn:hover:not(.sim-btn-primary):not([aria-disabled="true"]) {
+      background: var(--bg-surface-hover);
+    }
+    .sim-btn-primary:hover:not([aria-disabled="true"]) {
+      background: var(--accent-amber-deep);
+    }
+  }
+
+  .sim-telemetry {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sim-phase-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface-elevated);
+    color: var(--text-secondary);
+  }
+
+  .sim-phase-badge[data-phase="coverage"] {
+    background: rgba(250, 204, 21, 0.18);
+    border-color: rgba(250, 204, 21, 0.65);
+    color: var(--accent-amber);
+  }
+
+  .sim-phase-badge[data-phase="detour"] {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: rgba(56, 189, 248, 0.65);
+    color: var(--accent-cyan);
+  }
+
+  .sim-phase-badge[data-phase="approach"],
+  .sim-phase-badge[data-phase="return"] {
+    background: rgba(34, 197, 94, 0.18);
+    border-color: rgba(34, 197, 94, 0.65);
+    color: #86efac;
+  }
+
+  .sim-phase-badge[data-phase="turnaround"] {
+    background: rgba(192, 132, 252, 0.18);
+    border-color: rgba(192, 132, 252, 0.65);
+    color: #e9d5ff;
+  }
+
+  .sim-phase-badge[data-phase="hover"] {
+    background: rgba(249, 115, 22, 0.22);
+    border-color: rgba(249, 115, 22, 0.75);
+    color: #fdba74;
+  }
+
+  .sim-leg-text {
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .sim-meta-text {
+    color: var(--text-secondary);
+  }
+
+  .sim-right-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sim-speed-group {
+    display: inline-flex;
+    padding: 2px;
+    gap: 2px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+  }
+
+  .sim-speed-btn {
+    min-inline-size: 28px;
+    min-block-size: 24px;
+    padding: 0 5px;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+
+  .sim-speed-btn[aria-pressed="true"] {
+    background: var(--bg-surface-hover);
+    color: var(--accent-amber);
+    border-color: var(--border-strong);
+  }
+
+  .sim-follow-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .sim-progress-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sim-progress-row input[type="range"] {
+    flex: 1;
+    margin: 0;
+  }
+
+  .sim-percent {
+    min-inline-size: 36px;
+    text-align: right;
+    font-size: 0.74rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
   }
 
   .map-legend {
@@ -724,6 +914,12 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
+    cursor: pointer;
+  }
+
+  .obstacle-item.selected {
+    border-color: var(--accent-amber);
+    background: rgba(250, 204, 21, 0.08);
   }
 
   .obstacle-item-top {
@@ -899,6 +1095,111 @@
     background: #f59e0b;
     border: 2px solid #111827;
     cursor: ew-resize;
+  }
+
+  .poly-move-handle {
+    display: grid;
+    place-items: center;
+    inline-size: 22px;
+    block-size: 22px;
+    border-radius: 50%;
+    background: rgba(239, 68, 68, 0.92);
+    border: 2px solid #ffffff;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+    cursor: grab;
+  }
+
+  .poly-move-handle:active {
+    cursor: grabbing;
+  }
+
+  .leaflet-interactive.obstacle-draggable {
+    cursor: grab;
+  }
+
+  .map-canvas.dragging-obstacle,
+  .map-canvas.dragging-obstacle .leaflet-interactive {
+    cursor: grabbing !important;
+  }
+
+  .map-canvas.dragging-obstacle .vertex-obstacle,
+  .map-canvas.dragging-obstacle .circle-radius-handle {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Animated simulation vehicle & target markers */
+  .sim-vehicle-wrap {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 38px;
+    block-size: 38px;
+    pointer-events: none;
+  }
+
+  .sim-vehicle-aura {
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    border: 2px solid var(--accent-amber);
+    background: rgba(250, 204, 21, 0.22);
+    box-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
+  }
+
+  .sim-vehicle-wrap[data-phase="detour"] .sim-vehicle-aura {
+    border-color: var(--accent-cyan);
+    background: rgba(56, 189, 248, 0.24);
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
+  }
+
+  .sim-vehicle-wrap[data-phase="approach"] .sim-vehicle-aura,
+  .sim-vehicle-wrap[data-phase="return"] .sim-vehicle-aura {
+    border-color: var(--accent-green);
+    background: rgba(34, 197, 94, 0.24);
+    box-shadow: 0 0 14px rgba(34, 197, 94, 0.6);
+  }
+
+  .sim-vehicle-wrap[data-phase="turnaround"] .sim-vehicle-aura {
+    border-color: #c084fc;
+    background: rgba(192, 132, 252, 0.24);
+    box-shadow: 0 0 14px rgba(192, 132, 252, 0.6);
+  }
+
+  .sim-vehicle-wrap[data-phase="hover"] .sim-vehicle-aura {
+    border-color: #fb923c;
+    background: rgba(251, 146, 60, 0.34);
+    box-shadow: 0 0 18px rgba(251, 146, 60, 0.85);
+  }
+
+  .sim-vehicle-svg {
+    position: relative;
+    z-index: 2;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.75));
+  }
+
+  .sim-target-ring {
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: 50%;
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes sim-pulse {
+      0% { transform: scale(0.85); opacity: 1; }
+      70% { transform: scale(1.22); opacity: 0.35; }
+      100% { transform: scale(0.85); opacity: 1; }
+    }
+    .sim-target-ring {
+      animation: sim-pulse 1.1s ease-in-out infinite;
+    }
   }
 
   .mobile-only {

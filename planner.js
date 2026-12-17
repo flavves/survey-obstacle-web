@@ -1876,6 +1876,232 @@
     return polygons;
   }
 
+  // =========================================================================
+  // Mission Simulation Track Builder & Sampler
+  // =========================================================================
+
+  function buildSimulationTrack(result, options = {}) {
+    if (!result || !result.ok || !result.waypoints || result.waypoints.length < 2) {
+      return null;
+    }
+
+    const speed = Math.max(0.5, Number(options.speed) || 6);
+    const hoverAndCapture = Boolean(options.hoverAndCapture);
+    const home = options.homePosition || null;
+    const rawPoints = [];
+
+    const firstWp = result.waypoints[0];
+    const lastWp = result.waypoints[result.waypoints.length - 1];
+
+    if (home && options.routeApproach && geoDistance(home, firstWp.coord) > 0.05) {
+      rawPoints.push({
+        coord: home,
+        label: 'Home',
+        seq: 0,
+        coordType: CoordType.Interior,
+        role: 'home-start',
+        isSurveyBody: false,
+      });
+    }
+
+    // Find first and last non-interior survey indices to label approach/return legs accurately
+    let firstBodyIdx = 0;
+    while (firstBodyIdx < result.waypoints.length && result.waypoints[firstBodyIdx].coordType === CoordType.Interior) {
+      firstBodyIdx++;
+    }
+    let lastBodyIdx = result.waypoints.length - 1;
+    while (lastBodyIdx >= 0 && result.waypoints[lastBodyIdx].coordType === CoordType.Interior) {
+      lastBodyIdx--;
+    }
+
+    for (let i = 0; i < result.waypoints.length; ++i) {
+      const wp = result.waypoints[i];
+      rawPoints.push({
+        coord: wp.coord,
+        label: `WP ${wp.seq}`,
+        seq: wp.seq,
+        coordType: wp.coordType,
+        role: i < firstBodyIdx ? 'approach-wp' : i > lastBodyIdx ? 'return-wp' : 'waypoint',
+        isSurveyBody: i >= firstBodyIdx && i <= lastBodyIdx,
+      });
+    }
+
+    if (home && options.routeReturn && geoDistance(lastWp.coord, home) > 0.05) {
+      rawPoints.push({
+        coord: home,
+        label: 'Home (RTL)',
+        seq: lastWp.seq + 1,
+        coordType: CoordType.Interior,
+        role: 'home-end',
+        isSurveyBody: false,
+      });
+    }
+
+    if (rawPoints.length < 2) {
+      return null;
+    }
+
+    const points = [];
+    const legs = [];
+    let cumDist = 0;
+    let cumTime = 0;
+    let inCoverage = false;
+
+    for (let i = 0; i < rawPoints.length; ++i) {
+      const rp = rawPoints[i];
+      if (i > 0) {
+        const prev = points[points.length - 1];
+        const dist = geoDistance(prev.coord, rp.coord);
+        const bearing = dist > 1e-4 ? geoAzimuth(prev.coord, rp.coord) : legs.length > 0 ? legs[legs.length - 1].bearing : 0;
+        const travelTime = dist / speed;
+
+        let phase = 'detour';
+        if (prev.role === 'home-start' || prev.role === 'approach-wp' || rp.role === 'approach-wp') {
+          phase = 'approach';
+        } else if (rp.role === 'home-end' || prev.role === 'return-wp' || rp.role === 'return-wp') {
+          phase = 'return';
+        } else if (
+          inCoverage &&
+          (rp.coordType === CoordType.SurveyExit || rp.coordType === CoordType.InteriorHoverTrigger)
+        ) {
+          phase = 'coverage';
+        } else if (
+          (prev.coordType === CoordType.Turnaround && rp.coordType === CoordType.SurveyEntry) ||
+          (prev.coordType === CoordType.SurveyExit && rp.coordType === CoordType.Turnaround)
+        ) {
+          phase = 'turnaround';
+        } else {
+          phase = 'detour';
+        }
+
+        const startDist = cumDist;
+        const startTime = cumTime;
+        cumDist += dist;
+        cumTime += travelTime;
+
+        const isCaptureStop =
+          hoverAndCapture &&
+          (rp.coordType === CoordType.SurveyEntry ||
+            rp.coordType === CoordType.SurveyExit ||
+            rp.coordType === CoordType.InteriorHoverTrigger);
+        const holdSeconds = isCaptureStop ? 1.0 : 0;
+
+        const node = {
+          ...rp,
+          index: i,
+          cumulativeDistance: cumDist,
+          arrivalTime: cumTime,
+          departureTime: cumTime + holdSeconds,
+          holdSeconds,
+        };
+        points.push(node);
+
+        legs.push({
+          index: legs.length,
+          from: prev,
+          to: node,
+          distance: dist,
+          bearing,
+          phase,
+          startDistance: startDist,
+          endDistance: cumDist,
+          startTime,
+          endTime: cumTime,
+        });
+
+        cumTime += holdSeconds;
+      } else {
+        const isFirstCapture = hoverAndCapture && rp.coordType === CoordType.SurveyEntry;
+        const holdSeconds = isFirstCapture ? 1.0 : 0;
+        points.push({
+          ...rp,
+          index: 0,
+          cumulativeDistance: 0,
+          arrivalTime: 0,
+          departureTime: holdSeconds,
+          holdSeconds,
+        });
+        cumTime += holdSeconds;
+      }
+
+      if (rp.coordType === CoordType.SurveyEntry) {
+        inCoverage = true;
+      } else if (rp.coordType === CoordType.SurveyExit) {
+        inCoverage = false;
+      }
+    }
+
+    return {
+      points,
+      legs,
+      speed,
+      totalDistance: cumDist,
+      totalTime: cumTime,
+    };
+  }
+
+  function sampleSimulationTrack(track, rawTimeSec) {
+    if (!track || track.legs.length === 0) return null;
+    const timeSec = Math.max(0, Math.min(track.totalTime, Number(rawTimeSec) || 0));
+
+    // Check if currently holding at a hover-capture point
+    for (let i = 0; i < track.points.length; ++i) {
+      const pt = track.points[i];
+      if (pt.holdSeconds > 0 && timeSec >= pt.arrivalTime && timeSec < pt.departureTime) {
+        const legRef = i < track.legs.length ? track.legs[i] : track.legs[track.legs.length - 1];
+        return {
+          coord: pt.coord,
+          bearing: legRef.bearing,
+          phase: 'hover',
+          holding: true,
+          legIndex: Math.min(i, track.legs.length - 1),
+          leg: legRef,
+          legProgress: i < track.legs.length ? 0 : 1,
+          traveledDistance: pt.cumulativeDistance,
+          elapsedTime: timeSec,
+          progress: track.totalTime > 0 ? timeSec / track.totalTime : 0,
+          fromPoint: pt,
+          toPoint: pt,
+        };
+      }
+    }
+
+    // Find active leg
+    let activeLeg = track.legs[track.legs.length - 1];
+    for (let i = 0; i < track.legs.length; ++i) {
+      const leg = track.legs[i];
+      if (timeSec <= leg.endTime + 1e-9) {
+        activeLeg = leg;
+        break;
+      }
+    }
+
+    const duration = activeLeg.endTime - activeLeg.startTime;
+    const t = duration > 1e-9 ? Math.max(0, Math.min(1, (timeSec - activeLeg.startTime) / duration)) : 1;
+    const coord =
+      activeLeg.distance > 0.01
+        ? geoAtDistanceAndAzimuth(activeLeg.from.coord, activeLeg.distance * t, activeLeg.bearing)
+        : {
+            lat: activeLeg.from.coord.lat + (activeLeg.to.coord.lat - activeLeg.from.coord.lat) * t,
+            lon: activeLeg.from.coord.lon + (activeLeg.to.coord.lon - activeLeg.from.coord.lon) * t,
+          };
+
+    return {
+      coord,
+      bearing: activeLeg.bearing,
+      phase: activeLeg.phase,
+      holding: false,
+      legIndex: activeLeg.index,
+      leg: activeLeg,
+      legProgress: t,
+      traveledDistance: activeLeg.startDistance + activeLeg.distance * t,
+      elapsedTime: timeSec,
+      progress: track.totalTime > 0 ? timeSec / track.totalTime : 1,
+      fromPoint: activeLeg.from,
+      toPoint: activeLeg.to,
+    };
+  }
+
   return {
     GEOMETRY_TOLERANCE,
     DEFAULT_OBSTACLE_CLEARANCE,
@@ -1891,6 +2117,8 @@
     Area2D,
     SurveyPathPlanner,
     planSurvey,
+    buildSimulationTrack,
+    sampleSimulationTrack,
     exportToKML,
     exportToQGCPlan,
     exportToGeoJSON,

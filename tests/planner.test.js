@@ -347,3 +347,49 @@ test('planner error messages and KML exports support both English and Turkish lo
   assert.ok(kmlTr.includes('<name>Tam Uçuş Rotası (Flight Path)</name>'));
   assert.ok(kmlTr.includes('<name>Tarama Hatları (Coverage Transects)</name>'));
 });
+
+test('buildSimulationTrack and sampleSimulationTrack trace approach, coverage, detours, hover stops, and RTL', () => {
+  const { origin, polygon } = makeSquareField();
+  const proj = makeLocalProjection(origin);
+  const home = proj.toGeo({ x: -40, y: -50 });
+  const obs = { type: 'polygon', vertices: localRectToGeo(origin, 35, -65, 30, 30) };
+  const options = {
+    gridAngle: 0,
+    spacing: 20,
+    clearance: 2.0,
+    speed: 5,
+    hoverAndCapture: true,
+    triggerDistance: 30,
+    homePosition: home,
+    routeApproach: true,
+    routeReturn: true,
+  };
+
+  const res = planSurvey({ surveyPolygon: polygon, obstacles: [obs], options });
+  assert.equal(res.ok, true);
+
+  const track = planner.buildSimulationTrack(res, options);
+  assert.ok(track);
+  assert.equal(track.points[0].label, 'Home');
+  assert.equal(track.points[track.points.length - 1].label, 'Home (RTL)');
+  assert.ok(track.legs.some((l) => l.phase === 'approach'));
+  assert.ok(track.legs.some((l) => l.phase === 'coverage'));
+  assert.ok(track.legs.some((l) => l.phase === 'detour'));
+  assert.ok(track.legs.some((l) => l.phase === 'return'));
+  assert.ok(track.totalTime > track.totalDistance / options.speed, 'Hover capture pauses should add hold duration');
+
+  const startSample = planner.sampleSimulationTrack(track, 0);
+  const midSample = planner.sampleSimulationTrack(track, track.totalTime * 0.5);
+  const endSample = planner.sampleSimulationTrack(track, track.totalTime);
+  assert.equal(startSample.progress, 0);
+  assert.ok(midSample.traveledDistance > 0 && midSample.traveledDistance < track.totalDistance);
+  assert.ok(Math.abs(endSample.traveledDistance - track.totalDistance) < 0.01);
+  assert.ok(Number.isFinite(midSample.bearing) && midSample.bearing >= 0 && midSample.bearing <= 360);
+
+  // Verify hover pause is sampled accurately at first capture stop
+  const firstCapturePt = track.points.find((p) => p.holdSeconds > 0);
+  assert.ok(firstCapturePt);
+  const holdSample = planner.sampleSimulationTrack(track, firstCapturePt.arrivalTime + 0.5);
+  assert.equal(holdSample.holding, true);
+  assert.equal(holdSample.phase, 'hover');
+});
