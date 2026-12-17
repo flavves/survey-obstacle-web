@@ -8,9 +8,10 @@ import xml.etree.ElementTree as ET
 from collections.abc import Sequence
 from pathlib import Path
 
-from .formats import convert_mission, route_mission
+from .formats import DJI_DRONE_PROFILES, convert_mission, route_mission
 from .i18n import SUPPORTED_LANGUAGES
 from .models import EntryLocation
+from .planner import CAMERA_PRESETS, compute_camera_footprint
 
 
 def _parse_vertex_offsets(raw: str) -> list[float]:
@@ -22,7 +23,33 @@ def _add_common_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("input", help="Input mission file (.plan, .kml, .geojson, .waypoints)")
     parser.add_argument("-o", "--output", help="Output file path (format inferred from extension if --to omitted)")
     parser.add_argument("--from", dest="input_format", help="Explicit input format (plan, kml, geojson, waypoints)")
-    parser.add_argument("--to", dest="output_format", help="Output format (plan, kml, geojson, waypoints, gpx, csv)")
+    parser.add_argument("--to", dest="output_format", help="Output format (plan, kml, kmz, geojson, waypoints, gpx, csv)")
+    parser.add_argument(
+        "--camera",
+        choices=sorted(CAMERA_PRESETS.keys()),
+        default=None,
+        help="Camera preset to auto-compute spacing & trigger distance from altitude and overlaps",
+    )
+    parser.add_argument("--front-overlap", type=float, default=80.0, help="Camera front overlap %% (default: 80)")
+    parser.add_argument("--side-overlap", type=float, default=70.0, help="Camera side overlap %% (default: 70)")
+    parser.add_argument(
+        "--max-flight-time",
+        type=float,
+        default=None,
+        help="Split mission into multiple batteries with this max flight duration in minutes",
+    )
+    parser.add_argument(
+        "--battery-reserve",
+        type=float,
+        default=20.0,
+        help="Battery safety reserve percentage when splitting (default: 20)",
+    )
+    parser.add_argument(
+        "--dji-drone",
+        choices=sorted(DJI_DRONE_PROFILES.keys()),
+        default="mavic3e",
+        help="DJI drone/payload profile for .kmz WPML export (default: mavic3e)",
+    )
     parser.add_argument("--angle", type=float, default=None, help="Grid angle in degrees")
     parser.add_argument("--spacing", type=float, default=None, help="Transect spacing in meters")
     parser.add_argument("--clearance", type=float, default=None, help="Obstacle clearance in meters (default: 2.0)")
@@ -54,6 +81,16 @@ def _add_common_options(parser: argparse.ArgumentParser) -> None:
 
 def _extract_overrides(args: argparse.Namespace) -> dict:
     overrides: dict = {}
+    if args.camera is not None:
+        fp = compute_camera_footprint(
+            preset=args.camera,
+            altitude=args.altitude if args.altitude is not None else 30.0,
+            front_overlap=args.front_overlap,
+            side_overlap=args.side_overlap,
+        )
+        if args.spacing is None:
+            overrides["spacing"] = fp.spacing
+        overrides["trigger_distance"] = fp.trigger_distance
     if args.angle is not None:
         overrides["grid_angle"] = args.angle
     if args.spacing is not None:
@@ -111,23 +148,41 @@ def main(argv: Sequence[str] | None = None) -> int:
                 args.input,
                 input_format=args.input_format,
                 output_format=fmt,
-                output_path=args.output,
+                output_path=None if (args.max_flight_time is not None or fmt == "kmz") else args.output,
                 **overrides,
             )
             if not routed.ok:
                 print(f"Error ({routed.result.error_code}): {routed.result.error}", file=sys.stderr)
                 return 2
+            split_res = None
+            if args.max_flight_time is not None:
+                split_res = routed.split_by_battery(
+                    max_flight_time_sec=args.max_flight_time * 60.0,
+                    reserve_percent=args.battery_reserve,
+                )
             if args.output:
+                out_path = Path(args.output)
+                if split_res is not None or fmt == "kmz" or out_path.suffix.lower() == ".kmz":
+                    routed.save(
+                        out_path,
+                        fmt=fmt,
+                        drone_profile=args.dji_drone,
+                        battery_missions=split_res.missions if split_res and split_res.ok else None,
+                    )
                 stats = routed.stats
                 assert stats is not None
                 opt_note = f", optimal angle {routed.optimal_angle:.0f}°" if routed.auto_optimized and routed.optimal_angle is not None else ""
+                bat_note = f", {split_res.battery_count} batteries" if split_res and split_res.ok else ""
                 print(
-                    f"Saved {Path(args.output)} ({routed.output_format}) — "
+                    f"Saved {out_path} ({routed.output_format or out_path.suffix.lstrip('.')}) — "
                     f"{stats.transect_count} transects, {stats.waypoint_count} waypoints, "
-                    f"{stats.total_distance:.1f} m total (coverage {stats.coverage_distance:.1f} m{opt_note})"
+                    f"{stats.total_distance:.1f} m total (coverage {stats.coverage_distance:.1f} m{opt_note}{bat_note})"
                 )
             elif routed.content is not None:
-                sys.stdout.write(routed.content)
+                if isinstance(routed.content, bytes):
+                    sys.stdout.buffer.write(routed.content)
+                else:
+                    sys.stdout.write(routed.content)
             return 0
 
         if args.command == "convert":
@@ -147,6 +202,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             if args.output:
                 print(f"Converted {args.input} -> {args.output} ({fmt})")
+            elif isinstance(content, bytes):
+                sys.stdout.buffer.write(content)
             else:
                 sys.stdout.write(content)
             return 0

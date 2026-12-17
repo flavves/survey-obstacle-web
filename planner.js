@@ -2609,6 +2609,908 @@
     };
   }
 
+  // =========================================================================
+  // Camera Overlap / GSD Footprint Calculator
+  // =========================================================================
+
+  const CAMERA_PRESETS = Object.freeze({
+    mavic3e: Object.freeze({
+      id: 'mavic3e',
+      name: 'DJI Mavic 3 Enterprise (M3E)',
+      sensorWidthMm: 17.3,
+      sensorHeightMm: 13.0,
+      focalLengthMm: 12.29,
+      imageWidthPx: 5280,
+      imageHeightPx: 3956,
+      djiProfile: 'mavic3e',
+    }),
+    p4rtk: Object.freeze({
+      id: 'p4rtk',
+      name: 'DJI Phantom 4 RTK',
+      sensorWidthMm: 13.2,
+      sensorHeightMm: 8.8,
+      focalLengthMm: 8.8,
+      imageWidthPx: 5472,
+      imageHeightPx: 3648,
+      djiProfile: 'mavic3e',
+    }),
+    matrice30: Object.freeze({
+      id: 'matrice30',
+      name: 'DJI Matrice 30 Wide',
+      sensorWidthMm: 6.4,
+      sensorHeightMm: 4.8,
+      focalLengthMm: 4.5,
+      imageWidthPx: 4000,
+      imageHeightPx: 3000,
+      djiProfile: 'matrice30',
+    }),
+    sony_rx1r2: Object.freeze({
+      id: 'sony_rx1r2',
+      name: 'Sony RX1R II (35mm FF)',
+      sensorWidthMm: 35.9,
+      sensorHeightMm: 24.0,
+      focalLengthMm: 35.0,
+      imageWidthPx: 7952,
+      imageHeightPx: 5304,
+      djiProfile: 'm300_p1',
+    }),
+    sony_a6000: Object.freeze({
+      id: 'sony_a6000',
+      name: 'Sony A6000 (20mm APS-C)',
+      sensorWidthMm: 23.5,
+      sensorHeightMm: 15.6,
+      focalLengthMm: 20.0,
+      imageWidthPx: 6000,
+      imageHeightPx: 4000,
+      djiProfile: 'mavic3e',
+    }),
+  });
+
+  function computeCameraFootprint({
+    preset = null,
+    altitude = 30,
+    sensorWidthMm,
+    sensorHeightMm,
+    focalLengthMm,
+    imageWidthPx,
+    imageHeightPx,
+    frontOverlap = 80,
+    sideOverlap = 70,
+    landscape = true,
+  } = {}) {
+    const base = preset && CAMERA_PRESETS[preset] ? CAMERA_PRESETS[preset] : CAMERA_PRESETS.mavic3e;
+    const alt = Math.max(1, Number(altitude) || 30);
+    const sw = Math.max(0.1, Number(sensorWidthMm ?? base.sensorWidthMm) || base.sensorWidthMm);
+    const sh = Math.max(0.1, Number(sensorHeightMm ?? base.sensorHeightMm) || base.sensorHeightMm);
+    const fl = Math.max(0.1, Number(focalLengthMm ?? base.focalLengthMm) || base.focalLengthMm);
+    const iw = Math.max(1, Math.round(Number(imageWidthPx ?? base.imageWidthPx) || base.imageWidthPx));
+    const ih = Math.max(1, Math.round(Number(imageHeightPx ?? base.imageHeightPx) || base.imageHeightPx));
+    const fOv = Math.max(0, Math.min(95, Number(frontOverlap) || 0));
+    const sOv = Math.max(0, Math.min(95, Number(sideOverlap) || 0));
+
+    const acrossSensor = landscape ? sw : sh;
+    const alongSensor = landscape ? sh : sw;
+    const footprintWidthM = (alt * acrossSensor) / fl;
+    const footprintHeightM = (alt * alongSensor) / fl;
+    const gsdCmPerPx = ((alt * sw) / (fl * iw)) * 100;
+    const spacingM = Math.max(1.0, footprintWidthM * (1 - sOv / 100));
+    const triggerDistanceM = Math.max(1.0, footprintHeightM * (1 - fOv / 100));
+
+    return {
+      preset: preset || base.id,
+      altitude: alt,
+      sensorWidthMm: sw,
+      sensorHeightMm: sh,
+      focalLengthMm: fl,
+      imageWidthPx: iw,
+      imageHeightPx: ih,
+      frontOverlap: fOv,
+      sideOverlap: sOv,
+      landscape: Boolean(landscape),
+      footprintWidthM: Number(footprintWidthM.toFixed(2)),
+      footprintHeightM: Number(footprintHeightM.toFixed(2)),
+      gsdCmPerPx: Number(gsdCmPerPx.toFixed(2)),
+      spacing: Number(spacingM.toFixed(1)),
+      triggerDistance: Number(triggerDistanceM.toFixed(1)),
+    };
+  }
+
+  // =========================================================================
+  // Multi-Battery Mission Splitter (Obstacle-Aware Swap Return & Resume Legs)
+  // =========================================================================
+
+  const BATTERY_PALETTE = Object.freeze([
+    '#facc15',
+    '#fb923c',
+    '#4ade80',
+    '#f472b6',
+    '#a78bfa',
+    '#34d399',
+    '#f87171',
+    '#60a5fa',
+  ]);
+
+  function polylineGeoDist(coords) {
+    let total = 0;
+    for (let i = 1; i < coords.length; ++i) {
+      total += geoDistance(coords[i - 1], coords[i]);
+    }
+    return total;
+  }
+
+  function buildSwapObstaclePlanner(surveyPolygon, obstacles, homeCoord, extraCoords, clearance) {
+    const validObs = (obstacles || []).filter((o) => !o.inclusion);
+    if (!validObs.length || !surveyPolygon || surveyPolygon.length < 3) return null;
+    const origin = surveyPolygon[0];
+    const proj = makeLocalProjection(origin);
+    let obstacleArea = new Area2D([]);
+    const margin = Math.max(0, Number(clearance) || DEFAULT_OBSTACLE_CLEARANCE) + ROUTING_TOLERANCE;
+    for (const obs of validObs) {
+      if (obs.type === 'polygon' && obs.vertices && obs.vertices.length >= 3) {
+        const area = Area2D.fromPolygon(obs.vertices.map((c) => proj.toLocal(c)));
+        if (!area.isEmpty()) obstacleArea = obstacleArea.united(area.expanded(margin));
+      } else if (obs.type === 'circle' && obs.center && Number(obs.radius) > 0) {
+        const cLocal = proj.toLocal(obs.center);
+        const r = Number(obs.radius) + margin;
+        const oct = [];
+        const step = (2 * Math.PI) / CIRCLE_SIDES;
+        const cosHalf = Math.cos(step / 2);
+        const outerR = r / cosHalf;
+        for (let i = 0; i < CIRCLE_SIDES; ++i) {
+          const ang = (i + 0.5) * step;
+          oct.push({ x: cLocal.x + outerR * Math.cos(ang), y: cLocal.y + outerR * Math.sin(ang) });
+        }
+        const area = Area2D.fromPolygon(oct);
+        if (!area.isEmpty()) obstacleArea = obstacleArea.united(area);
+      }
+    }
+    if (obstacleArea.isEmpty()) return null;
+
+    const bounds = obstacleArea.boundingRect();
+    let left = bounds.left;
+    let right = bounds.right;
+    let top = bounds.top;
+    let bottom = bounds.bottom;
+    const allGeo = [...surveyPolygon, ...(extraCoords || [])];
+    if (homeCoord) allGeo.push(homeCoord);
+    for (const c of allGeo) {
+      const p = proj.toLocal(c);
+      if (p.x < left) left = p.x;
+      if (p.x > right) right = p.x;
+      if (p.y < top) top = p.y;
+      if (p.y > bottom) bottom = p.y;
+    }
+    const pad = margin + 10;
+    const flightArea = Area2D.fromRect(left - pad, top - pad, right + pad, bottom + pad);
+    const planner = new SurveyPathPlanner(flightArea.subtracted(obstacleArea));
+    return { proj, planner };
+  }
+
+  function routeBetweenCoords(swapCtx, fromCoord, toCoord) {
+    if (!fromCoord || !toCoord) return [];
+    if (geoDistance(fromCoord, toCoord) < 0.25) return [fromCoord, toCoord];
+    if (swapCtx) {
+      const path = swapCtx.planner.shortestPath(swapCtx.proj.toLocal(fromCoord), swapCtx.proj.toLocal(toCoord));
+      if (path.length >= 2) return path.map((p) => swapCtx.proj.toGeo(p));
+    }
+    return [fromCoord, toCoord];
+  }
+
+  function splitMissionByBattery({
+    result,
+    surveyPolygon = [],
+    obstacles = [],
+    options = {},
+    maxFlightTimeSec = 900,
+    reservePercent = 20,
+  } = {}) {
+    const maxSec = Math.max(60, Number(maxFlightTimeSec) || 900);
+    const resPct = Math.max(0, Math.min(60, Number(reservePercent) || 0));
+    const usableSec = maxSec * (1 - resPct / 100);
+
+    if (!result || !result.ok || !result.transects || result.transects.length === 0) {
+      return {
+        ok: false,
+        batteryCount: 0,
+        maxFlightTimeSec: maxSec,
+        reservePercent: resPct,
+        usableTimeSec: usableSec,
+        missions: [],
+      };
+    }
+
+    const speed = Math.max(0.5, Number(options.speed) || 5.0);
+    const altitude = Math.max(1, Number(options.altitude) || 30.0);
+    const triggerDist = Math.max(0, Number(options.triggerDistance) || 0);
+    const hoverMode = Boolean(options.hoverAndCapture);
+    const home = options.homePosition || result.waypoints[0].coord;
+    const useHomeLegs = Boolean(options.homePosition);
+
+    const sampleCoords = result.waypoints.map((w) => w.coord);
+    const swapCtx = buildSwapObstaclePlanner(surveyPolygon, obstacles, home, sampleCoords, options.clearance);
+
+    // Strip any outer Home approach/departure interior nodes that planSurvey prepended/appended
+    const rawTransects = result.transects.map((tr) => tr.slice());
+    if (result.approachPoints && result.approachPoints.length > 0 && rawTransects.length > 0) {
+      const apCount = result.approachPoints.length;
+      if (rawTransects[0].length > apCount) {
+        rawTransects[0] = rawTransects[0].slice(apCount);
+      }
+    }
+    if (result.departurePoints && result.departurePoints.length > 0 && rawTransects.length > 0) {
+      const dpCount = result.departurePoints.length;
+      const lastTr = rawTransects[rawTransects.length - 1];
+      if (lastTr.length > dpCount) {
+        rawTransects[rawTransects.length - 1] = lastTr.slice(0, lastTr.length - dpCount);
+      }
+    }
+
+    // Separate each transect's core points from trailing inter-transect detour waypoints
+    const units = rawTransects.map((tr) => {
+      let lastCoreIdx = tr.length - 1;
+      for (let i = tr.length - 1; i >= 0; --i) {
+        if (tr[i].coordType !== CoordType.Interior) {
+          lastCoreIdx = i;
+          break;
+        }
+      }
+      const core = tr.slice(0, lastCoreIdx + 1);
+      const trailingTransit = tr.slice(lastCoreIdx + 1);
+      let coreDist = 0;
+      let coreCovDist = 0;
+      let coreHoverCount = 0;
+      let inCov = false;
+      for (let i = 0; i < core.length; ++i) {
+        if (core[i].coordType === CoordType.InteriorHoverTrigger) coreHoverCount++;
+        if (i > 0) {
+          const d = geoDistance(core[i - 1].coord, core[i].coord);
+          coreDist += d;
+          if (inCov) coreCovDist += d;
+        }
+        if (core[i].coordType === CoordType.SurveyEntry) inCov = true;
+        else if (core[i].coordType === CoordType.SurveyExit) inCov = false;
+      }
+      return {
+        core,
+        trailingTransit,
+        entryCoord: core[0].coord,
+        exitCoord: core[core.length - 1].coord,
+        coreDist,
+        coreCovDist,
+        coreHoverCount,
+      };
+    });
+
+    const groups = [];
+    let currentGroup = [];
+    let currentDist = 0;
+    let currentHover = 0;
+    let currentApproachPath = [];
+
+    for (let idx = 0; idx < units.length; ++idx) {
+      const unit = units[idx];
+      if (currentGroup.length === 0) {
+        currentApproachPath = routeBetweenCoords(swapCtx, home, unit.entryCoord);
+        currentDist = useHomeLegs ? polylineGeoDist(currentApproachPath) : 0;
+        currentDist += unit.coreDist;
+        currentHover = unit.coreHoverCount;
+        currentGroup = [unit];
+        continue;
+      }
+
+      const prevUnit = currentGroup[currentGroup.length - 1];
+      const linkCoords = [
+        prevUnit.exitCoord,
+        ...prevUnit.trailingTransit.map((p) => p.coord),
+        unit.entryCoord,
+      ];
+      const linkDist = polylineGeoDist(linkCoords);
+      const returnPath = routeBetweenCoords(swapCtx, unit.exitCoord, home);
+      const returnDist = useHomeLegs ? polylineGeoDist(returnPath) : 0;
+
+      const projectedDist = currentDist + linkDist + unit.coreDist + returnDist;
+      const projectedTime = projectedDist / speed + (currentHover + unit.coreHoverCount) * 2.0;
+
+      if (projectedTime > usableSec) {
+        groups.push({
+          units: currentGroup,
+          approachPath: currentApproachPath,
+          returnPath: routeBetweenCoords(swapCtx, prevUnit.exitCoord, home),
+        });
+        currentApproachPath = routeBetweenCoords(swapCtx, home, unit.entryCoord);
+        currentDist = (useHomeLegs ? polylineGeoDist(currentApproachPath) : 0) + unit.coreDist;
+        currentHover = unit.coreHoverCount;
+        currentGroup = [unit];
+      } else {
+        currentDist += linkDist + unit.coreDist;
+        currentHover += unit.coreHoverCount;
+        currentGroup.push(unit);
+      }
+    }
+
+    if (currentGroup.length > 0) {
+      const lastUnit = currentGroup[currentGroup.length - 1];
+      groups.push({
+        units: currentGroup,
+        approachPath: currentApproachPath,
+        returnPath: routeBetweenCoords(swapCtx, lastUnit.exitCoord, home),
+      });
+    }
+
+    const totalBatteries = groups.length;
+    const missions = groups.map((grp, gIdx) => {
+      const transects = [];
+      const waypoints = [];
+      const coverageSegments = [];
+      const transitSegments = [];
+      const approachPoints =
+        useHomeLegs || gIdx > 0 ? grp.approachPath.slice(1, -1) : [];
+      const departurePoints =
+        useHomeLegs || gIdx < totalBatteries - 1 ? grp.returnPath.slice(1, -1) : [];
+
+      for (let uIdx = 0; uIdx < grp.units.length; ++uIdx) {
+        const u = grp.units[uIdx];
+        const tr = u.core.slice();
+        if (uIdx === 0 && approachPoints.length > 0) {
+          for (let i = approachPoints.length - 1; i >= 0; --i) {
+            tr.unshift({ coord: approachPoints[i], coordType: CoordType.Interior });
+          }
+        }
+        if (uIdx < grp.units.length - 1 && u.trailingTransit.length > 0) {
+          tr.push(...u.trailingTransit);
+        }
+        if (uIdx === grp.units.length - 1 && departurePoints.length > 0) {
+          for (const dp of departurePoints) {
+            tr.push({ coord: dp, coordType: CoordType.Interior });
+          }
+        }
+        transects.push(tr);
+      }
+
+      let seq = 1;
+      let totalDist = 0;
+      let covDist = 0;
+      let transitDist = 0;
+      let hoverShots = 0;
+      let prevWp = null;
+      let inCoverage = false;
+
+      for (let ti = 0; ti < transects.length; ++ti) {
+        for (const item of transects[ti]) {
+          const wp = {
+            seq: seq++,
+            coord: item.coord,
+            coordType: item.coordType,
+            transectIndex: ti,
+            altitude,
+          };
+          waypoints.push(wp);
+          if (item.coordType === CoordType.InteriorHoverTrigger) hoverShots++;
+          if (prevWp) {
+            const d = geoDistance(prevWp.coord, wp.coord);
+            totalDist += d;
+            if (inCoverage) {
+              covDist += d;
+              coverageSegments.push([prevWp.coord, wp.coord]);
+            } else {
+              transitDist += d;
+              transitSegments.push([prevWp.coord, wp.coord]);
+            }
+          }
+          if (item.coordType === CoordType.SurveyEntry) inCoverage = true;
+          else if (item.coordType === CoordType.SurveyExit) inCoverage = false;
+          prevWp = wp;
+        }
+      }
+
+      let transitionDist = 0;
+      if ((useHomeLegs || gIdx > 0) && waypoints.length > 0) {
+        transitionDist += geoDistance(home, waypoints[0].coord);
+      }
+      if ((useHomeLegs || gIdx < totalBatteries - 1) && waypoints.length > 0) {
+        transitionDist += geoDistance(waypoints[waypoints.length - 1].coord, home);
+      }
+      totalDist += transitionDist;
+
+      const hoverDelaySec = hoverShots * 2.0;
+      const estimatedTimeSec = totalDist / speed + hoverDelaySec;
+      const cameraShots = hoverMode
+        ? hoverShots + transects.length * 2
+        : triggerDist > 0
+          ? Math.floor(covDist / triggerDist) + transects.length
+          : 0;
+
+      const partStats = {
+        transectCount: transects.length,
+        waypointCount: waypoints.length,
+        totalDistance: totalDist,
+        coverageDistance: covDist,
+        transitDistance: transitDist,
+        transitionDistance: transitionDist,
+        rawSurveyAreaSqM: result.stats ? result.stats.rawSurveyAreaSqM : 0,
+        surveyAreaSqM: result.stats ? result.stats.surveyAreaSqM : 0,
+        effectiveAreaSqM: result.stats ? result.stats.effectiveAreaSqM : 0,
+        cameraShots,
+        hoverDelaySeconds: hoverDelaySec,
+        estimatedTimeSeconds: estimatedTimeSec,
+        unoptimizedDistance: null,
+        savedBy2Opt: 0,
+        savedBy2OptPercent: 0,
+      };
+
+      const partResult = {
+        ok: true,
+        error: '',
+        errorCode: '',
+        obstacleAvoidanceActive: result.obstacleAvoidanceActive,
+        transects,
+        waypoints,
+        coverageSegments,
+        transitSegments,
+        approachPoints,
+        departurePoints,
+        expandedObstacleRings: result.expandedObstacleRings || [],
+        effectiveSurveyRings: result.effectiveSurveyRings || [],
+        adjustedVertices: result.adjustedVertices || [],
+        boundaryAdjusted: Boolean(result.boundaryAdjusted),
+        startVertexIndex: result.startVertexIndex ?? null,
+        autoOptimized: Boolean(result.autoOptimized),
+        optimalAngle: result.optimalAngle ?? null,
+        evaluatedCandidates: result.evaluatedCandidates || 0,
+        stats: partStats,
+      };
+
+      return {
+        index: gIdx + 1,
+        color: BATTERY_PALETTE[gIdx % BATTERY_PALETTE.length],
+        homePosition: home,
+        result: partResult,
+        transects,
+        waypoints,
+        coverageSegments,
+        transitSegments,
+        approachPoints,
+        departurePoints,
+        totalDistance: totalDist,
+        coverageDistance: covDist,
+        estimatedTimeSeconds: estimatedTimeSec,
+        waypointCount: waypoints.length,
+        transectCount: transects.length,
+        cameraShots,
+      };
+    });
+
+    return {
+      ok: true,
+      batteryCount: missions.length,
+      maxFlightTimeSec: maxSec,
+      reservePercent: resPct,
+      usableTimeSec: usableSec,
+      missions,
+    };
+  }
+
+  // =========================================================================
+  // DJI Pilot 2 WPML 1.0.2 (.kmz ZIP archive) Exporter (Zero External Deps)
+  // =========================================================================
+
+  const DJI_DRONE_PROFILES = Object.freeze({
+    mavic3e: Object.freeze({
+      id: 'mavic3e',
+      name: 'DJI Mavic 3 Enterprise (M3E)',
+      droneEnumValue: 77,
+      droneSubEnumValue: 0,
+      payloadEnumValue: 66,
+      payloadPositionIndex: 0,
+    }),
+    mavic3t: Object.freeze({
+      id: 'mavic3t',
+      name: 'DJI Mavic 3 Thermal (M3T)',
+      droneEnumValue: 77,
+      droneSubEnumValue: 1,
+      payloadEnumValue: 67,
+      payloadPositionIndex: 0,
+    }),
+    mavic3m: Object.freeze({
+      id: 'mavic3m',
+      name: 'DJI Mavic 3 Multispectral (M3M)',
+      droneEnumValue: 77,
+      droneSubEnumValue: 2,
+      payloadEnumValue: 68,
+      payloadPositionIndex: 0,
+    }),
+    matrice30: Object.freeze({
+      id: 'matrice30',
+      name: 'DJI Matrice 30 / 30T',
+      droneEnumValue: 67,
+      droneSubEnumValue: 0,
+      payloadEnumValue: 52,
+      payloadPositionIndex: 0,
+    }),
+    m300_p1: Object.freeze({
+      id: 'm300_p1',
+      name: 'DJI Matrice 300/350 RTK + P1',
+      droneEnumValue: 60,
+      droneSubEnumValue: 0,
+      payloadEnumValue: 50,
+      payloadPositionIndex: 0,
+    }),
+  });
+
+  function computeCrc32(bytes) {
+    let crc = 0xffffffff;
+    for (let i = 0; i < bytes.length; ++i) {
+      crc ^= bytes[i];
+      for (let bit = 0; bit < 8; ++bit) {
+        crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+      }
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  function encodeUtf8Bytes(str) {
+    if (typeof TextEncoder !== 'undefined') {
+      return new TextEncoder().encode(str);
+    }
+    const encoded = unescape(encodeURIComponent(str));
+    const out = new Uint8Array(encoded.length);
+    for (let i = 0; i < encoded.length; ++i) out[i] = encoded.charCodeAt(i);
+    return out;
+  }
+
+  function buildZipStore(entries) {
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    for (const entry of entries) {
+      const nameBytes = encodeUtf8Bytes(entry.name);
+      const dataBytes = entry.data instanceof Uint8Array ? entry.data : encodeUtf8Bytes(String(entry.data));
+      const crc = computeCrc32(dataBytes);
+      const size = dataBytes.length;
+
+      const localHeader = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(localHeader.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true); // UTF-8 filename flag
+      lv.setUint16(8, 0, true); // STORE (no compression)
+      lv.setUint16(10, 0, true);
+      lv.setUint16(12, 0x21, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, size, true);
+      lv.setUint32(22, size, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      localHeader.set(nameBytes, 30);
+
+      localParts.push(localHeader, dataBytes);
+
+      const centralHeader = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(centralHeader.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, 0, true);
+      cv.setUint16(14, 0x21, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, size, true);
+      cv.setUint32(24, size, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      centralHeader.set(nameBytes, 46);
+
+      centralParts.push(centralHeader);
+      offset += localHeader.length + size;
+    }
+
+    const centralSize = centralParts.reduce((acc, part) => acc + part.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+
+    const totalLen = offset + centralSize + eocd.length;
+    const archive = new Uint8Array(totalLen);
+    let cursor = 0;
+    for (const p of localParts) {
+      archive.set(p, cursor);
+      cursor += p.length;
+    }
+    for (const p of centralParts) {
+      archive.set(p, cursor);
+      cursor += p.length;
+    }
+    archive.set(eocd, cursor);
+    return archive;
+  }
+
+  function buildDjiWpmlDocuments({
+    options = {},
+    result,
+    batteryMissions = null,
+    droneProfile = 'mavic3e',
+    gimbalPitchDeg = -90,
+  } = {}) {
+    const profile = DJI_DRONE_PROFILES[droneProfile] || DJI_DRONE_PROFILES.mavic3e;
+    const alt = Math.max(2, Number(options.altitude) || 30);
+    const speed = Math.max(1, Math.min(15, Number(options.speed) || 5));
+    const triggerDist = Math.max(0, Number(options.triggerDistance) || 0);
+    const hoverMode = Boolean(options.hoverAndCapture);
+    const nowMs = Date.now();
+
+    const waylineSets =
+      Array.isArray(batteryMissions) && batteryMissions.length > 0
+        ? batteryMissions.map((m) => m.waypoints || [])
+        : [result && result.waypoints ? result.waypoints : []];
+
+    const validSets = waylineSets.filter((wps) => wps.length >= 2);
+    if (validSets.length === 0) {
+      throw new Error('Cannot export DJI KMZ: mission needs at least 2 waypoints.');
+    }
+
+    const missionConfigXml = [
+      '    <wpml:missionConfig>',
+      '      <wpml:flyToWaylineMode>safely</wpml:flyToWaylineMode>',
+      '      <wpml:finishAction>goHome</wpml:finishAction>',
+      '      <wpml:exitOnRCLost>executeLostAction</wpml:exitOnRCLost>',
+      '      <wpml:executeRCLostAction>goBack</wpml:executeRCLostAction>',
+      `      <wpml:takeOffSecurityHeight>${Math.max(20, Math.round(alt))}</wpml:takeOffSecurityHeight>`,
+      `      <wpml:globalTransitionalSpeed>${Math.min(15, Math.max(speed, 8)).toFixed(1)}</wpml:globalTransitionalSpeed>`,
+      '      <wpml:droneInfo>',
+      `        <wpml:droneEnumValue>${profile.droneEnumValue}</wpml:droneEnumValue>`,
+      `        <wpml:droneSubEnumValue>${profile.droneSubEnumValue}</wpml:droneSubEnumValue>`,
+      '      </wpml:droneInfo>',
+      '      <wpml:payloadInfo>',
+      `        <wpml:payloadEnumValue>${profile.payloadEnumValue}</wpml:payloadEnumValue>`,
+      '        <wpml:payloadSubEnumValue>0</wpml:payloadSubEnumValue>',
+      `        <wpml:payloadPositionIndex>${profile.payloadPositionIndex}</wpml:payloadPositionIndex>`,
+      '      </wpml:payloadInfo>',
+      '    </wpml:missionConfig>',
+    ].join('\n');
+
+    function buildActionGroups(waypoints) {
+      const byIndex = new Map();
+      let groupId = 0;
+
+      // Aim camera nadir (-90 deg) at the first waypoint
+      byIndex.set(0, [
+        [
+          '        <wpml:actionGroup>',
+          `          <wpml:actionGroupId>${groupId++}</wpml:actionGroupId>`,
+          '          <wpml:actionGroupStartIndex>0</wpml:actionGroupStartIndex>',
+          '          <wpml:actionGroupEndIndex>0</wpml:actionGroupEndIndex>',
+          '          <wpml:actionGroupMode>sequence</wpml:actionGroupMode>',
+          '          <wpml:actionTrigger>',
+          '            <wpml:actionTriggerType>reachPoint</wpml:actionTriggerType>',
+          '          </wpml:actionTrigger>',
+          '          <wpml:action>',
+          '            <wpml:actionId>0</wpml:actionId>',
+          '            <wpml:actionActuatorFunc>gimbalRotate</wpml:actionActuatorFunc>',
+          '            <wpml:actionActuatorFuncParam>',
+          '              <wpml:gimbalHeadingYawBase>north</wpml:gimbalHeadingYawBase>',
+          '              <wpml:gimbalRotateMode>absoluteAngle</wpml:gimbalRotateMode>',
+          '              <wpml:gimbalPitchRotateEnable>1</wpml:gimbalPitchRotateEnable>',
+          `              <wpml:gimbalPitchRotateAngle>${Number(gimbalPitchDeg).toFixed(1)}</wpml:gimbalPitchRotateAngle>`,
+          '              <wpml:gimbalRollRotateEnable>0</wpml:gimbalRollRotateEnable>',
+          '              <wpml:gimbalRollRotateAngle>0</wpml:gimbalRollRotateAngle>',
+          '              <wpml:gimbalYawRotateEnable>0</wpml:gimbalYawRotateEnable>',
+          '              <wpml:gimbalYawRotateAngle>0</wpml:gimbalYawRotateAngle>',
+          '              <wpml:gimbalRotateTimeEnable>0</wpml:gimbalRotateTimeEnable>',
+          '              <wpml:gimbalRotateTime>0</wpml:gimbalRotateTime>',
+          `              <wpml:payloadPositionIndex>${profile.payloadPositionIndex}</wpml:payloadPositionIndex>`,
+          '            </wpml:actionActuatorFuncParam>',
+          '          </wpml:action>',
+          '        </wpml:actionGroup>',
+        ].join('\n'),
+      ]);
+
+      function pushGroup(idx, xmlStr) {
+        if (!byIndex.has(idx)) byIndex.set(idx, []);
+        byIndex.get(idx).push(xmlStr);
+      }
+
+      if (hoverMode) {
+        for (let i = 0; i < waypoints.length; ++i) {
+          const ct = waypoints[i].coordType;
+          if (ct === CoordType.SurveyEntry || ct === CoordType.InteriorHoverTrigger || ct === CoordType.SurveyExit) {
+            pushGroup(
+              i,
+              [
+                '        <wpml:actionGroup>',
+                `          <wpml:actionGroupId>${groupId++}</wpml:actionGroupId>`,
+                `          <wpml:actionGroupStartIndex>${i}</wpml:actionGroupStartIndex>`,
+                `          <wpml:actionGroupEndIndex>${i}</wpml:actionGroupEndIndex>`,
+                '          <wpml:actionGroupMode>sequence</wpml:actionGroupMode>',
+                '          <wpml:actionTrigger>',
+                '            <wpml:actionTriggerType>reachPoint</wpml:actionTriggerType>',
+                '          </wpml:actionTrigger>',
+                '          <wpml:action>',
+                '            <wpml:actionId>0</wpml:actionId>',
+                '            <wpml:actionActuatorFunc>takePhoto</wpml:actionActuatorFunc>',
+                '            <wpml:actionActuatorFuncParam>',
+                `              <wpml:payloadPositionIndex>${profile.payloadPositionIndex}</wpml:payloadPositionIndex>`,
+                '              <wpml:useGlobalPayloadLensIndex>0</wpml:useGlobalPayloadLensIndex>',
+                '            </wpml:actionActuatorFuncParam>',
+                '          </wpml:action>',
+                '        </wpml:actionGroup>',
+              ].join('\n')
+            );
+          }
+        }
+      } else if (triggerDist > 0) {
+        let entryIdx = -1;
+        for (let i = 0; i < waypoints.length; ++i) {
+          const ct = waypoints[i].coordType;
+          if (ct === CoordType.SurveyEntry) {
+            entryIdx = i;
+          } else if (ct === CoordType.SurveyExit && entryIdx >= 0 && i > entryIdx) {
+            pushGroup(
+              entryIdx,
+              [
+                '        <wpml:actionGroup>',
+                `          <wpml:actionGroupId>${groupId++}</wpml:actionGroupId>`,
+                `          <wpml:actionGroupStartIndex>${entryIdx}</wpml:actionGroupStartIndex>`,
+                `          <wpml:actionGroupEndIndex>${i}</wpml:actionGroupEndIndex>`,
+                '          <wpml:actionGroupMode>sequence</wpml:actionGroupMode>',
+                '          <wpml:actionTrigger>',
+                '            <wpml:actionTriggerType>multipleDistance</wpml:actionTriggerType>',
+                `            <wpml:actionTriggerParam>${triggerDist.toFixed(1)}</wpml:actionTriggerParam>`,
+                '          </wpml:actionTrigger>',
+                '          <wpml:action>',
+                '            <wpml:actionId>0</wpml:actionId>',
+                '            <wpml:actionActuatorFunc>takePhoto</wpml:actionActuatorFunc>',
+                '            <wpml:actionActuatorFuncParam>',
+                `              <wpml:payloadPositionIndex>${profile.payloadPositionIndex}</wpml:payloadPositionIndex>`,
+                '              <wpml:useGlobalPayloadLensIndex>0</wpml:useGlobalPayloadLensIndex>',
+                '            </wpml:actionActuatorFuncParam>',
+                '          </wpml:action>',
+                '        </wpml:actionGroup>',
+              ].join('\n')
+            );
+            entryIdx = -1;
+          }
+        }
+      }
+
+      return byIndex;
+    }
+
+    function buildPlacemarks(waypoints, isWayline) {
+      const actionsByIdx = buildActionGroups(waypoints);
+      return waypoints
+        .map((wp, idx) => {
+          const wpAlt = Number.isFinite(wp.altitude) ? wp.altitude : alt;
+          const groups = actionsByIdx.get(idx) || [];
+          const heightTag = isWayline
+            ? `        <wpml:executeHeight>${wpAlt.toFixed(2)}</wpml:executeHeight>`
+            : [
+                `        <wpml:ellipsoidHeight>${wpAlt.toFixed(2)}</wpml:ellipsoidHeight>`,
+                `        <wpml:height>${wpAlt.toFixed(2)}</wpml:height>`,
+              ].join('\n');
+          return [
+            '      <Placemark>',
+            '        <Point>',
+            `          <coordinates>${wp.coord.lon.toFixed(7)},${wp.coord.lat.toFixed(7)}</coordinates>`,
+            '        </Point>',
+            `        <wpml:index>${idx}</wpml:index>`,
+            heightTag,
+            `        <wpml:waypointSpeed>${speed.toFixed(1)}</wpml:waypointSpeed>`,
+            '        <wpml:waypointHeadingParam>',
+            '          <wpml:waypointHeadingMode>followWayline</wpml:waypointHeadingMode>',
+            '          <wpml:waypointHeadingAngle>0</wpml:waypointHeadingAngle>',
+            '          <wpml:waypointPoiPoint>0.000000,0.000000,0.000000</wpml:waypointPoiPoint>',
+            '          <wpml:waypointHeadingAngleEnable>0</wpml:waypointHeadingAngleEnable>',
+            '          <wpml:waypointHeadingPathMode>followBadArc</wpml:waypointHeadingPathMode>',
+            '        </wpml:waypointHeadingParam>',
+            '        <wpml:waypointTurnParam>',
+            '          <wpml:waypointTurnMode>toPointAndStopWithDiscontinuityCurvature</wpml:waypointTurnMode>',
+            '          <wpml:waypointTurnDampingDist>0</wpml:waypointTurnDampingDist>',
+            '        </wpml:waypointTurnParam>',
+            '        <wpml:useStraightLine>1</wpml:useStraightLine>',
+            ...groups,
+            '      </Placemark>',
+          ].join('\n');
+        })
+        .join('\n');
+    }
+
+    const templateFolders = validSets
+      .map((wps, fIdx) =>
+        [
+          '    <Folder>',
+          '      <wpml:templateType>waypoint</wpml:templateType>',
+          `      <wpml:templateId>${fIdx}</wpml:templateId>`,
+          '      <wpml:waylineCoordinateSysParam>',
+          '        <wpml:coordinateMode>WGS84</wpml:coordinateMode>',
+          '        <wpml:heightMode>relativeToStartPoint</wpml:heightMode>',
+          '        <wpml:positioningType>GPS</wpml:positioningType>',
+          '      </wpml:waylineCoordinateSysParam>',
+          `      <wpml:autoFlightSpeed>${speed.toFixed(1)}</wpml:autoFlightSpeed>`,
+          `      <wpml:globalHeight>${alt.toFixed(2)}</wpml:globalHeight>`,
+          '      <wpml:caliFlightEnable>0</wpml:caliFlightEnable>',
+          '      <wpml:gimbalPitchMode>usePointSetting</wpml:gimbalPitchMode>',
+          '      <wpml:globalWaypointHeadingParam>',
+          '        <wpml:waypointHeadingMode>followWayline</wpml:waypointHeadingMode>',
+          '        <wpml:waypointHeadingAngle>0</wpml:waypointHeadingAngle>',
+          '        <wpml:waypointPoiPoint>0.000000,0.000000,0.000000</wpml:waypointPoiPoint>',
+          '        <wpml:waypointHeadingPathMode>followBadArc</wpml:waypointHeadingPathMode>',
+          '      </wpml:globalWaypointHeadingParam>',
+          '      <wpml:globalWaypointTurnMode>toPointAndStopWithDiscontinuityCurvature</wpml:globalWaypointTurnMode>',
+          '      <wpml:globalUseStraightLine>1</wpml:globalUseStraightLine>',
+          buildPlacemarks(wps, false),
+          '    </Folder>',
+        ].join('\n')
+      )
+      .join('\n');
+
+    const waylineFolders = validSets
+      .map((wps, fIdx) => {
+        const distM = polylineGeoDist(wps.map((w) => w.coord));
+        const durSec = distM / speed;
+        return [
+          '    <Folder>',
+          `      <wpml:templateId>${fIdx}</wpml:templateId>`,
+          '      <wpml:executeHeightMode>relativeToStartPoint</wpml:executeHeightMode>',
+          `      <wpml:waylineId>${fIdx}</wpml:waylineId>`,
+          `      <wpml:distance>${distM.toFixed(2)}</wpml:distance>`,
+          `      <wpml:duration>${durSec.toFixed(1)}</wpml:duration>`,
+          `      <wpml:autoFlightSpeed>${speed.toFixed(1)}</wpml:autoFlightSpeed>`,
+          buildPlacemarks(wps, true),
+          '    </Folder>',
+        ].join('\n');
+      })
+      .join('\n');
+
+    const templateKml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:wpml="http://www.dji.com/wpmz/1.0.2">',
+      '  <Document>',
+      '    <wpml:author>survey-obstacle-planner</wpml:author>',
+      `    <wpml:createTime>${nowMs}</wpml:createTime>`,
+      `    <wpml:updateTime>${nowMs}</wpml:updateTime>`,
+      missionConfigXml,
+      templateFolders,
+      '  </Document>',
+      '</kml>',
+      '',
+    ].join('\n');
+
+    const waylinesWpml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:wpml="http://www.dji.com/wpmz/1.0.2">',
+      '  <Document>',
+      missionConfigXml,
+      waylineFolders,
+      '  </Document>',
+      '</kml>',
+      '',
+    ].join('\n');
+
+    return { templateKml, waylinesWpml };
+  }
+
+  function exportToDJIKMZ(params) {
+    const { templateKml, waylinesWpml } = buildDjiWpmlDocuments(params);
+    return buildZipStore([
+      { name: 'wpmz/template.kml', data: templateKml },
+      { name: 'wpmz/waylines.wpml', data: waylinesWpml },
+    ]);
+  }
+
   return {
     GEOMETRY_TOLERANCE,
     DEFAULT_OBSTACLE_CLEARANCE,
@@ -2617,6 +3519,8 @@
     MAX_TRANSECT_COUNT,
     CoordType,
     EntryLocation,
+    CAMERA_PRESETS,
+    DJI_DRONE_PROFILES,
     makeLocalProjection,
     geoDistance,
     geoAzimuth,
@@ -2625,11 +3529,15 @@
     SurveyPathPlanner,
     planSurvey,
     findOptimalSurveyPlan,
+    computeCameraFootprint,
+    splitMissionByBattery,
     buildSimulationTrack,
     sampleSimulationTrack,
     exportToKML,
     exportToQGCPlan,
     exportToGeoJSON,
+    exportToDJIKMZ,
+    buildDjiWpmlDocuments,
     parseKMLPolygons,
     circleToGeoRing,
     coordTypeLabel,

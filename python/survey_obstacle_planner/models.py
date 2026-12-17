@@ -230,6 +230,87 @@ class SimulationSample:
     to_point: SimulationPoint
 
 
+@dataclass(frozen=True)
+class CameraPreset:
+    """Photogrammetry camera sensor and lens specification."""
+
+    id: str
+    name: str
+    sensor_width_mm: float
+    sensor_height_mm: float
+    focal_length_mm: float
+    image_width_px: int
+    image_height_px: int
+    dji_profile: str = "mavic3e"
+
+
+@dataclass(frozen=True)
+class CameraFootprint:
+    """Computed ground footprint, GSD, transect spacing, and camera trigger spacing."""
+
+    preset: str
+    altitude: float
+    sensor_width_mm: float
+    sensor_height_mm: float
+    focal_length_mm: float
+    image_width_px: int
+    image_height_px: int
+    front_overlap: float
+    side_overlap: float
+    landscape: bool
+    footprint_width_m: float
+    footprint_height_m: float
+    gsd_cm_per_px: float
+    spacing: float
+    trigger_distance: float
+
+
+@dataclass(frozen=True)
+class DjiDroneProfile:
+    """DJI WPML 1.0.2 aircraft and payload enum identifiers."""
+
+    id: str
+    name: str
+    drone_enum_value: int
+    drone_sub_enum_value: int
+    payload_enum_value: int
+    payload_position_index: int = 0
+
+
+@dataclass
+class BatteryMissionPart:
+    """Single battery flight segment produced by multi-battery splitting."""
+
+    index: int
+    color: str
+    home_position: GeoPoint
+    result: PlanResult
+    transects: list[list[tuple[GeoPoint, CoordType]]]
+    waypoints: list[PlannedWaypoint]
+    coverage_segments: list[tuple[GeoPoint, GeoPoint]]
+    transit_segments: list[tuple[GeoPoint, GeoPoint]]
+    approach_points: list[GeoPoint]
+    departure_points: list[GeoPoint]
+    total_distance: float
+    coverage_distance: float
+    estimated_time_seconds: float
+    waypoint_count: int
+    transect_count: int
+    camera_shots: int
+
+
+@dataclass
+class BatterySplitResult:
+    """Output of splitting a survey mission across multiple batteries."""
+
+    ok: bool
+    battery_count: int
+    max_flight_time_sec: float
+    reserve_percent: float
+    usable_time_sec: float
+    missions: list[BatteryMissionPart] = field(default_factory=list)
+
+
 def coerce_geo_point(item: GeoPoint | Sequence[float] | dict) -> GeoPoint:
     """Convert GeoPoint, (lat, lon[, alt]) sequence, or dict to GeoPoint."""
     if isinstance(item, GeoPoint):

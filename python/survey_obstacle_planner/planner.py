@@ -21,6 +21,10 @@ from .geo import (
 )
 from .i18n import get_planner_messages
 from .models import (
+    BatteryMissionPart,
+    BatterySplitResult,
+    CameraFootprint,
+    CameraPreset,
     CircleObstacle,
     CoordType,
     EntryLocation,
@@ -1557,4 +1561,458 @@ def sample_simulation_track(track: SimulationTrack, elapsed_seconds: float) -> S
         progress=t_sec / track.total_time if track.total_time > 0.0 else 1.0,
         from_point=active_leg.start,
         to_point=active_leg.end,
+    )
+
+
+# =========================================================================
+# Camera Overlap / GSD Footprint Calculator
+# =========================================================================
+
+CAMERA_PRESETS: dict[str, CameraPreset] = {
+    "mavic3e": CameraPreset(
+        id="mavic3e",
+        name="DJI Mavic 3 Enterprise (M3E)",
+        sensor_width_mm=17.3,
+        sensor_height_mm=13.0,
+        focal_length_mm=12.29,
+        image_width_px=5280,
+        image_height_px=3956,
+        dji_profile="mavic3e",
+    ),
+    "p4rtk": CameraPreset(
+        id="p4rtk",
+        name="DJI Phantom 4 RTK",
+        sensor_width_mm=13.2,
+        sensor_height_mm=8.8,
+        focal_length_mm=8.8,
+        image_width_px=5472,
+        image_height_px=3648,
+        dji_profile="mavic3e",
+    ),
+    "matrice30": CameraPreset(
+        id="matrice30",
+        name="DJI Matrice 30 Wide",
+        sensor_width_mm=6.4,
+        sensor_height_mm=4.8,
+        focal_length_mm=4.5,
+        image_width_px=4000,
+        image_height_px=3000,
+        dji_profile="matrice30",
+    ),
+    "sony_rx1r2": CameraPreset(
+        id="sony_rx1r2",
+        name="Sony RX1R II (35mm FF)",
+        sensor_width_mm=35.9,
+        sensor_height_mm=24.0,
+        focal_length_mm=35.0,
+        image_width_px=7952,
+        image_height_px=5304,
+        dji_profile="m300_p1",
+    ),
+    "sony_a6000": CameraPreset(
+        id="sony_a6000",
+        name="Sony A6000 (20mm APS-C)",
+        sensor_width_mm=23.5,
+        sensor_height_mm=15.6,
+        focal_length_mm=20.0,
+        image_width_px=6000,
+        image_height_px=4000,
+        dji_profile="mavic3e",
+    ),
+}
+
+
+def compute_camera_footprint(
+    *,
+    preset: str | None = None,
+    altitude: float = 30.0,
+    sensor_width_mm: float | None = None,
+    sensor_height_mm: float | None = None,
+    focal_length_mm: float | None = None,
+    image_width_px: int | None = None,
+    image_height_px: int | None = None,
+    front_overlap: float = 80.0,
+    side_overlap: float = 70.0,
+    landscape: bool = True,
+) -> CameraFootprint:
+    """Compute photogrammetry GSD, footprint dimensions, transect spacing, and trigger distance."""
+    base = CAMERA_PRESETS.get(preset or "", CAMERA_PRESETS["mavic3e"])
+    alt = max(1.0, float(altitude))
+    sw = max(0.1, float(sensor_width_mm if sensor_width_mm is not None else base.sensor_width_mm))
+    sh = max(0.1, float(sensor_height_mm if sensor_height_mm is not None else base.sensor_height_mm))
+    fl = max(0.1, float(focal_length_mm if focal_length_mm is not None else base.focal_length_mm))
+    iw = max(1, round(image_width_px if image_width_px is not None else base.image_width_px))
+    ih = max(1, round(image_height_px if image_height_px is not None else base.image_height_px))
+    f_ov = max(0.0, min(95.0, float(front_overlap)))
+    s_ov = max(0.0, min(95.0, float(side_overlap)))
+
+    across_sensor = sw if landscape else sh
+    along_sensor = sh if landscape else sw
+    footprint_w = (alt * across_sensor) / fl
+    footprint_h = (alt * along_sensor) / fl
+    gsd_cm = ((alt * sw) / (fl * iw)) * 100.0
+    spacing_m = max(1.0, footprint_w * (1.0 - s_ov / 100.0))
+    trigger_m = max(1.0, footprint_h * (1.0 - f_ov / 100.0))
+
+    return CameraFootprint(
+        preset=preset or base.id,
+        altitude=alt,
+        sensor_width_mm=sw,
+        sensor_height_mm=sh,
+        focal_length_mm=fl,
+        image_width_px=iw,
+        image_height_px=ih,
+        front_overlap=f_ov,
+        side_overlap=s_ov,
+        landscape=bool(landscape),
+        footprint_width_m=round(footprint_w, 2),
+        footprint_height_m=round(footprint_h, 2),
+        gsd_cm_per_px=round(gsd_cm, 2),
+        spacing=round(spacing_m, 1),
+        trigger_distance=round(trigger_m, 1),
+    )
+
+
+# =========================================================================
+# Multi-Battery Mission Splitter (Obstacle-Aware Swap Return & Resume Legs)
+# =========================================================================
+
+BATTERY_PALETTE: tuple[str, ...] = (
+    "#facc15",
+    "#fb923c",
+    "#4ade80",
+    "#f472b6",
+    "#a78bfa",
+    "#34d399",
+    "#f87171",
+    "#60a5fa",
+)
+
+
+def _polyline_geo_dist(coords: Sequence[GeoPoint]) -> float:
+    total = 0.0
+    for i in range(1, len(coords)):
+        total += geo_distance(coords[i - 1], coords[i])
+    return total
+
+
+def _build_swap_obstacle_planner(
+    survey_polygon: Sequence[GeoPoint],
+    obstacles: Sequence[Obstacle],
+    home_coord: GeoPoint,
+    extra_coords: Sequence[GeoPoint],
+    clearance: float,
+) -> tuple[LocalProjection, SurveyPathPlanner] | None:
+    valid_obs = [o for o in obstacles if not o.inclusion]
+    if not valid_obs or len(survey_polygon) < 3:
+        return None
+    proj = LocalProjection(survey_polygon[0])
+    margin = max(0.0, float(clearance)) + ROUTING_TOLERANCE
+    expanded: list[BaseGeometry] = []
+    for obs in valid_obs:
+        if isinstance(obs, PolygonObstacle) and len(obs.vertices) >= 3:
+            pts = [proj.to_local(c) for c in obs.vertices]
+            poly = make_valid(Polygon([(p[0], p[1]) for p in pts]))
+            if not poly.is_empty:
+                expanded.append(make_valid(poly.buffer(margin, join_style="mitre", mitre_limit=10.0)))
+        elif isinstance(obs, CircleObstacle) and obs.radius > 0:
+            c_loc = proj.to_local(obs.center)
+            r = float(obs.radius) + margin
+            step = (2.0 * math.pi) / CIRCLE_SIDES
+            outer_r = r / math.cos(step / 2.0)
+            oct_pts = [
+                (c_loc[0] + outer_r * math.cos((i + 0.5) * step), c_loc[1] + outer_r * math.sin((i + 0.5) * step))
+                for i in range(CIRCLE_SIDES)
+            ]
+            poly = make_valid(Polygon(oct_pts))
+            if not poly.is_empty:
+                expanded.append(poly)
+
+    if not expanded:
+        return None
+    obstacle_area = make_valid(unary_union(expanded))
+    if obstacle_area.is_empty:
+        return None
+
+    minx, miny, maxx, maxy = obstacle_area.bounds
+    for c in (*survey_polygon, *extra_coords, home_coord):
+        p = proj.to_local(c)
+        minx = min(minx, p[0])
+        maxx = max(maxx, p[0])
+        miny = min(miny, p[1])
+        maxy = max(maxy, p[1])
+
+    pad = margin + 10.0
+    flight_area = box(minx - pad, miny - pad, maxx + pad, maxy + pad)
+    free_area = make_valid(flight_area.difference(obstacle_area))
+    if free_area.is_empty:
+        return None
+    return proj, SurveyPathPlanner(free_area)
+
+
+def _route_between_coords(
+    swap_ctx: tuple[LocalProjection, SurveyPathPlanner] | None,
+    from_coord: GeoPoint,
+    to_coord: GeoPoint,
+) -> list[GeoPoint]:
+    if geo_distance(from_coord, to_coord) < 0.25:
+        return [from_coord, to_coord]
+    if swap_ctx is not None:
+        proj, planner = swap_ctx
+        path = planner.shortest_path(proj.to_local(from_coord), proj.to_local(to_coord))
+        if len(path) >= 2:
+            return [proj.to_geo(p) for p in path]
+    return [from_coord, to_coord]
+
+
+def split_mission_by_battery(
+    result: PlanResult,
+    *,
+    survey_polygon: Sequence[GeoPoint] = (),
+    obstacles: Sequence[Obstacle] = (),
+    options: SurveyOptions | None = None,
+    max_flight_time_sec: float = 900.0,
+    reserve_percent: float = 20.0,
+) -> BatterySplitResult:
+    """Split a planned mission across multiple batteries with obstacle-avoiding swap legs."""
+    max_sec = max(60.0, float(max_flight_time_sec))
+    res_pct = max(0.0, min(60.0, float(reserve_percent)))
+    usable_sec = max_sec * (1.0 - res_pct / 100.0)
+
+    if not result.ok or not result.transects or not result.waypoints:
+        return BatterySplitResult(
+            ok=False,
+            battery_count=0,
+            max_flight_time_sec=max_sec,
+            reserve_percent=res_pct,
+            usable_time_sec=usable_sec,
+            missions=[],
+        )
+
+    opts = options or SurveyOptions()
+    speed = max(0.5, float(opts.speed))
+    altitude = max(1.0, float(opts.altitude))
+    trigger_dist = max(0.0, float(opts.trigger_distance))
+    hover_mode = bool(opts.hover_and_capture)
+    home = opts.home_position if opts.home_position is not None else result.waypoints[0].coord
+    use_home_legs = opts.home_position is not None
+
+    sample_coords = [w.coord for w in result.waypoints]
+    swap_ctx = _build_swap_obstacle_planner(survey_polygon, obstacles, home, sample_coords, opts.clearance)
+
+    raw_transects = [list(tr) for tr in result.transects]
+    if result.approach_points and raw_transects:
+        ap_count = len(result.approach_points)
+        if len(raw_transects[0]) > ap_count:
+            raw_transects[0] = raw_transects[0][ap_count:]
+    if result.departure_points and raw_transects:
+        dp_count = len(result.departure_points)
+        if len(raw_transects[-1]) > dp_count:
+            raw_transects[-1] = raw_transects[-1][:-dp_count]
+
+    units: list[dict] = []
+    for tr in raw_transects:
+        last_core = len(tr) - 1
+        for i in range(len(tr) - 1, -1, -1):
+            if tr[i][1] != CoordType.INTERIOR:
+                last_core = i
+                break
+        core = tr[: last_core + 1]
+        trailing = tr[last_core + 1 :]
+        core_dist = 0.0
+        core_hover = 0
+        for i, (c, ct) in enumerate(core):
+            if ct == CoordType.INTERIOR_HOVER_TRIGGER:
+                core_hover += 1
+            if i > 0:
+                core_dist += geo_distance(core[i - 1][0], c)
+        units.append(
+            {
+                "core": core,
+                "trailing": trailing,
+                "entry": core[0][0],
+                "exit": core[-1][0],
+                "core_dist": core_dist,
+                "core_hover": core_hover,
+            }
+        )
+
+    groups: list[dict] = []
+    cur_group: list[dict] = []
+    cur_dist = 0.0
+    cur_hover = 0
+    cur_approach: list[GeoPoint] = []
+
+    for unit in units:
+        if not cur_group:
+            cur_approach = _route_between_coords(swap_ctx, home, unit["entry"])
+            cur_dist = (_polyline_geo_dist(cur_approach) if use_home_legs else 0.0) + unit["core_dist"]
+            cur_hover = unit["core_hover"]
+            cur_group = [unit]
+            continue
+
+        prev_unit = cur_group[-1]
+        link_coords = [prev_unit["exit"], *(c for c, _ in prev_unit["trailing"]), unit["entry"]]
+        link_dist = _polyline_geo_dist(link_coords)
+        ret_path = _route_between_coords(swap_ctx, unit["exit"], home)
+        ret_dist = _polyline_geo_dist(ret_path) if use_home_legs else 0.0
+
+        projected_dist = cur_dist + link_dist + unit["core_dist"] + ret_dist
+        projected_time = projected_dist / speed + (cur_hover + unit["core_hover"]) * 2.0
+
+        if projected_time > usable_sec:
+            groups.append(
+                {
+                    "units": cur_group,
+                    "approach": cur_approach,
+                    "ret": _route_between_coords(swap_ctx, prev_unit["exit"], home),
+                }
+            )
+            cur_approach = _route_between_coords(swap_ctx, home, unit["entry"])
+            cur_dist = (_polyline_geo_dist(cur_approach) if use_home_legs else 0.0) + unit["core_dist"]
+            cur_hover = unit["core_hover"]
+            cur_group = [unit]
+        else:
+            cur_dist += link_dist + unit["core_dist"]
+            cur_hover += unit["core_hover"]
+            cur_group.append(unit)
+
+    if cur_group:
+        groups.append(
+            {
+                "units": cur_group,
+                "approach": cur_approach,
+                "ret": _route_between_coords(swap_ctx, cur_group[-1]["exit"], home),
+            }
+        )
+
+    total_batteries = len(groups)
+    missions: list[BatteryMissionPart] = []
+
+    for g_idx, grp in enumerate(groups):
+        transects: list[list[tuple[GeoPoint, CoordType]]] = []
+        approach_pts = grp["approach"][1:-1] if (use_home_legs or g_idx > 0) else []
+        departure_pts = grp["ret"][1:-1] if (use_home_legs or g_idx < total_batteries - 1) else []
+
+        grp_units = grp["units"]
+        for u_idx, u in enumerate(grp_units):
+            tr = list(u["core"])
+            if u_idx == 0 and approach_pts:
+                tr = [(p, CoordType.INTERIOR) for p in approach_pts] + tr
+            if u_idx < len(grp_units) - 1 and u["trailing"]:
+                tr.extend(u["trailing"])
+            if u_idx == len(grp_units) - 1 and departure_pts:
+                tr.extend((p, CoordType.INTERIOR) for p in departure_pts)
+            transects.append(tr)
+
+        waypoints: list[PlannedWaypoint] = []
+        cov_segs: list[tuple[GeoPoint, GeoPoint]] = []
+        trans_segs: list[tuple[GeoPoint, GeoPoint]] = []
+        seq = 1
+        total_dist = 0.0
+        cov_dist = 0.0
+        transit_dist = 0.0
+        hover_shots = 0
+        prev_wp: PlannedWaypoint | None = None
+        in_cov = False
+
+        for ti, tr in enumerate(transects):
+            for coord, ctype in tr:
+                wp = PlannedWaypoint(seq=seq, coord=coord, coord_type=ctype, transect_index=ti, altitude=altitude)
+                seq += 1
+                waypoints.append(wp)
+                if ctype == CoordType.INTERIOR_HOVER_TRIGGER:
+                    hover_shots += 1
+                if prev_wp is not None:
+                    d = geo_distance(prev_wp.coord, wp.coord)
+                    total_dist += d
+                    if in_cov:
+                        cov_dist += d
+                        cov_segs.append((prev_wp.coord, wp.coord))
+                    else:
+                        transit_dist += d
+                        trans_segs.append((prev_wp.coord, wp.coord))
+                if ctype == CoordType.SURVEY_ENTRY:
+                    in_cov = True
+                elif ctype == CoordType.SURVEY_EXIT:
+                    in_cov = False
+                prev_wp = wp
+
+        transition_dist = 0.0
+        if (use_home_legs or g_idx > 0) and waypoints:
+            transition_dist += geo_distance(home, waypoints[0].coord)
+        if (use_home_legs or g_idx < total_batteries - 1) and waypoints:
+            transition_dist += geo_distance(waypoints[-1].coord, home)
+        total_dist += transition_dist
+
+        hover_delay = hover_shots * 2.0
+        est_time = total_dist / speed + hover_delay
+        if hover_mode:
+            cam_shots = hover_shots + len(transects) * 2
+        elif trigger_dist > 0.0:
+            cam_shots = int(cov_dist // trigger_dist) + len(transects)
+        else:
+            cam_shots = 0
+
+        part_stats = PlanStats(
+            transect_count=len(transects),
+            waypoint_count=len(waypoints),
+            total_distance=total_dist,
+            coverage_distance=cov_dist,
+            transit_distance=transit_dist,
+            transition_distance=transition_dist,
+            raw_survey_area_sqm=result.stats.raw_survey_area_sqm if result.stats else 0.0,
+            survey_area_sqm=result.stats.survey_area_sqm if result.stats else 0.0,
+            effective_area_sqm=result.stats.effective_area_sqm if result.stats else 0.0,
+            camera_shots=cam_shots,
+            hover_delay_seconds=hover_delay,
+            estimated_time_seconds=est_time,
+        )
+        part_result = PlanResult(
+            ok=True,
+            obstacle_avoidance_active=result.obstacle_avoidance_active,
+            transects=transects,
+            waypoints=waypoints,
+            coverage_segments=cov_segs,
+            transit_segments=trans_segs,
+            approach_points=approach_pts,
+            departure_points=departure_pts,
+            expanded_obstacle_rings=list(result.expanded_obstacle_rings),
+            effective_survey_rings=list(result.effective_survey_rings),
+            adjusted_vertices=list(result.adjusted_vertices),
+            boundary_adjusted=result.boundary_adjusted,
+            start_vertex_index=result.start_vertex_index,
+            auto_optimized=result.auto_optimized,
+            optimal_angle=result.optimal_angle,
+            evaluated_candidates=result.evaluated_candidates,
+            stats=part_stats,
+        )
+        missions.append(
+            BatteryMissionPart(
+                index=g_idx + 1,
+                color=BATTERY_PALETTE[g_idx % len(BATTERY_PALETTE)],
+                home_position=home,
+                result=part_result,
+                transects=transects,
+                waypoints=waypoints,
+                coverage_segments=cov_segs,
+                transit_segments=trans_segs,
+                approach_points=approach_pts,
+                departure_points=departure_pts,
+                total_distance=total_dist,
+                coverage_distance=cov_dist,
+                estimated_time_seconds=est_time,
+                waypoint_count=len(waypoints),
+                transect_count=len(transects),
+                camera_shots=cam_shots,
+            )
+        )
+
+    return BatterySplitResult(
+        ok=True,
+        battery_count=len(missions),
+        max_flight_time_sec=max_sec,
+        reserve_percent=res_pct,
+        usable_time_sec=usable_sec,
+        missions=missions,
     )

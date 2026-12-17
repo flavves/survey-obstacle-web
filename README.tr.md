@@ -28,7 +28,8 @@ Tarama alanınızı ve engellerinizi dünyanın kabul ettiği standart formatlar
 | Format | Format Adı | Uzantı | Girdi | Çıktı |
 | --- | --- | --- | :---: | :---: |
 | **QGroundControl Görevi** | `plan`, `qgc` | `.plan` | Evet | Evet |
-| **KML 2.2** (Google Earth / QGIS / DJI) | `kml` | `.kml` | Evet (delikli poligon dahil) | Evet |
+| **DJI Pilot 2 (WPML 1.0.2)** | `kmz`, `dji`, `wpml` | `.kmz` | — | Evet (çoklu hat) |
+| **KML 2.2** (Google Earth / QGIS) | `kml` | `.kml` | Evet (delikli poligon dahil) | Evet |
 | **GeoJSON** (RFC 7946) | `geojson`, `json` | `.geojson` | Evet (delikli poligon dahil) | Evet |
 | **MAVLink Waypoints** (`QGC WPL 110`) | `waypoints`, `wpl`, `mavlink` | `.waypoints` | Evet | Evet |
 | **GPX 1.1** | `gpx` | `.gpx` | — | Evet |
@@ -143,6 +144,9 @@ survey-obstacle-planner route tarla.plan -o tarla_guvenli.kml --auto-optimize --
 # KML -> MAVLink WPL 110 dönüşümü (özel hat aralığı, köşe payları ve başlangıç köşesiyle)
 survey-obstacle-planner convert tarla.kml -o gorev.waypoints --spacing 18 --vertex-offsets 6,0,0,0 --start-vertex 2
 
+# Mavic 3E kamera bindirme hesabı ve çoklu batarya bölme ile doğrudan DJI Pilot 2 .kmz üretme
+survey-obstacle-planner route tarla.plan -o tarla_dji.kmz --altitude 50 --camera mavic3e --front-overlap 80 --side-overlap 70 --max-flight-time 15 --dji-drone mavic3e
+
 # Başlangıç köşesi seçimini kaldırıp en optimize rotayı üretme / engelden kaçınmadan dönüştürme
 survey-obstacle-planner route tarla.plan -o optimize.plan --clear-start-vertex --auto-optimize
 survey-obstacle-planner convert tarla.plan -o onizleme.geojson --no-reroute
@@ -150,13 +154,14 @@ survey-obstacle-planner convert tarla.plan -o onizleme.geojson --no-reroute
 
 ## Web Uygulaması
 
-Kurulum veya sunucu gerektirmeden doğrudan tarayıcınızdan **[planner.batuhanokmen.com](https://planner.batuhanokmen.com/)** adresini kullanabilirsiniz:
+Kurulum veya sunucu gerektirmeden doğrudan tarayıcınızdan **[planner.batuhanokmen.com](https://planner.batuhanokmen.com/)** adresini kullanabilirsiniz (masaüstü ve mobil uyumlu):
 
-- **Etkileşimli Harita Çizimi ve Düzenleme:** Tarama alanı poligonu, içbükey veya dışbükey poligon engeller, dairesel engeller ve opsiyonel Home / RTL noktası ekleyin. Herhangi bir engele tıklayıp sürükleyerek yerini anlık değiştirin; köşeleri sürükleyerek şekillendirin, kenar orta noktalarına tıklayarak yeni köşe ekleyin veya sağ tıkla köşe silin.
+- **Etkileşimli Harita Çizimi, Yer/Koordinat Arama ve Konumum:** Tarama alanı poligonu, içbükey/dışbükey poligon engeller, dairesel engeller ve Home / RTL noktası ekleyin. İlçe/adres veya koordinat (ondalık/DMS, çevrimdışı uyumlu) arayın, GPS ile kendi konumunuza gidin, engelleri sürükleyip taşıyın, köşeleri düzenleyin veya sağ tıkla silin.
 - **Tek Tıkla En Optimize Rota:** **En Optimize Rotayı Oluştur** butonuna bastığınızda algoritma en kısa toplam uçuş mesafesini veren hat açısını ve giriş köşesini otomatik bulup uygular; herhangi bir parametreyi değiştirdiğinizde pasife düşer ve tekrar bastığınızda yeniden en optimize rotayı oluşturur.
+- **Kamera Bindirme (GSD) ve Çoklu Batarya Bölme:** Mavic 3E, Phantom 4 RTK, Matrice 30, Sony RX1R II, Sony A6000 veya özel sensör için GSD, hat aralığı ve tetikleme mesafesini otomatik hesaplayın; uzun görevleri engelden kaçınan dönüş/devam bacaklarıyla bataryalara bölüp haritada ayrı ayrı inceleyin ve dışa aktarın.
 - **Alan Küçültme, Köşe Payı ve Başlangıç Köşesi:** Dış tarama alanını tüm kenarlardan eşit miktarda içeri küçültün, herhangi bir köşeye tıklayıp yalnızca o köşeyi ek küçültün/büyütün, sürüşü doğrudan o köşeden başlatın veya tek tıkla başlangıç seçimini kaldırın.
 - **Canlı Sürüş / Uçuş Simülasyonu:** Aracın hangi noktaya hangi açıyla ve hangi fazda (Tarama, Engel Kaçınma, Dönüş, Yaklaşma, RTL, Hover & Capture) gittiğini canlı izleyin; `1×–10×` hız seçimi, nokta nokta ileri/geri adım, zaman çizelgesi kaydırma çubuğu ve aracı takip etme modu içerir.
-- **İçe ve Dışa Aktarma:** KML 2.2 (`.kml`), QGroundControl (`.plan`) veya GeoJSON (`.geojson`) indirin; mevcut `.kml` poligonlarını doğrudan haritaya yükleyin.
+- **İçe ve Dışa Aktarma:** KML 2.2 (`.kml`), QGroundControl (`.plan`), **DJI Pilot 2 WPML (`.kmz`)** veya GeoJSON (`.geojson`) indirin; mevcut `.kml` poligonlarını doğrudan haritaya yükleyin.
 - **Yerleşik Görsel Rehber & 6 Dil Desteği (`EN` · `TR` · `ES` · `FR` · `AZ` · `DE`):** Üst başlıktaki **Nasıl Kullanılır?** butonuyla adım adım görselli rehberi açın; İngilizce, Türkçe, İspanyolca, Fransızca, Azerbaycanca ve Almanca arasında geçiş yapın ([Crowdin üzerinden çeviriye katkıda bulunun](https://crowdin.com/project/survey-obstacle-planner) veya [`TRANSLATING.md`](TRANSLATING.md)); Uydu, OpenStreetMap ve Çevrimdışı Koyu Izgara katmanları arasında geçiş yapın.
 
 ### Görsel Kullanım Rehberi (Adım Adım Demo)

@@ -16,12 +16,14 @@ from survey_obstacle_planner import (
     PolygonObstacle,
     SurveyOptions,
     build_simulation_track,
+    compute_camera_footprint,
     geo_at_distance_and_azimuth,
     geo_azimuth,
     geo_distance,
     optimize_survey,
     plan_survey,
     sample_simulation_track,
+    split_mission_by_battery,
 )
 
 
@@ -536,3 +538,67 @@ def test_optimize_survey_finds_shortest_angle_and_matches_js_parity() -> None:
         clear_start_vertex=True,
     )
     assert cleared.ok and cleared.result.start_vertex_index is None
+
+
+def test_camera_footprint_calculator_matches_photogrammetry_math() -> None:
+    m3e = compute_camera_footprint(preset="mavic3e", altitude=60.0, front_overlap=80.0, side_overlap=70.0)
+    assert m3e.preset == "mavic3e"
+    assert 1.5 < m3e.gsd_cm_per_px < 1.7
+    assert 24.0 < m3e.spacing < 27.0
+    assert 12.0 < m3e.trigger_distance < 14.0
+
+    custom = compute_camera_footprint(
+        altitude=50.0,
+        sensor_width_mm=20.0,
+        sensor_height_mm=10.0,
+        focal_length_mm=25.0,
+        image_width_px=4000,
+        front_overlap=75.0,
+        side_overlap=60.0,
+        landscape=False,
+    )
+    assert custom.gsd_cm_per_px == 1.0
+    assert custom.spacing == 8.0
+    assert custom.trigger_distance == 10.0
+
+
+def test_multi_battery_split_preserves_coverage_and_clears_obstacles() -> None:
+    origin = GeoPoint(lat=37.8715, lon=32.4846)
+    proj = LocalProjection(origin)
+    survey_polygon = [
+        proj.to_geo((0.0, 0.0)),
+        proj.to_geo((250.0, 12.0)),
+        proj.to_geo((265.0, -175.0)),
+        proj.to_geo((10.0, -190.0)),
+    ]
+    circle_center = proj.to_geo((130.0, -95.0))
+    home = proj.to_geo((-35.0, -25.0))
+    obstacles = [CircleObstacle(center=circle_center, radius=22.0, name="Tower")]
+    opts = SurveyOptions(
+        grid_angle=0.0,
+        spacing=15.0,
+        clearance=2.0,
+        speed=6.0,
+        altitude=40.0,
+        home_position=home,
+        route_approach=True,
+        route_return=True,
+    )
+
+    res = plan_survey(survey_polygon=survey_polygon, obstacles=obstacles, options=opts)
+    assert res.ok and res.stats is not None
+
+    split = split_mission_by_battery(
+        res,
+        survey_polygon=survey_polygon,
+        obstacles=obstacles,
+        options=opts,
+        max_flight_time_sec=180.0,
+        reserve_percent=20.0,
+    )
+    assert split.ok is True
+    assert split.battery_count >= 3
+    assert sum(p.transect_count for p in split.missions) == res.stats.transect_count
+    for part in split.missions:
+        assert len(part.waypoints) >= 2
+        assert_all_segments_clear_circle([w.coord for w in part.waypoints], circle_center, 22.0, 1.9)

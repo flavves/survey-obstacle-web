@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b111b">
   <title>Survey Obstacle Planner — UAV Survey Route Planner with Obstacle Avoidance (Web &amp; Python)</title>
-  <meta name="description" content="Free open-source UAV/drone survey mission planner and Python library (survey-obstacle-planner) with Visibility Graph + Dijkstra + 2-Opt obstacle avoidance, auto-optimal grid angle, and QGroundControl .plan, KML, GeoJSON, MAVLink WPL 110, GPX, and CSV export.">
+  <meta name="description" content="Free open-source UAV/drone survey mission planner and Python library (survey-obstacle-planner) with Visibility Graph + Dijkstra + 2-Opt obstacle avoidance, auto-optimal grid angle, camera overlap/GSD calculator, multi-battery split, and QGroundControl .plan, DJI Pilot 2 .kmz (WPML), KML, GeoJSON, MAVLink WPL 110, GPX, and CSV export.">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <link rel="canonical" href="https://planner.batuhanokmen.com/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -58,7 +58,7 @@
           "isAccessibleForFree": true,
           "inLanguage": ["en", "tr", "es", "fr", "az", "de"],
           "license": "https://opensource.org/licenses/MIT",
-          "softwareVersion": "0.2.5",
+          "softwareVersion": "0.3.0",
           "offers": {
             "@type": "Offer",
             "price": "0",
@@ -88,7 +88,7 @@
           "programmingLanguage": ["Python", "JavaScript"],
           "runtimePlatform": "Python >= 3.9",
           "license": "https://opensource.org/licenses/MIT",
-          "version": "0.2.5",
+          "version": "0.3.0",
           "keywords": [
             "UAV survey planner",
             "drone obstacle avoidance",
@@ -187,6 +187,12 @@
           <span role="separator" aria-orientation="vertical" class="toolbar-sep"></span>
 
           <div role="group" data-i18n-aria="viewActionsAria" aria-label="View actions" class="toolbar-group">
+            <button type="button" id="btn-search-toggle" class="tool-btn tool-btn-icon" aria-expanded="false" aria-controls="search-popover" data-i18n-title="toolSearchTitle" data-i18n-aria="toolSearchTitle" title="Search place or coordinates">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </button>
+            <button type="button" id="btn-locate-me" class="tool-btn tool-btn-icon" data-i18n-title="toolLocateTitle" data-i18n-aria="toolLocateTitle" title="Go to my location">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
+            </button>
             <button type="button" id="btn-fit" class="tool-btn" data-i18n-title="toolFitTitle" title="Fit map to mission">
               <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
               <span data-i18n="toolFit">Fit</span>
@@ -196,6 +202,17 @@
               <span data-i18n="toolClear">Clear</span>
             </button>
           </div>
+        </div>
+
+        <!-- Compact Place & Coordinate Search Popover (toggled via Search icon) -->
+        <div id="search-popover" class="search-popover" hidden role="search" data-i18n-aria="searchBoxAria" aria-label="Search location or coordinates">
+          <form id="map-search-form" class="search-form" autocomplete="off">
+            <input type="search" id="map-search-input" class="search-input" data-i18n-placeholder="searchPlaceholder" placeholder="City, address, or 37.87, 32.48..." data-i18n-aria="searchBoxAria" aria-label="Search location or coordinates">
+            <button type="submit" id="btn-search-submit" class="mini-btn mini-btn-primary" data-i18n="searchGoBtn">Go</button>
+            <button type="button" id="btn-search-close" class="mini-btn" data-i18n-aria="searchCloseAria" aria-label="Close search">✕</button>
+          </form>
+          <p id="search-status" class="search-status" hidden></p>
+          <ul id="search-results" class="search-results" hidden></ul>
         </div>
 
         <!-- Drawing active instruction pill -->
@@ -476,6 +493,80 @@
           </div>
         </section>
 
+        <!-- Camera / Overlap (GSD) Calculator (Closed by default for zero clutter) -->
+        <details class="panel-details">
+          <summary data-i18n="secCamera">Camera &amp; Overlap (GSD)</summary>
+          <div class="details-content">
+            <div class="compact-field">
+              <label for="sel-camera-preset" data-i18n="lblCameraModel">Camera Sensor</label>
+              <select id="sel-camera-preset" class="panel-select">
+                <option value="mavic3e">DJI Mavic 3 Enterprise (M3E)</option>
+                <option value="p4rtk">DJI Phantom 4 RTK</option>
+                <option value="matrice30">DJI Matrice 30 Wide</option>
+                <option value="sony_rx1r2">Sony RX1R II (35mm FF)</option>
+                <option value="sony_a6000">Sony A6000 (20mm APS-C)</option>
+                <option value="custom" data-i18n="optCameraCustom">Custom Sensor...</option>
+              </select>
+            </div>
+
+            <div id="custom-camera-fields" class="two-col-inputs" hidden>
+              <div class="compact-field">
+                <label for="num-cam-sw" data-i18n="lblCamSensorW">Sensor W (mm)</label>
+                <input type="number" id="num-cam-sw" min="1" max="100" step="0.1" value="17.3">
+              </div>
+              <div class="compact-field">
+                <label for="num-cam-sh" data-i18n="lblCamSensorH">Sensor H (mm)</label>
+                <input type="number" id="num-cam-sh" min="1" max="100" step="0.1" value="13.0">
+              </div>
+              <div class="compact-field">
+                <label for="num-cam-fl" data-i18n="lblCamFocal">Focal Length (mm)</label>
+                <input type="number" id="num-cam-fl" min="1" max="300" step="0.1" value="12.29">
+              </div>
+              <div class="compact-field">
+                <label for="num-cam-iw" data-i18n="lblCamImageW">Image W (px)</label>
+                <input type="number" id="num-cam-iw" min="320" max="20000" step="1" value="5280">
+              </div>
+            </div>
+
+            <div class="two-col-inputs">
+              <div class="compact-field">
+                <label for="num-front-overlap" data-i18n="lblFrontOverlap">Front Overlap (%)</label>
+                <input type="number" id="num-front-overlap" min="0" max="95" step="5" value="80">
+              </div>
+              <div class="compact-field">
+                <label for="num-side-overlap" data-i18n="lblSideOverlap">Side Overlap (%)</label>
+                <input type="number" id="num-side-overlap" min="0" max="95" step="5" value="70">
+              </div>
+            </div>
+
+            <div id="camera-readout" class="calc-readout">GSD — · Spacing — · Trigger —</div>
+            <button type="button" id="btn-apply-camera" class="secondary-btn" data-i18n="btnApplyCamera">Apply Spacing &amp; Trigger</button>
+          </div>
+        </details>
+
+        <!-- Multi-Battery Split (Closed by default for zero clutter) -->
+        <details class="panel-details">
+          <summary data-i18n="secBattery">Multi-Battery Split</summary>
+          <div class="details-content">
+            <label class="check-row" for="chk-battery-split">
+              <input type="checkbox" id="chk-battery-split">
+              <span data-i18n="optBatteryEnable">Split Mission Across Batteries</span>
+            </label>
+            <div class="two-col-inputs">
+              <div class="compact-field">
+                <label for="num-battery-min" data-i18n="lblBatteryMaxMin">Max Flight Time (min)</label>
+                <input type="number" id="num-battery-min" min="2" max="120" step="1" value="15">
+              </div>
+              <div class="compact-field">
+                <label for="num-battery-reserve" data-i18n="lblBatteryReserve">Safety Reserve (%)</label>
+                <input type="number" id="num-battery-reserve" min="0" max="50" step="5" value="20">
+              </div>
+            </div>
+            <div id="battery-summary" class="calc-readout" hidden></div>
+            <div id="battery-chips" class="chip-row" hidden></div>
+          </div>
+        </details>
+
         <!-- Advanced Options (Native Disclosure) -->
         <details class="panel-details">
           <summary data-i18n="secAdvanced">Advanced Algorithm &amp; Display</summary>
@@ -541,16 +632,29 @@
         <!-- Export Section -->
         <section class="panel-section export-section" aria-labelledby="sec-export">
           <h2 id="sec-export" data-i18n="secExport">Export Route</h2>
-          <div class="compact-field">
-            <label for="input-mission-name" data-i18n="lblMissionName">Mission / File Name</label>
-            <input type="text" id="input-mission-name" value="survey-route" maxlength="80">
+          <div class="two-col-inputs">
+            <div class="compact-field">
+              <label for="input-mission-name" data-i18n="lblMissionName">Mission / File Name</label>
+              <input type="text" id="input-mission-name" value="survey-route" maxlength="80">
+            </div>
+            <div class="compact-field">
+              <label for="sel-dji-drone" data-i18n="lblDjiDrone">DJI Model (.kmz)</label>
+              <select id="sel-dji-drone" class="panel-select">
+                <option value="mavic3e">Mavic 3E</option>
+                <option value="mavic3t">Mavic 3T</option>
+                <option value="mavic3m">Mavic 3M</option>
+                <option value="matrice30">Matrice 30/30T</option>
+                <option value="m300_p1">M300/350 + P1</option>
+              </select>
+            </div>
           </div>
           <button type="button" id="btn-export-kml" class="primary-btn">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span data-i18n="btnExportKml">Download KML (.kml)</span>
           </button>
-          <div class="secondary-export-row">
+          <div class="secondary-export-row secondary-export-three">
             <button type="button" id="btn-export-plan" class="secondary-btn" data-i18n="btnExportPlan">QGC .plan</button>
+            <button type="button" id="btn-export-kmz" class="secondary-btn" data-i18n="btnExportKmz">DJI .kmz</button>
             <button type="button" id="btn-export-geojson" class="secondary-btn" data-i18n="btnExportGeojson">GeoJSON</button>
           </div>
         </section>

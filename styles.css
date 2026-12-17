@@ -216,6 +216,89 @@
     }
   }
 
+  .tool-btn-icon {
+    padding: 0 8px;
+  }
+
+  /* Compact Floating Place & Coordinate Search Popover */
+  .search-popover {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    inline-size: min(360px, 100%);
+    padding: 8px;
+    background: rgba(15, 23, 42, 0.96);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-elevated);
+  }
+
+  .search-form {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .search-input {
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: 32px;
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    font-size: 0.82rem;
+  }
+
+  .search-status {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    padding-inline: 2px;
+  }
+
+  .search-results {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-block-size: 210px;
+    overflow-y: auto;
+  }
+
+  .search-result-btn {
+    display: block;
+    inline-size: 100%;
+    text-align: left;
+    padding: 6px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    font-size: 0.77rem;
+    line-height: 1.35;
+  }
+
+  @media (hover: hover) {
+    .search-result-btn:hover {
+      background: var(--bg-surface-hover);
+      border-color: var(--accent-cyan);
+    }
+  }
+
+  .user-loc-pin {
+    inline-size: 16px;
+    block-size: 16px;
+    border-radius: 50%;
+    background: var(--accent-cyan);
+    border: 3px solid #ffffff;
+    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.35), 0 2px 8px rgba(0, 0, 0, 0.6);
+  }
+
   /* Active drawing banner */
   .draw-banner {
     pointer-events: auto;
@@ -1104,9 +1187,61 @@
     color: var(--text-secondary);
   }
 
-  .compact-field input {
+  .compact-field input,
+  .panel-select {
     inline-size: 100%;
     box-sizing: border-box;
+  }
+
+  .panel-select {
+    min-block-size: 30px;
+    padding: 4px 24px 4px 8px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-canvas);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 7px center;
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+
+  .panel-select option {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+  }
+
+  .calc-readout {
+    padding: 6px 8px;
+    border-radius: var(--radius-sm);
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    color: #bae6fd;
+    font-size: 0.74rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+  }
+
+  .battery-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .battery-chip[aria-pressed="true"] {
+    background: rgba(250, 204, 21, 0.18);
+    border-color: var(--accent-amber);
+    color: var(--accent-amber);
+  }
+
+  .battery-dot {
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: 50%;
+    flex: none;
   }
 
   .subtle-hr {
@@ -1211,6 +1346,11 @@
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 8px;
+  }
+
+  .secondary-export-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
   }
 
   .secondary-btn {
@@ -1797,9 +1937,10 @@
       font-size: 0.78rem;
     }
 
-    /* Keep active draw / corner banners clear of the right-side zoom buttons */
+    /* Keep active draw / corner / search popovers clear of the right-side zoom buttons */
     .draw-banner,
-    .corner-banner {
+    .corner-banner,
+    .search-popover {
       max-inline-size: calc(100% - 46px);
       padding: 7px 10px;
       font-size: 0.78rem;

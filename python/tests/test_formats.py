@@ -6,6 +6,7 @@ import csv
 import io
 import json
 import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 from survey_obstacle_planner import (
@@ -367,3 +368,62 @@ def test_routed_mission_auto_optimize_passive_on_edit_and_clear_start_vertex(tmp
     assert rc == 0
     assert out_opt_kml.is_file()
     assert "<kml" in out_opt_kml.read_text(encoding="utf-8")
+
+
+def test_dji_kmz_export_multi_battery_and_cli(tmp_path: Path) -> None:
+    plan_dict, _, _, _ = _make_sample_qgc_plan_dict()
+    in_plan = tmp_path / "field.plan"
+    in_plan.write_text(json.dumps(plan_dict), encoding="utf-8")
+
+    # 1. Direct RoutedMission -> DJI .kmz with multi-battery split
+    routed = route_mission(in_plan, spacing=12.0, speed=5.0, altitude=45.0, trigger_distance=10.0)
+    assert routed.ok is True
+    split = routed.split_by_battery(max_flight_time_sec=180.0, reserve_percent=20.0)
+    assert split.ok is True and split.battery_count >= 2
+
+    kmz_path = tmp_path / "mission_dji.kmz"
+    routed.save(kmz_path, drone_profile="matrice30", battery_missions=split.missions)
+    assert kmz_path.is_file()
+
+    with zipfile.ZipFile(kmz_path, "r") as zf:
+        names = set(zf.namelist())
+        assert names == {"wpmz/template.kml", "wpmz/waylines.wpml"}
+        tpl_xml = zf.read("wpmz/template.kml").decode("utf-8")
+        wl_xml = zf.read("wpmz/waylines.wpml").decode("utf-8")
+
+    ET.fromstring(tpl_xml)
+    ET.fromstring(wl_xml)
+    assert "<wpml:droneEnumValue>67</wpml:droneEnumValue>" in tpl_xml
+    assert "<wpml:payloadEnumValue>52</wpml:payloadEnumValue>" in tpl_xml
+    assert "<wpml:waylineId>0</wpml:waylineId>" in wl_xml
+    assert "<wpml:waylineId>1</wpml:waylineId>" in wl_xml
+    assert "<wpml:actionTriggerType>multipleDistance</wpml:actionTriggerType>" in wl_xml
+    assert "<wpml:actionActuatorFunc>gimbalRotate</wpml:actionActuatorFunc>" in wl_xml
+
+    # 2. CLI route with --camera, --max-flight-time, --dji-drone -> .kmz
+    cli_kmz = tmp_path / "cli_m3e.kmz"
+    rc = cli_main(
+        [
+            "route",
+            str(in_plan),
+            "-o",
+            str(cli_kmz),
+            "--altitude",
+            "50",
+            "--camera",
+            "mavic3e",
+            "--front-overlap",
+            "80",
+            "--side-overlap",
+            "70",
+            "--max-flight-time",
+            "3",
+            "--dji-drone",
+            "mavic3e",
+        ]
+    )
+    assert rc == 0
+    assert cli_kmz.is_file()
+    with zipfile.ZipFile(cli_kmz, "r") as zf:
+        assert "wpmz/waylines.wpml" in zf.namelist()
+        assert "<wpml:droneEnumValue>77</wpml:droneEnumValue>" in zf.read("wpmz/waylines.wpml").decode("utf-8")
