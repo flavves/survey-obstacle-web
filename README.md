@@ -2,13 +2,14 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/survey-obstacle-planner.svg)](https://pypi.org/project/survey-obstacle-planner/)
 [![npm version](https://img.shields.io/npm/v/survey-obstacle-planner.svg)](https://www.npmjs.com/package/survey-obstacle-planner)
+[![crates.io version](https://img.shields.io/crates/v/survey-obstacle-planner.svg)](https://crates.io/crates/survey-obstacle-planner)
 [![Python versions](https://img.shields.io/pypi/pyversions/survey-obstacle-planner.svg)](https://pypi.org/project/survey-obstacle-planner/)
 [![Live Web App](https://img.shields.io/badge/Live%20Web%20App-planner.batuhanokmen.com-22c55e)](https://planner.batuhanokmen.com/)
 [![Tests](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml/badge.svg)](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml)
 [![Translate on Crowdin](https://img.shields.io/badge/Translate-Crowdin-2e3340?logo=crowdin)](https://crowdin.com/project/survey-obstacle-planner)
 [![License: MIT](https://img.shields.io/badge/License-MIT-facc15.svg)](https://github.com/flavves/survey-obstacle-web/blob/main/LICENSE)
 
-**English** | [Türkçe](https://github.com/flavves/survey-obstacle-web/blob/main/README.tr.md) | [Live Web App](https://planner.batuhanokmen.com/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [npm](https://www.npmjs.com/package/survey-obstacle-planner) | [Contribute](https://github.com/flavves/survey-obstacle-web/blob/main/CONTRIBUTING.md) | [Translate on Crowdin](https://crowdin.com/project/survey-obstacle-planner)
+**English** | [Türkçe](https://github.com/flavves/survey-obstacle-web/blob/main/README.tr.md) | [Live Web App](https://planner.batuhanokmen.com/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [npm](https://www.npmjs.com/package/survey-obstacle-planner) | [crates.io](https://crates.io/crates/survey-obstacle-planner) | [Contribute](https://github.com/flavves/survey-obstacle-web/blob/main/CONTRIBUTING.md) | [Translate on Crowdin](https://crowdin.com/project/survey-obstacle-planner)
 
 ![Survey Obstacle Planner — obstacle-avoiding UAV survey transects, clearance halos, and detour routing](https://planner.batuhanokmen.com/og-preview.png)
 
@@ -228,13 +229,12 @@ ros2 launch survey_obstacle_planner_ros planner.launch.py auto_optimize:=true fr
 
 See [`ros2/survey_obstacle_planner_ros/README.md`](https://github.com/flavves/survey-obstacle-web/blob/main/ros2/survey_obstacle_planner_ros/README.md) for topic definitions and launch parameters.
 
-## Pure Rust Crate (`rust/`)
+## Pure Rust Crate (`crates.io`)
 
 100% safe Rust (`#![forbid(unsafe_code)]`) implementation under [`rust/`](https://github.com/flavves/survey-obstacle-web/tree/main/rust) powered by **`clipper2-rust`** (zero C/C++ FFI; compiles cleanly on Linux, macOS, Windows, ARM, and `wasm32`):
 
 ```bash
-cargo test --manifest-path rust/Cargo.toml
-cargo run --manifest-path rust/Cargo.toml --example basic_survey
+cargo add survey-obstacle-planner
 ```
 
 ```rust
