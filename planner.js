@@ -1022,10 +1022,76 @@
    * @param {Object} [input.options={}]
    * @returns {Object} Plan result with transects, waypoints, segments, expandedObstaclesGeo, stats, error
    */
+  const MESSAGES = Object.freeze({
+    en: {
+      minVertices: 'Draw at least 3 vertices to define the survey polygon.',
+      tooManySegments: 'Exclusion fences create too many survey segments. Increase the transect spacing.',
+      noSafePath: 'No safe path connects the survey transects around the exclusion fences.',
+      noAreaLeft: 'The exclusion fences leave no survey area to fly.',
+      noTransitionPath: 'No safe path connects the Home/RTL point with the survey area around obstacles.',
+      coordLabels: {
+        [CoordType.SurveyEntry]: 'Survey Entry',
+        [CoordType.SurveyExit]: 'Survey Exit',
+        [CoordType.Turnaround]: 'Turnaround',
+        [CoordType.InteriorHoverTrigger]: 'Hover & Capture Point',
+        [CoordType.Interior]: 'Obstacle Detour / Transit',
+        default: 'Waypoint',
+      },
+      kml: {
+        defaultName: 'Obstacle-Avoiding Survey Route',
+        desc: (angle, spacing, clearance, alt, dist) =>
+          `Angle: ${angle}°, Spacing: ${spacing} m, Clearance: ${clearance} m, Altitude: ${alt} m, Total Distance: ${dist} m`,
+        flightPath: 'Full Flight Path',
+        coverageFolder: 'Coverage Transects',
+        transectItem: (n) => `Transect #${n}`,
+        transitFolder: 'Transit & Detour Legs',
+        transitItem: (n) => `Transit #${n}`,
+        waypointsFolder: 'Waypoints',
+        surveyArea: 'Survey Area Polygon',
+        obstaclesFolder: 'Obstacles (Exclusion Fences)',
+        obstacleItem: (n) => `Obstacle #${n}`,
+      },
+    },
+    tr: {
+      minVertices: 'Tarama alanı için en az 3 köşe noktası çizilmelidir.',
+      tooManySegments: 'Engel alanları çok fazla tarama parçası oluşturuyor. Hat aralığını (spacing) artırın.',
+      noSafePath: 'Engel alanları etrafında tarama hatlarını bağlayan güvenli bir rota bulunamadı.',
+      noAreaLeft: 'Engel alanları tarama yapılacak hiçbir geçerli alan bırakmıyor.',
+      noTransitionPath: 'Kalkış/Eve Dönüş (Home) noktası ile tarama alanı arasında güvenli bir geçiş yolu bulunamadı.',
+      coordLabels: {
+        [CoordType.SurveyEntry]: 'Tarama Girişi (Survey Entry)',
+        [CoordType.SurveyExit]: 'Tarama Çıkışı (Survey Exit)',
+        [CoordType.Turnaround]: 'Dönüş Noktası (Turnaround)',
+        [CoordType.InteriorHoverTrigger]: 'Hover & Capture Noktası',
+        [CoordType.Interior]: 'Engel Kaçınma / Geçiş Noktası (Detour)',
+        default: 'Waypoint',
+      },
+      kml: {
+        defaultName: 'Engelden Kacinan Survey Rotasi',
+        desc: (angle, spacing, clearance, alt, dist) =>
+          `Açı: ${angle}°, Hat Aralığı: ${spacing} m, Engel Payı: ${clearance} m, İrtifa: ${alt} m, Toplam Mesafe: ${dist} m`,
+        flightPath: 'Tam Uçuş Rotası (Flight Path)',
+        coverageFolder: 'Tarama Hatları (Coverage Transects)',
+        transectItem: (n) => `Tarama Hattı #${n}`,
+        transitFolder: 'Geçiş ve Engel Kaçınma Bacakları (Transit / Detour)',
+        transitItem: (n) => `Geçiş #${n}`,
+        waypointsFolder: 'Waypoints (Sıralı Noktalar)',
+        surveyArea: 'Tarama Alanı (Survey Polygon)',
+        obstaclesFolder: 'Engeller (Exclusion Fences)',
+        obstacleItem: (n) => `Engel #${n}`,
+      },
+    },
+  });
+
+  function getLangPack(lang) {
+    return lang === 'tr' ? MESSAGES.tr : MESSAGES.en;
+  }
+
   function planSurvey(input) {
     const surveyPolygon = input.surveyPolygon || [];
     const obstacles = input.obstacles || [];
     const opts = {
+      lang: 'en',
       gridAngle: 0,
       spacing: 20,
       turnaroundDistance: 0,
@@ -1043,11 +1109,13 @@
       routeReturn: false,
       ...(input.options || {}),
     };
+    const msg = getLangPack(opts.lang);
 
     if (surveyPolygon.length < 3) {
       return {
         ok: false,
-        error: 'Tarama alanı için en az 3 köşe noktası çizilmelidir.',
+        errorCode: 'minVertices',
+        error: msg.minVertices,
         transects: [],
         waypoints: [],
         coverageSegments: [],
@@ -1081,6 +1149,7 @@
 
     let obstacleAvoidanceActive = false;
     let obstacleError = '';
+    let obstacleErrorCode = '';
     let transitionDistance = 0;
     let unoptimizedDistance = null;
 
@@ -1119,7 +1188,8 @@
           }
           segments.push({ coverage, flight });
           if (segments.length > MAX_TRANSECT_COUNT) {
-            obstacleError = 'Engel alanları çok fazla tarama parçası oluşturuyor. Hat aralığını (spacing) artırın.';
+            obstacleErrorCode = 'tooManySegments';
+            obstacleError = msg.tooManySegments;
             transects = [];
             break;
           }
@@ -1156,7 +1226,8 @@
           if (planned.length > 0) {
             const path = routingPlanner.shortestPath(current, seg.flight.p1);
             if (path.length === 0) {
-              obstacleError = 'Engel alanları etrafında tarama hatlarını bağlayan güvenli bir rota bulunamadı.';
+              obstacleErrorCode = 'noSafePath';
+              obstacleError = msg.noSafePath;
               transects = [];
               break;
             }
@@ -1194,7 +1265,8 @@
 
         if (!obstacleError) {
           if (planned.length === 0) {
-            obstacleError = 'Engel alanları tarama yapılacak hiçbir geçerli alan bırakmıyor.';
+            obstacleErrorCode = 'noAreaLeft';
+            obstacleError = msg.noAreaLeft;
           }
           transects = planned;
         }
@@ -1234,7 +1306,8 @@
           : [];
 
         if ((opts.routeApproach && approach.length === 0) || (opts.routeReturn && departure.length === 0)) {
-          obstacleError = 'Kalkış/Eve Dönüş (Home) noktası ile tarama alanı arasında güvenli bir geçiş yolu bulunamadı.';
+          obstacleErrorCode = 'noTransitionPath';
+          obstacleError = msg.noTransitionPath;
           transects = [];
         } else {
           if (approach.length > 2) {
@@ -1271,6 +1344,7 @@
     if (obstacleError) {
       return {
         ok: false,
+        errorCode: obstacleErrorCode,
         error: obstacleError,
         obstacleAvoidanceActive,
         transects: [],
@@ -1422,36 +1496,31 @@
     return ring;
   }
 
-  function coordTypeLabel(coordType) {
-    switch (coordType) {
-      case CoordType.SurveyEntry:
-        return 'Tarama Girişi (Survey Entry)';
-      case CoordType.SurveyExit:
-        return 'Tarama Çıkışı (Survey Exit)';
-      case CoordType.Turnaround:
-        return 'Dönüş Noktası (Turnaround)';
-      case CoordType.InteriorHoverTrigger:
-        return 'Hover & Capture Noktası';
-      case CoordType.Interior:
-        return 'Engel Kaçınma / Geçiş Noktası (Detour)';
-      default:
-        return 'Waypoint';
-    }
+  function coordTypeLabel(coordType, lang = 'en') {
+    const labels = getLangPack(lang).coordLabels;
+    return labels[coordType] || labels.default;
   }
 
-  function exportToKML({ name = 'Engelden Kacinan Survey Rotasi', surveyPolygon, obstacles = [], options = {}, result }) {
+  function exportToKML({ name, surveyPolygon, obstacles = [], options = {}, result }) {
+    const lang = options.lang || 'en';
+    const kmlText = getLangPack(lang).kml;
+    const docName = name || kmlText.defaultName;
     const alt = Number(options.altitude) || 30;
     const altMode = 'relativeToGround';
     const lines = [];
     lines.push('<?xml version="1.0" encoding="UTF-8"?>');
     lines.push('<kml xmlns="http://www.opengis.net/kml/2.2">');
     lines.push('  <Document>');
-    lines.push(`    <name>${escapeXml(name)}</name>`);
+    lines.push(`    <name>${escapeXml(docName)}</name>`);
     lines.push(
       `    <description>${escapeXml(
-        `Açı: ${options.gridAngle ?? 0}°, Hat Aralığı: ${options.spacing ?? 20} m, Engel Payı: ${
-          options.clearance ?? 2
-        } m, İrtifa: ${alt} m, Toplam Mesafe: ${result?.stats ? result.stats.totalDistance.toFixed(1) : 0} m`
+        kmlText.desc(
+          options.gridAngle ?? 0,
+          options.spacing ?? 20,
+          options.clearance ?? 2,
+          alt,
+          result?.stats ? result.stats.totalDistance.toFixed(1) : '0.0'
+        )
       )}</description>`
     );
 
@@ -1511,7 +1580,7 @@
         fullCoords.push(formatKmlCoord(options.homePosition, alt));
       }
       lines.push('    <Placemark>');
-      lines.push('      <name>Tam Uçuş Rotası (Flight Path)</name>');
+      lines.push(`      <name>${escapeXml(kmlText.flightPath)}</name>`);
       lines.push('      <styleUrl>#flightPathStyle</styleUrl>');
       lines.push('      <LineString>');
       lines.push('        <tessellate>1</tessellate>');
@@ -1524,10 +1593,10 @@
     // 2. Coverage Transects Folder
     if (result && result.coverageSegments && result.coverageSegments.length > 0) {
       lines.push('    <Folder>');
-      lines.push('      <name>Tarama Hatları (Coverage Transects)</name>');
+      lines.push(`      <name>${escapeXml(kmlText.coverageFolder)}</name>`);
       result.coverageSegments.forEach((seg, idx) => {
         lines.push('      <Placemark>');
-        lines.push(`        <name>Tarama Hattı #${idx + 1}</name>`);
+        lines.push(`        <name>${escapeXml(kmlText.transectItem(idx + 1))}</name>`);
         lines.push('        <styleUrl>#coverageStyle</styleUrl>');
         lines.push('        <LineString>');
         lines.push('          <tessellate>1</tessellate>');
@@ -1542,10 +1611,10 @@
     // 3. Transit / Detour Legs Folder
     if (result && result.transitSegments && result.transitSegments.length > 0) {
       lines.push('    <Folder>');
-      lines.push('      <name>Geçiş ve Engel Kaçınma Bacakları (Transit / Detour)</name>');
+      lines.push(`      <name>${escapeXml(kmlText.transitFolder)}</name>`);
       result.transitSegments.forEach((seg, idx) => {
         lines.push('      <Placemark>');
-        lines.push(`        <name>Geçiş #${idx + 1}</name>`);
+        lines.push(`        <name>${escapeXml(kmlText.transitItem(idx + 1))}</name>`);
         lines.push('        <styleUrl>#transitStyle</styleUrl>');
         lines.push('        <LineString>');
         lines.push('          <tessellate>1</tessellate>');
@@ -1560,12 +1629,12 @@
     // 4. Numbered Waypoints Folder
     if (result && result.waypoints && result.waypoints.length > 0) {
       lines.push('    <Folder>');
-      lines.push('      <name>Waypoints (Sıralı Noktalar)</name>');
+      lines.push(`      <name>${escapeXml(kmlText.waypointsFolder)}</name>`);
       for (const wp of result.waypoints) {
         const styleId = wp.coordType === CoordType.Interior ? '#detourWaypointStyle' : '#waypointStyle';
         lines.push('      <Placemark>');
         lines.push(`        <name>WP ${wp.seq}</name>`);
-        lines.push(`        <description>${escapeXml(coordTypeLabel(wp.coordType))}</description>`);
+        lines.push(`        <description>${escapeXml(coordTypeLabel(wp.coordType, lang))}</description>`);
         lines.push(`        <styleUrl>${styleId}</styleUrl>`);
         lines.push('        <Point>');
         lines.push(`          <altitudeMode>${altMode}</altitudeMode>`);
@@ -1580,7 +1649,7 @@
     if (surveyPolygon && surveyPolygon.length >= 3) {
       const closed = [...surveyPolygon, surveyPolygon[0]].map((c) => formatKmlCoord(c, 0)).join(' ');
       lines.push('    <Placemark>');
-      lines.push('      <name>Tarama Alanı (Survey Polygon)</name>');
+      lines.push(`      <name>${escapeXml(kmlText.surveyArea)}</name>`);
       lines.push('      <styleUrl>#surveyAreaStyle</styleUrl>');
       lines.push('      <Polygon>');
       lines.push('        <tessellate>1</tessellate>');
@@ -1594,7 +1663,7 @@
     // 6. Obstacles Folder
     if (obstacles.length > 0) {
       lines.push('    <Folder>');
-      lines.push('      <name>Engeller (Exclusion Fences)</name>');
+      lines.push(`      <name>${escapeXml(kmlText.obstaclesFolder)}</name>`);
       obstacles.forEach((obs, idx) => {
         let ring = null;
         if (obs.type === 'polygon' && obs.vertices && obs.vertices.length >= 3) {
@@ -1604,7 +1673,7 @@
         }
         if (!ring) return;
         lines.push('      <Placemark>');
-        lines.push(`        <name>${escapeXml(obs.name || `Engel #${idx + 1}`)}</name>`);
+        lines.push(`        <name>${escapeXml(obs.name || kmlText.obstacleItem(idx + 1))}</name>`);
         lines.push('        <styleUrl>#obstacleStyle</styleUrl>');
         lines.push('        <Polygon>');
         lines.push('          <tessellate>1</tessellate>');
@@ -1738,6 +1807,7 @@
         },
       });
     }
+    const obsFallback = getLangPack(options.lang || 'en').kml.obstacleItem;
     obstacles.forEach((obs, idx) => {
       const ring =
         obs.type === 'polygon' && obs.vertices?.length >= 3
@@ -1748,7 +1818,7 @@
       if (ring) {
         features.push({
           type: 'Feature',
-          properties: { role: 'obstacle', type: obs.type, name: obs.name || `Engel #${idx + 1}`, radius: obs.radius },
+          properties: { role: 'obstacle', type: obs.type, name: obs.name || obsFallback(idx + 1), radius: obs.radius },
           geometry: { type: 'Polygon', coordinates: [ring.map((c) => [c.lon, c.lat])] },
         });
       }

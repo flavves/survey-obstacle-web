@@ -385,6 +385,36 @@
     margin-block-start: 1px;
   }
 
+  .header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .lang-switcher {
+    display: inline-flex;
+    padding: 2px;
+    gap: 2px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+  }
+
+  .lang-btn {
+    min-inline-size: 28px;
+    min-block-size: 24px;
+    padding: 0 6px;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+
+  .lang-btn[aria-pressed="true"] {
+    background: var(--accent-amber);
+    color: #0b111b;
+  }
+
   .panel-body {
     flex: 1;
     overflow-y: auto;
