@@ -130,7 +130,7 @@ jobs:
         uses: pypa/gh-action-pypi-publish@release/v1
 
   npm-publish:
-    name: Publish to npm (when NPM_TOKEN is configured)
+    name: Publish to npm (OIDC Trusted Publisher or NPM_TOKEN)
     needs: [prepare-release]
     if: needs.prepare-release.outputs.should_publish == 'true'
     runs-on: ubuntu-latest
@@ -143,22 +143,31 @@ jobs:
         with:
           ref: ${{ needs.prepare-release.outputs.release_tag }}
 
-      - name: Setup Node.js
+      - name: Setup Node.js (npm 11+ for OIDC Trusted Publishing)
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
-          registry-url: "https://registry.npmjs.org"
+          node-version: "24"
 
-      - name: Publish to npm if NPM_TOKEN secret is set
+      - name: Publish to npm if configured
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          RELEASE_VERSION: ${{ needs.prepare-release.outputs.release_version }}
         run: |
-          if [ -z "${NODE_AUTH_TOKEN}" ]; then
-            echo "NPM_TOKEN secret is not configured; skipping npm publish."
+          npm test
+          if npm view "survey-obstacle-planner@${RELEASE_VERSION}" version >/dev/null 2>&1; then
+            echo "survey-obstacle-planner@${RELEASE_VERSION} is already published on npm; skipping."
             exit 0
           fi
-          npm test
-          npm publish --provenance --access public
+          if [ -n "${NPM_TOKEN}" ]; then
+            echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
+            npm publish --provenance --access public
+            exit 0
+          fi
+          if npm view survey-obstacle-planner name >/dev/null 2>&1; then
+            npm publish --provenance --access public
+          else
+            echo "Package not yet initialized on npmjs.org and NPM_TOKEN is unset; skipping."
+          fi
 
   github-release:
     name: Create GitHub Release

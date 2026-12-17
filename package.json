@@ -5,7 +5,7 @@
   "homepage": "https://planner.batuhanokmen.com/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/flavves/survey-obstacle-web.git"
+    "url": "git+https://github.com/flavves/survey-obstacle-web.git"
   },
   "bugs": {
     "url": "https://github.com/flavves/survey-obstacle-web/issues"
