@@ -1682,6 +1682,253 @@
   }
 
   // =========================================================================
+  // Automatic Optimal Route Finder (Best Grid Angle + Entry Corner + 2-Opt)
+  // =========================================================================
+
+  function normalizeOptimalAngle(angle) {
+    let a = Math.round(Number(angle) || 0);
+    while (a > 90) a -= 180;
+    while (a <= -90) a += 180;
+    return a === 0 ? 0 : a;
+  }
+
+  function circularAngleDiffDeg(a, b) {
+    let d = Math.abs(normalizeOptimalAngle(a) - normalizeOptimalAngle(b));
+    if (d > 90) d = 180 - d;
+    return d;
+  }
+
+  function collectGeometryEdgeAngles(surveyPolygon, obstacles) {
+    const angles = [];
+    if (!surveyPolygon || surveyPolygon.length < 3) return angles;
+    const proj = makeLocalProjection(surveyPolygon[0]);
+    const addRingEdges = (ring) => {
+      if (!ring || ring.length < 2) return;
+      const local = ring.map((c) => proj.toLocal(c));
+      for (let i = 0; i < local.length; ++i) {
+        const p1 = local[i];
+        const p2 = local[(i + 1) % local.length];
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        if (Math.hypot(dx, dy) > 1e-3) {
+          const parallel = normalizeOptimalAngle((Math.atan2(dx, dy) * 180) / Math.PI);
+          const perp = normalizeOptimalAngle(parallel + 90);
+          angles.push(parallel, perp);
+        }
+      }
+    };
+    addRingEdges(surveyPolygon);
+    for (const obs of obstacles || []) {
+      if (!obs.inclusion && obs.type === 'polygon' && obs.vertices && obs.vertices.length >= 3) {
+        addRingEdges(obs.vertices);
+      }
+    }
+    return angles;
+  }
+
+  function isBetterCandidate(cand, best) {
+    if (!best) return true;
+    const dDiff = cand.result.stats.totalDistance - best.result.stats.totalDistance;
+    if (Math.abs(dDiff) > 1e-4) return dDiff < 0;
+    const tDiff = cand.result.stats.transitDistance - best.result.stats.transitDistance;
+    if (Math.abs(tDiff) > 1e-4) return tDiff < 0;
+    if (cand.result.stats.waypointCount !== best.result.stats.waypointCount) {
+      return cand.result.stats.waypointCount < best.result.stats.waypointCount;
+    }
+    return Math.abs(cand.angle) < Math.abs(best.angle);
+  }
+
+  function findOptimalSurveyPlan(input) {
+    const surveyPolygon = input.surveyPolygon || [];
+    const obstacles = input.obstacles || [];
+    const baseOpts = {
+      lang: 'en',
+      gridAngle: 0,
+      spacing: 20,
+      turnaroundDistance: 0,
+      clearance: DEFAULT_OBSTACLE_CLEARANCE,
+      boundaryInset: 0,
+      vertexOffsets: [],
+      startVertexIndex: null,
+      entryPoint: EntryLocation.TopLeft,
+      refly90Degrees: false,
+      flyAlternateTransects: false,
+      optimizeOrder: true,
+      hoverAndCapture: false,
+      triggerDistance: 15,
+      altitude: 30,
+      speed: 5,
+      homePosition: null,
+      routeApproach: false,
+      routeReturn: false,
+      ...(input.options || {}),
+    };
+
+    const clearStartVertex = Boolean(input.clearStartVertex);
+    const optimizeEntry = input.optimizeEntry !== undefined ? Boolean(input.optimizeEntry) : true;
+    const coarseStep = Math.max(1, Math.round(Number(input.coarseStep) || 15));
+    const fineRadius = Math.max(0, Math.round(input.fineRadius !== undefined ? Number(input.fineRadius) : 7));
+    const fineStep = Math.max(1, Math.round(Number(input.fineStep) || 1));
+
+    const effectiveOpts = {
+      ...baseOpts,
+      startVertexIndex: clearStartVertex ? null : baseOpts.startVertexIndex,
+      optimizeOrder: true,
+    };
+
+    // Baseline plan using user's current parameters (before angle/2-opt optimization)
+    const baseline = planSurvey({ surveyPolygon, obstacles, options: baseOpts });
+    const baselineDistance =
+      baseline.ok && baseline.stats && baseline.stats.transectCount > 0 ? baseline.stats.totalDistance : null;
+
+    if (surveyPolygon.length < 3) {
+      return {
+        ok: false,
+        bestAngle: normalizeOptimalAngle(baseOpts.gridAngle),
+        bestEntryPoint: effectiveOpts.entryPoint,
+        bestOptions: effectiveOpts,
+        result: baseline,
+        baselineDistance: null,
+        improvementMeters: 0,
+        improvementPercent: 0,
+        evaluatedCount: 1,
+      };
+    }
+
+    const defaultEntry = Number(effectiveOpts.entryPoint) || 0;
+    const evalCache = new Map();
+    const validCandidates = [];
+
+    const evaluate = (angleDeg, entryPoint) => {
+      const normAngle = normalizeOptimalAngle(angleDeg);
+      const normEntry = ((Number(entryPoint) || 0) % 4 + 4) % 4;
+      const key = `${normAngle}:${normEntry}`;
+      if (evalCache.has(key)) return evalCache.get(key);
+
+      const candOpts = {
+        ...effectiveOpts,
+        gridAngle: normAngle,
+        entryPoint: normEntry,
+      };
+      const res = planSurvey({ surveyPolygon, obstacles, options: candOpts });
+      const entry = { angle: normAngle, entryPoint: normEntry, options: candOpts, result: res };
+      evalCache.set(key, entry);
+      if (res.ok && res.stats && res.stats.transectCount > 0 && res.stats.coverageDistance > 0) {
+        validCandidates.push(entry);
+      }
+      return entry;
+    };
+
+    // Phase 1: Coarse angle sweep + polygon & obstacle edge directions
+    const coarseSet = new Set();
+    coarseSet.add(normalizeOptimalAngle(baseOpts.gridAngle));
+    for (let a = -90 + coarseStep; a <= 90; a += coarseStep) {
+      coarseSet.add(normalizeOptimalAngle(a));
+    }
+    coarseSet.add(0);
+    coarseSet.add(90);
+    for (const edgeAng of collectGeometryEdgeAngles(surveyPolygon, obstacles)) {
+      coarseSet.add(edgeAng);
+    }
+
+    const coarseList = Array.from(coarseSet).sort((a, b) => a - b);
+    for (const ang of coarseList) {
+      evaluate(ang, defaultEntry);
+    }
+
+    const compareCandidates = (a, b) => (isBetterCandidate(a, b) ? -1 : isBetterCandidate(b, a) ? 1 : 0);
+
+    // Phase 2: Fine 1-degree refinement around top 2 distinct coarse winners
+    if (validCandidates.length > 0 && fineRadius > 0) {
+      const sortedCoarse = [...validCandidates].sort(compareCandidates);
+      const centers = [sortedCoarse[0].angle];
+      for (let i = 1; i < sortedCoarse.length && centers.length < 2; ++i) {
+        if (circularAngleDiffDeg(sortedCoarse[i].angle, centers[0]) >= 5) {
+          centers.push(sortedCoarse[i].angle);
+        }
+      }
+      centers.forEach((center, idx) => {
+        const rad = idx === 0 ? fineRadius : Math.min(4, fineRadius);
+        for (let d = -rad; d <= rad; d += fineStep) {
+          evaluate(center + d, defaultEntry);
+        }
+      });
+    }
+
+    // Phase 3: Entry corner refinement (only when start corner is not pinned and Home approach doesn't override)
+    const hasValidStartVertex =
+      Number.isInteger(effectiveOpts.startVertexIndex) &&
+      effectiveOpts.startVertexIndex >= 0 &&
+      effectiveOpts.startVertexIndex < surveyPolygon.length;
+    const homeControlsEntry = Boolean(effectiveOpts.homePosition && effectiveOpts.routeApproach);
+
+    if (optimizeEntry && !hasValidStartVertex && !homeControlsEntry && validCandidates.length > 0) {
+      const sortedRefined = [...validCandidates].sort(compareCandidates);
+      const topAngles = [];
+      for (const c of sortedRefined) {
+        if (!topAngles.includes(c.angle)) {
+          topAngles.push(c.angle);
+          if (topAngles.length >= 2) break;
+        }
+      }
+      for (const ang of topAngles) {
+        for (let entry = 0; entry < 4; ++entry) {
+          evaluate(ang, entry);
+        }
+      }
+    }
+
+    if (validCandidates.length === 0) {
+      return {
+        ok: false,
+        bestAngle: normalizeOptimalAngle(baseOpts.gridAngle),
+        bestEntryPoint: defaultEntry,
+        bestOptions: effectiveOpts,
+        result: baseline,
+        baselineDistance,
+        improvementMeters: 0,
+        improvementPercent: 0,
+        evaluatedCount: evalCache.size,
+      };
+    }
+
+    let best = validCandidates[0];
+    for (let i = 1; i < validCandidates.length; ++i) {
+      if (isBetterCandidate(validCandidates[i], best)) {
+        best = validCandidates[i];
+      }
+    }
+
+    // Guarantee we never worsen the user's current route due to floating-point ties
+    if (baseline.ok && baseline.stats && baseline.stats.totalDistance + 1e-4 < best.result.stats.totalDistance) {
+      best = {
+        angle: normalizeOptimalAngle(baseOpts.gridAngle),
+        entryPoint: defaultEntry,
+        options: { ...baseOpts, gridAngle: normalizeOptimalAngle(baseOpts.gridAngle) },
+        result: baseline,
+      };
+    }
+
+    const bestDist = best.result.stats.totalDistance;
+    const improvementMeters =
+      baselineDistance !== null && baselineDistance > bestDist + 0.05 ? baselineDistance - bestDist : 0;
+    const improvementPercent =
+      baselineDistance && improvementMeters > 0 ? (improvementMeters / baselineDistance) * 100.0 : 0;
+
+    return {
+      ok: true,
+      bestAngle: best.angle,
+      bestEntryPoint: best.entryPoint,
+      bestOptions: best.options,
+      result: best.result,
+      baselineDistance,
+      improvementMeters,
+      improvementPercent,
+      evaluatedCount: evalCache.size,
+    };
+  }
+
+  // =========================================================================
   // KML 2.2, QGC .plan, and GeoJSON Exporters + KML Importer
   // =========================================================================
 
@@ -2344,6 +2591,7 @@
     Area2D,
     SurveyPathPlanner,
     planSurvey,
+    findOptimalSurveyPlan,
     buildSimulationTrack,
     sampleSimulationTrack,
     exportToKML,

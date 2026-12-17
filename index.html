@@ -78,6 +78,7 @@
           <div class="corner-banner-head">
             <span id="corner-banner-title" class="corner-title">Corner #1</span>
             <span id="corner-start-badge" class="corner-start-badge" data-i18n="cornerStartActive">Start Point ✓</span>
+            <button type="button" id="btn-corner-toggle-start" class="mini-btn mini-btn-ghost" data-i18n="cornerClearStartBtn">Clear Start</button>
             <button type="button" id="btn-corner-close" class="mini-btn" data-i18n-aria="cornerCloseAria" aria-label="Close corner controls">✕</button>
           </div>
           <div class="corner-banner-controls">
@@ -231,6 +232,15 @@
         <section class="panel-section" aria-labelledby="sec-params">
           <h2 id="sec-params" data-i18n="secParams">Survey Parameters</h2>
 
+          <div class="optimize-route-box">
+            <button type="button" id="btn-auto-optimize" class="optimize-btn" aria-pressed="false">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
+              <span id="btn-auto-optimize-label" data-i18n="btnAutoOptimize">Create Optimal Route</span>
+              <span id="auto-optimize-pill" class="optimize-state-pill" hidden data-i18n="autoOptActivePill">Active</span>
+            </button>
+            <p id="auto-optimize-status" class="auto-optimize-status" hidden></p>
+          </div>
+
           <div class="field-group">
             <div class="field-header">
               <label for="input-angle" data-i18n="lblAngle">Grid Angle</label>
@@ -315,7 +325,10 @@
               <button type="button" class="entry-btn" data-entry="2" aria-pressed="false" data-i18n="entryBL">Bottom Left</button>
               <button type="button" class="entry-btn" data-entry="3" aria-pressed="false" data-i18n="entryBR">Bottom Right</button>
             </div>
-            <p id="start-corner-status" class="start-corner-status" hidden></p>
+            <div id="start-corner-status" class="start-corner-status" hidden>
+              <span id="start-corner-status-text"></span>
+              <button type="button" id="btn-clear-start-corner" class="tiny-btn start-corner-clear-btn" data-i18n="btnClearStartCorner">Clear Selection</button>
+            </div>
           </div>
         </section>
 

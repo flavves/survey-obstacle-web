@@ -505,3 +505,62 @@ test('startVertexIndex starts survey route from the clicked polygon corner', () 
     }
   }
 });
+
+test('findOptimalSurveyPlan finds shortest-distance angle, respects startVertexIndex, and supports clearStartVertex', () => {
+  const origin = { lat: 37.9512, lon: 32.5648 };
+  const proj = makeLocalProjection(origin);
+  const surveyPolygon = [
+    [0, 0],
+    [240, 22],
+    [255, -150],
+    [25, -175],
+    [-18, -80],
+  ].map(([x, y]) => proj.toGeo({ x, y }));
+  const barn = [
+    [62, -45],
+    [118, -40],
+    [114, -84],
+    [58, -88],
+  ].map(([x, y]) => proj.toGeo({ x, y }));
+  const circleCenter = proj.toGeo({ x: 178, y: -96 });
+  const home = proj.toGeo({ x: -45, y: -25 });
+  const obstacles = [
+    { type: 'polygon', name: 'Depo', vertices: barn },
+    { type: 'circle', name: 'Ağaç', center: circleCenter, radius: 22 },
+  ];
+  const baseOpts = {
+    gridAngle: 5,
+    spacing: 18,
+    turnaroundDistance: 5,
+    clearance: 2.0,
+    homePosition: home,
+    routeApproach: true,
+    routeReturn: true,
+  };
+
+  const opt = planner.findOptimalSurveyPlan({ surveyPolygon, obstacles, options: baseOpts });
+  assert.equal(opt.ok, true);
+  assert.ok(opt.evaluatedCount >= 20);
+  assert.ok(opt.improvementMeters > 200, `Expected >200 m savings, got ${opt.improvementMeters.toFixed(1)} m`);
+  assert.ok(opt.result.stats.totalDistance < opt.baselineDistance);
+  assertAllSegmentsClearCircle(opt.result.waypoints, circleCenter, 22, 1.95);
+
+  // Respects pinned startVertexIndex when clearStartVertex is false
+  const pinnedOpt = planner.findOptimalSurveyPlan({
+    surveyPolygon,
+    obstacles,
+    options: { ...baseOpts, homePosition: null, routeApproach: false, routeReturn: false, startVertexIndex: 2 },
+  });
+  assert.equal(pinnedOpt.ok, true);
+  assert.equal(pinnedOpt.result.startVertexIndex, 2);
+
+  // Clears startVertexIndex when clearStartVertex is true
+  const clearedOpt = planner.findOptimalSurveyPlan({
+    surveyPolygon,
+    obstacles,
+    options: { ...baseOpts, homePosition: null, routeApproach: false, routeReturn: false, startVertexIndex: 2 },
+    clearStartVertex: true,
+  });
+  assert.equal(clearedOpt.ok, true);
+  assert.equal(clearedOpt.result.startVertexIndex, null);
+});

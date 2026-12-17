@@ -9,6 +9,12 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from .formats import convert_mission, route_mission
+from .models import EntryLocation
+
+
+def _parse_vertex_offsets(raw: str) -> list[float]:
+    parts = [p.strip() for p in raw.split(",") if p.strip()]
+    return [float(p) for p in parts]
 
 
 def _add_common_options(parser: argparse.ArgumentParser) -> None:
@@ -20,9 +26,21 @@ def _add_common_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--spacing", type=float, default=None, help="Transect spacing in meters")
     parser.add_argument("--clearance", type=float, default=None, help="Obstacle clearance in meters (default: 2.0)")
     parser.add_argument("--inset", type=float, default=None, help="Survey boundary inward inset in meters")
+    parser.add_argument(
+        "--vertex-offsets",
+        default=None,
+        help="Comma-separated per-corner shrink (+m) / expand (-m) offsets, e.g. '10,0,-5,0'",
+    )
     parser.add_argument("--turnaround", type=float, default=None, help="Turnaround distance in meters")
     parser.add_argument("--altitude", type=float, default=None, help="Flight altitude in meters")
+    parser.add_argument("--entry", type=int, choices=(0, 1, 2, 3), default=None, help="Entry corner (0=TL,1=TR,2=BL,3=BR)")
     parser.add_argument("--start-vertex", type=int, default=None, help="0-based survey polygon corner index to start from")
+    parser.add_argument("--clear-start-vertex", action="store_true", help="Clear any pinned survey start corner")
+    parser.add_argument(
+        "--auto-optimize",
+        action="store_true",
+        help="Automatically find the grid angle (and entry corner) minimizing total flight distance",
+    )
     parser.add_argument("--refly90", action="store_true", default=None, help="Enable 90-degree cross-grid refly")
     parser.add_argument("--no-2opt", action="store_true", help="Disable 2-Opt route shortening")
     parser.add_argument("--lang", choices=("en", "tr"), default=None, help="Output label/error language")
@@ -38,12 +56,20 @@ def _extract_overrides(args: argparse.Namespace) -> dict:
         overrides["clearance"] = args.clearance
     if args.inset is not None:
         overrides["boundary_inset"] = args.inset
+    if args.vertex_offsets is not None:
+        overrides["vertex_offsets"] = _parse_vertex_offsets(args.vertex_offsets)
     if args.turnaround is not None:
         overrides["turnaround_distance"] = args.turnaround
     if args.altitude is not None:
         overrides["altitude"] = args.altitude
+    if args.entry is not None:
+        overrides["entry_point"] = EntryLocation(args.entry)
     if args.start_vertex is not None:
         overrides["start_vertex_index"] = args.start_vertex
+    if args.clear_start_vertex:
+        overrides["clear_start_vertex"] = True
+    if args.auto_optimize:
+        overrides["auto_optimize"] = True
     if args.refly90:
         overrides["refly_90_degrees"] = True
     if args.no_2opt:
@@ -88,10 +114,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.output:
                 stats = routed.stats
                 assert stats is not None
+                opt_note = f", optimal angle {routed.optimal_angle:.0f}°" if routed.auto_optimized and routed.optimal_angle is not None else ""
                 print(
                     f"Saved {Path(args.output)} ({routed.output_format}) — "
                     f"{stats.transect_count} transects, {stats.waypoint_count} waypoints, "
-                    f"{stats.total_distance:.1f} m total (coverage {stats.coverage_distance:.1f} m)"
+                    f"{stats.total_distance:.1f} m total (coverage {stats.coverage_distance:.1f} m{opt_note})"
                 )
             elif routed.content is not None:
                 sys.stdout.write(routed.content)

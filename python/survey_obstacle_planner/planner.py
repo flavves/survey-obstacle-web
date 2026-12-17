@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from shapely.geometry import Point, Polygon, box
 from shapely.geometry.base import BaseGeometry
@@ -26,6 +26,7 @@ from .models import (
     GeoPoint,
     MissionInput,
     Obstacle,
+    OptimizationResult,
     PlannedWaypoint,
     PlanResult,
     PlanStats,
@@ -808,26 +809,12 @@ def _build_single_polygon_transects(
     return built
 
 
-def plan_survey(
-    mission: MissionInput | None = None,
-    *,
-    survey_polygon: Sequence[GeoPoint | Sequence[float] | dict] | None = None,
-    obstacles: Sequence[Obstacle] | None = None,
-    options: SurveyOptions | None = None,
+def _plan_survey_single(
+    raw_poly: list[GeoPoint],
+    obs_list: list[Obstacle],
+    opts: SurveyOptions,
 ) -> PlanResult:
-    """Plan an obstacle-avoiding UAV survey mission.
-
-    Accepts either a `MissionInput` object or keyword arguments (`survey_polygon`, `obstacles`, `options`).
-    """
-    if mission is not None:
-        raw_poly = [coerce_geo_point(p) for p in mission.survey_polygon]
-        obs_list = list(mission.obstacles)
-        opts = options if options is not None else mission.options
-    else:
-        raw_poly = [coerce_geo_point(p) for p in (survey_polygon or [])]
-        obs_list = list(obstacles or [])
-        opts = options if options is not None else SurveyOptions()
-
+    """Execute single-angle obstacle-avoiding survey planning."""
     msg = MESSAGES["tr"] if opts.lang == "tr" else MESSAGES["en"]
 
     if len(raw_poly) < 3:
@@ -1162,6 +1149,262 @@ def plan_survey(
             saved_by_2opt_percent=saved_pct,
         ),
     )
+
+
+def _normalize_optimal_angle(angle: float) -> int:
+    a = round(float(angle))
+    while a > 90:
+        a -= 180
+    while a <= -90:
+        a += 180
+    return 0 if a == 0 else a
+
+
+def _circular_angle_diff_deg(a: float, b: float) -> float:
+    d = abs(_normalize_optimal_angle(a) - _normalize_optimal_angle(b))
+    return 180.0 - d if d > 90.0 else float(d)
+
+
+def _collect_geometry_edge_angles(
+    survey_polygon: Sequence[GeoPoint],
+    obstacles: Sequence[Obstacle],
+) -> list[int]:
+    angles: list[int] = []
+    if len(survey_polygon) < 3:
+        return angles
+    proj = LocalProjection(survey_polygon[0])
+
+    def add_ring(ring: Sequence[GeoPoint]) -> None:
+        if len(ring) < 2:
+            return
+        local = [proj.to_local(c) for c in ring]
+        n = len(local)
+        for i in range(n):
+            p1 = local[i]
+            p2 = local[(i + 1) % n]
+            dx = p2[0] - p1[0]
+            dy = p2[1] - p1[1]
+            if math.hypot(dx, dy) > 1e-3:
+                parallel = _normalize_optimal_angle(math.degrees(math.atan2(dx, dy)))
+                perp = _normalize_optimal_angle(parallel + 90)
+                angles.extend((parallel, perp))
+
+    add_ring(survey_polygon)
+    for obs in obstacles:
+        if not obs.inclusion and isinstance(obs, PolygonObstacle) and len(obs.vertices) >= 3:
+            add_ring(obs.vertices)
+    return angles
+
+
+def _candidate_sort_key(angle: int, result: PlanResult) -> tuple[float, float, int, int]:
+    assert result.stats is not None
+    return (
+        round(result.stats.total_distance, 4),
+        round(result.stats.transit_distance, 4),
+        result.stats.waypoint_count,
+        abs(angle),
+    )
+
+
+def optimize_survey(
+    mission: MissionInput | None = None,
+    *,
+    survey_polygon: Sequence[GeoPoint | Sequence[float] | dict] | None = None,
+    obstacles: Sequence[Obstacle] | None = None,
+    options: SurveyOptions | None = None,
+    coarse_step: int = 15,
+    fine_radius: int = 7,
+    fine_step: int = 1,
+    optimize_entry: bool = True,
+    clear_start_vertex: bool = False,
+) -> OptimizationResult:
+    """Automatically search grid angles (and entry corner when unpinned) for the shortest valid route."""
+    if mission is not None:
+        raw_poly = [coerce_geo_point(p) for p in mission.survey_polygon]
+        obs_list = list(mission.obstacles)
+        base_opts = options if options is not None else mission.options
+    else:
+        raw_poly = [coerce_geo_point(p) for p in (survey_polygon or [])]
+        obs_list = list(obstacles or [])
+        base_opts = options if options is not None else SurveyOptions()
+
+    c_step = max(1, round(float(coarse_step)))
+    f_rad = max(0, round(float(fine_radius)))
+    f_step = max(1, round(float(fine_step)))
+
+    base_single_opts = replace(base_opts, auto_optimize=False)
+    effective_opts = replace(
+        base_single_opts,
+        start_vertex_index=None if clear_start_vertex else base_single_opts.start_vertex_index,
+        optimize_order=True,
+    )
+
+    baseline = _plan_survey_single(raw_poly, obs_list, base_single_opts)
+    baseline_dist = (
+        baseline.stats.total_distance
+        if baseline.ok and baseline.stats is not None and baseline.stats.transect_count > 0
+        else None
+    )
+    default_entry = EntryLocation(int(effective_opts.entry_point) % 4)
+
+    if len(raw_poly) < 3:
+        return OptimizationResult(
+            ok=False,
+            result=baseline,
+            best_angle=float(_normalize_optimal_angle(base_opts.grid_angle)),
+            best_entry_point=default_entry,
+            best_options=effective_opts,
+            baseline_distance=None,
+            evaluated_candidates=1,
+        )
+
+    eval_cache: dict[tuple[int, int], tuple[int, EntryLocation, SurveyOptions, PlanResult]] = {}
+    valid_candidates: list[tuple[int, EntryLocation, SurveyOptions, PlanResult]] = []
+
+    def evaluate(angle_deg: float, entry_point: int) -> tuple[int, EntryLocation, SurveyOptions, PlanResult]:
+        norm_angle = _normalize_optimal_angle(angle_deg)
+        norm_entry = EntryLocation(int(entry_point) % 4)
+        key = (norm_angle, int(norm_entry))
+        if key in eval_cache:
+            return eval_cache[key]
+        cand_opts = replace(
+            effective_opts,
+            grid_angle=float(norm_angle),
+            entry_point=norm_entry,
+            auto_optimize=False,
+        )
+        res = _plan_survey_single(raw_poly, obs_list, cand_opts)
+        rec = (norm_angle, norm_entry, cand_opts, res)
+        eval_cache[key] = rec
+        if res.ok and res.stats is not None and res.stats.transect_count > 0 and res.stats.coverage_distance > 0:
+            valid_candidates.append(rec)
+        return rec
+
+    # Phase 1: Coarse angle sweep + survey & obstacle edge directions
+    coarse_set: set[int] = {_normalize_optimal_angle(base_opts.grid_angle), 0, 90}
+    a = -90 + c_step
+    while a <= 90:
+        coarse_set.add(_normalize_optimal_angle(a))
+        a += c_step
+    for edge_ang in _collect_geometry_edge_angles(raw_poly, obs_list):
+        coarse_set.add(edge_ang)
+
+    for ang in sorted(coarse_set):
+        evaluate(ang, int(default_entry))
+
+    # Phase 2: Fine 1-degree refinement around top 2 distinct coarse winners
+    if valid_candidates and f_rad > 0:
+        sorted_coarse = sorted(valid_candidates, key=lambda rec: _candidate_sort_key(rec[0], rec[3]))
+        centers = [sorted_coarse[0][0]]
+        for rec in sorted_coarse[1:]:
+            if len(centers) >= 2:
+                break
+            if _circular_angle_diff_deg(rec[0], centers[0]) >= 5.0:
+                centers.append(rec[0])
+        for idx, center in enumerate(centers):
+            rad = f_rad if idx == 0 else min(4, f_rad)
+            for d in range(-rad, rad + 1, f_step):
+                evaluate(center + d, int(default_entry))
+
+    # Phase 3: Entry corner refinement when start corner isn't pinned and Home doesn't lock entry
+    has_valid_start = (
+        effective_opts.start_vertex_index is not None
+        and 0 <= effective_opts.start_vertex_index < len(raw_poly)
+    )
+    home_controls_entry = bool(effective_opts.home_position is not None and effective_opts.route_approach)
+    if optimize_entry and not has_valid_start and not home_controls_entry and valid_candidates:
+        sorted_refined = sorted(valid_candidates, key=lambda rec: _candidate_sort_key(rec[0], rec[3]))
+        top_angles: list[int] = []
+        for rec in sorted_refined:
+            if rec[0] not in top_angles:
+                top_angles.append(rec[0])
+                if len(top_angles) >= 2:
+                    break
+        for ang in top_angles:
+            for entry in range(4):
+                evaluate(ang, entry)
+
+    if not valid_candidates:
+        return OptimizationResult(
+            ok=False,
+            result=baseline,
+            best_angle=float(_normalize_optimal_angle(base_opts.grid_angle)),
+            best_entry_point=default_entry,
+            best_options=effective_opts,
+            baseline_distance=baseline_dist,
+            evaluated_candidates=len(eval_cache),
+        )
+
+    best = min(valid_candidates, key=lambda rec: _candidate_sort_key(rec[0], rec[3]))
+    best_angle, best_entry, best_opts, best_res = best
+
+    if (
+        baseline.ok
+        and baseline.stats is not None
+        and best_res.stats is not None
+        and baseline.stats.total_distance + 1e-4 < best_res.stats.total_distance
+    ):
+        best_angle = _normalize_optimal_angle(base_opts.grid_angle)
+        best_entry = default_entry
+        best_opts = replace(base_single_opts, grid_angle=float(best_angle))
+        best_res = baseline
+
+    best_dist = best_res.stats.total_distance if best_res.stats is not None else 0.0
+    improvement_meters = (
+        baseline_dist - best_dist if baseline_dist is not None and baseline_dist > best_dist + 0.05 else 0.0
+    )
+    improvement_pct = (
+        (improvement_meters / baseline_dist) * 100.0 if baseline_dist and improvement_meters > 0.0 else 0.0
+    )
+
+    stamped_result = replace(
+        best_res,
+        auto_optimized=True,
+        optimal_angle=float(best_angle),
+        evaluated_candidates=len(eval_cache),
+    )
+    stamped_opts = replace(best_opts, auto_optimize=True)
+
+    return OptimizationResult(
+        ok=True,
+        result=stamped_result,
+        best_angle=float(best_angle),
+        best_entry_point=best_entry,
+        best_options=stamped_opts,
+        baseline_distance=baseline_dist,
+        improvement_meters=improvement_meters,
+        improvement_percent=improvement_pct,
+        evaluated_candidates=len(eval_cache),
+    )
+
+
+def plan_survey(
+    mission: MissionInput | None = None,
+    *,
+    survey_polygon: Sequence[GeoPoint | Sequence[float] | dict] | None = None,
+    obstacles: Sequence[Obstacle] | None = None,
+    options: SurveyOptions | None = None,
+) -> PlanResult:
+    """Plan an obstacle-avoiding UAV survey mission.
+
+    Accepts either a `MissionInput` object or keyword arguments (`survey_polygon`, `obstacles`, `options`).
+    When ``options.auto_optimize`` is True, automatically searches for the shortest-distance grid angle
+    (and entry corner if no ``start_vertex_index`` is pinned).
+    """
+    if mission is not None:
+        raw_poly = [coerce_geo_point(p) for p in mission.survey_polygon]
+        obs_list = list(mission.obstacles)
+        opts = options if options is not None else mission.options
+    else:
+        raw_poly = [coerce_geo_point(p) for p in (survey_polygon or [])]
+        obs_list = list(obstacles or [])
+        opts = options if options is not None else SurveyOptions()
+
+    if opts.auto_optimize:
+        opt = optimize_survey(survey_polygon=raw_poly, obstacles=obs_list, options=opts)
+        return opt.result
+
+    return _plan_survey_single(raw_poly, obs_list, opts)
 
 
 # =========================================================================
