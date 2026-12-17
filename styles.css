@@ -715,7 +715,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 16px;
+    gap: 8px;
+    padding: 12px 14px;
     border-block-end: 1px solid var(--border-subtle);
     background: rgba(26, 35, 51, 0.65);
   }
@@ -723,7 +724,13 @@
   .brand-row {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
+    min-inline-size: 0;
+  }
+
+  .brand-row h1 {
+    font-size: 0.9rem;
+    line-height: 1.18;
   }
 
   .brand-mark {
@@ -747,6 +754,29 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
+  }
+
+  .guide-trigger-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-block-size: 26px;
+    padding: 0 7px;
+    border-radius: var(--radius-sm);
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    color: #bae6fd;
+    font-size: 0.71rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) {
+    .guide-trigger-btn:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent-cyan);
+      color: #ffffff;
+    }
   }
 
   .lang-switcher {
@@ -1224,6 +1254,194 @@
     color: var(--accent-cyan);
   }
 
+  /* Native <dialog> Visual How-to-Use Guide */
+  .guide-dialog {
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+    inline-size: min(880px, calc(100vw - 28px));
+    max-block-size: calc(100dvh - 36px);
+    overflow: hidden;
+  }
+
+  .guide-dialog::backdrop {
+    background: rgba(6, 11, 20, 0.76);
+    backdrop-filter: blur(6px);
+  }
+
+  .guide-dialog-shell {
+    display: flex;
+    flex-direction: column;
+    max-block-size: calc(100dvh - 36px);
+  }
+
+  .guide-dialog-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    border-block-end: 1px solid var(--border-subtle);
+    background: rgba(26, 35, 51, 0.85);
+  }
+
+  .guide-dialog-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 800;
+    text-transform: none;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+  }
+
+  .guide-dialog-subtitle {
+    margin-block-start: 3px;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+  }
+
+  .guide-dialog-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    scrollbar-width: thin;
+  }
+
+  .guide-step {
+    padding: 14px 16px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .guide-step-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .guide-step-num {
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 28px;
+    block-size: 28px;
+    border-radius: 50%;
+    background: var(--accent-amber);
+    color: #0b111b;
+    font-size: 0.84rem;
+    font-weight: 800;
+  }
+
+  .guide-step h3 {
+    margin: 0 0 4px;
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .guide-step p {
+    font-size: 0.83rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  .guide-figure {
+    margin: 0;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-canvas);
+  }
+
+  .guide-figure img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+
+  .guide-python-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .guide-python-label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--accent-cyan);
+  }
+
+  .guide-code {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-strong);
+    color: #e2e8f0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    overflow-x: auto;
+  }
+
+  .guide-dialog-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px;
+    border-block-start: 1px solid var(--border-subtle);
+    background: rgba(26, 35, 51, 0.75);
+  }
+
+  .guide-footer-links {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .guide-footer-links a {
+    color: var(--accent-cyan);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  @media (hover: hover) {
+    .guide-footer-links a:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .guide-done-btn {
+    min-block-size: 34px;
+    padding: 0 16px;
+    border-radius: var(--radius-sm);
+    background: var(--accent-amber);
+    color: #0b111b;
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+
+  @media (hover: hover) {
+    .guide-done-btn:hover {
+      background: var(--accent-amber-deep);
+    }
+  }
+
   /* Custom Leaflet markers */
   .wp-badge {
     display: grid;
@@ -1533,6 +1751,10 @@
 }
 
 @layer utilities {
+  [hidden] {
+    display: none !important;
+  }
+
   .visually-hidden {
     position: absolute !important;
     clip-path: inset(50%) !important;

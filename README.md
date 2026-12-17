@@ -159,7 +159,29 @@ Open the interactive planner directly in your browser at **[flavves.github.io/su
 - **Live Flight / Route Simulation:** Play back the full mission with an animated heading-aligned vehicle marker, color-coded flown trail (coverage vs. obstacle detour vs. approach/RTL), pulsing next-waypoint target ring, waypoint-by-waypoint stepping, timeline scrubbing, `1×–10×` speed control, and optional vehicle camera follow.
 - **Real-Time Mission Controls:** Adjust grid angle, transect spacing, obstacle safety clearance, turnaround extension, flight altitude, entry corner, 90° cross-grid refly, alternate transects, Hover & Capture mode, and 2-Opt route shortening with instant visual feedback.
 - **Import & Export:** Download KML 2.2 (`.kml`), QGroundControl (`.plan`), or GeoJSON (`.geojson`), and import existing `.kml` polygons directly onto the map.
-- **Bilingual Interface (`EN` / `TR`)** and **Multiple Basemaps** (Satellite, OpenStreetMap, Offline Dark Grid).
+- **Built-in Visual Guide & Bilingual UI (`EN` / `TR`):** Click **How to Use** in the top bar anytime for the step-by-step interactive guide, and switch between Satellite, OpenStreetMap, and Offline Dark Grid basemaps.
+
+### Visual Walkthrough (How to Use)
+
+#### 1. Interactive Survey Area & Obstacle Avoidance Overview
+Draw a survey polygon, add polygon or circular obstacles, drag any obstacle body to move it in real time, and see coverage transects (yellow) and obstacle detours (cyan) update instantly.
+
+![Interactive map overview with survey polygon, obstacles, and collision-free route](https://flavves.github.io/survey-obstacle-web/assets/demos/demo-overview.png)
+
+#### 2. One-Click Auto-Optimal Route (`Create Optimal Route`)
+Click **Create Optimal Route** to find the grid angle and entry corner with the shortest total flight distance. Modifying any parameter drops the mode back to inactive; clicking again re-optimizes immediately.
+
+![Animated demo of Create Optimal Route shortening flight distance and deactivating on manual edits](https://flavves.github.io/survey-obstacle-web/assets/demos/demo-auto-optimize.gif)
+
+#### 3. Boundary Inset, Per-Corner Resize & Clear Start Corner
+Shrink the entire survey polygon inward uniformly, click any numbered corner to start directly from it and shrink/expand just that corner, or click **Clear Start / Clear Selection** to remove the start corner pin.
+
+![Animated demo of boundary inset, per-corner shrink and expand, and clearing start corner](https://flavves.github.io/survey-obstacle-web/assets/demos/demo-corner-controls.gif)
+
+#### 4. Live Flight / Route Simulation
+Press **Simulate** to trace the vehicle along Approach, Survey Coverage, Obstacle Detour, and Return (RTL) legs (`1×–10×` speed, waypoint stepping, and timeline scrubbing) before downloading your mission.
+
+![Animated demo of live UAV flight simulation routing around U-shaped and circular obstacles](https://flavves.github.io/survey-obstacle-web/assets/demos/demo-simulation.gif)
 
 ## Algorithm Overview & Benchmarks
 

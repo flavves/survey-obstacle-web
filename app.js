@@ -16,6 +16,34 @@
         'Free open-source UAV/drone survey mission planner and Python library (survey-obstacle-planner) with Visibility Graph + Dijkstra + 2-Opt obstacle avoidance, auto-optimal grid angle, and QGroundControl .plan, KML, GeoJSON, MAVLink WPL 110, GPX, and CSV export.',
       appTitle: 'Survey Obstacle Planner',
       projectLinksAria: 'Project links',
+      btnGuide: 'How to Use',
+      btnGuideTitle: 'Open visual How to Use guide',
+      guideTitle: 'How to Use Survey Obstacle Planner',
+      guideSubtitle: '4 quick visual steps — from drawing obstacles to exporting a flight-ready mission.',
+      guideCloseAria: 'Close guide',
+      guideStep1Title: 'Draw Survey Area & Place Obstacles',
+      guideStep1Desc:
+        'Pick a preset, import a .kml polygon, or draw your own Survey Area, Polygon Obstacles, Circle Obstacles, and Home point from the top toolbar. Drag any obstacle body directly to reposition it, drag corners to reshape, click edge midpoints to insert a vertex, or right-click a corner to delete it.',
+      guideStep1Alt:
+        'Overview of the interactive map with survey area, polygon and circular obstacles, yellow coverage transects, and cyan obstacle detour routes',
+      guideStep2Title: 'Create the Optimal Route in One Click',
+      guideStep2Desc:
+        'Click Create Optimal Route to automatically search grid angles and entry corners for the shortest collision-free flight distance. If you adjust any slider or move an obstacle, the button switches to inactive; click it again anytime to return to the optimal route.',
+      guideStep2Alt:
+        'Animated demo showing Create Optimal Route activating, shortening the mission distance automatically, turning passive on manual angle edits, and re-optimizing on click',
+      guideStep3Title: 'Boundary Inset, Corner Resize & Start Corner',
+      guideStep3Desc:
+        'Use Boundary Inset (Shrink) to pull all survey edges inward safely. Click any numbered polygon corner on the map to start the route directly from that corner and shrink or expand just that corner. Click Clear Start or Clear Selection anytime to remove the pinned start corner.',
+      guideStep3Alt:
+        'Animated demo showing uniform boundary inset shrinking, clicking Corner #1 to adjust its offset individually, and clearing the start corner selection',
+      guideStep4Title: 'Simulate the Flight & Export (Web or Python)',
+      guideStep4Desc:
+        'Press Simulate at the bottom bar to watch the vehicle fly Approach, Survey Coverage, Obstacle Detour, and Return (RTL) legs at 1×–10× speed or scrub the timeline. Export ready-to-fly KML, QGC .plan, or GeoJSON files — or automate conversions in Python.',
+      guideStep4Alt:
+        'Animated demo of the UAV flight simulation traversing approach, yellow coverage transects, cyan obstacle detours, and return-to-launch',
+      guidePythonLabel: 'Python Library & CLI (QGC .plan · KML · GeoJSON · WPL 110 · GPX · CSV)',
+      guidePythonAria: 'Python installation and usage example',
+      guideDoneBtn: 'Start Planning',
       mapStageAria: 'Interactive mission map',
       mapCanvasAria: 'Survey and obstacle drawing map',
       toolbarAria: 'Map drawing tools',
@@ -204,6 +232,34 @@
         'Ücretsiz açık kaynak İHA tarama (survey) rota planlayıcı ve Python kütüphanesi (survey-obstacle-planner). Visibility Graph, Dijkstra, 2-Opt ve otomatik en uygun açı optimizasyonu ile QGC .plan, KML, GeoJSON, MAVLink WPL 110, GPX ve CSV dönüşümü.',
       appTitle: 'Survey Engel Planlayıcı',
       projectLinksAria: 'Proje bağlantıları',
+      btnGuide: 'Nasıl Kullanılır?',
+      btnGuideTitle: 'Görsel kullanım rehberini aç',
+      guideTitle: 'Survey Engel Planlayıcı Nasıl Kullanılır?',
+      guideSubtitle: '4 kısa görsel adımda alan çiziminden uçuşa hazır görev dışa aktarımına.',
+      guideCloseAria: 'Rehberi kapat',
+      guideStep1Title: 'Tarama Alanı Çiz & Engelleri Yerleştir',
+      guideStep1Desc:
+        'Hazır senaryolardan birini seçin, .kml poligon yükleyin veya üst araç çubuğundan Tarama Alanı, Poligon Engel, Daire Engel ve Home noktası ekleyin. Herhangi bir engelin gövdesinden sürükleyip yerini değiştirin, köşeleri sürükleyerek şekillendirin, kenar orta noktasına tıklayarak yeni köşe ekleyin veya sağ tıkla köşe silin.',
+      guideStep1Alt:
+        'Tarama alanı, poligon ve dairesel engeller, sarı tarama hatları ve mavi engel kaçınma bacaklarını gösteren etkileşimli harita görünümü',
+      guideStep2Title: 'Tek Tıkla En Optimize Rotayı Oluştur',
+      guideStep2Desc:
+        'En Optimize Rotayı Oluştur butonuna bastığınızda algoritma en kısa toplam uçuş mesafesini veren açıyı ve giriş köşesini otomatik bulup uygular. Herhangi bir değeri değiştirdiğinizde buton pasife düşer; tekrar bastığınızda yeniden en optimize rotaya döner.',
+      guideStep2Alt:
+        'En Optimize Rotayı Oluştur butonunun aktif olup mesafeyi kısaltmasını, manuel açı değişiminde pasife düşmesini ve tekrar tıklanınca optimize etmesini gösteren animasyonlu demo',
+      guideStep3Title: 'Alan Küçültme, Köşe Payı & Başlangıç Noktası',
+      guideStep3Desc:
+        'Alan Küçültme Payı ile tüm dış kenarları eşit miktarda içeri daraltın. Haritadaki numaralı köşelerden birine tıklayarak sürüşü doğrudan o köşeden başlatın ve yalnızca o köşeyi küçültüp büyütün. İstediğiniz zaman Seçimi Kaldır düğmesiyle başlangıç seçimini temizleyin.',
+      guideStep3Alt:
+        'Genel alan küçültmeyi, Köşe #1 üzerine tıklayıp tekil küçültme/büyütme yapmayı ve Seçimi Kaldır düğmesiyle başlangıç köşesini temizlemeyi gösteren animasyonlu demo',
+      guideStep4Title: 'Uçuşu Simüle Et & Dışa Aktar (Web veya Python)',
+      guideStep4Desc:
+        'Alt çubuktaki Simülasyon butonuna basarak aracın Yaklaşma, Tarama, Engel Kaçınma ve Eve Dönüş (RTL) bacaklarındaki hareketini 1×–10× hızda izleyin veya zaman çubuğunu sürükleyin. Hazır rotayı KML, QGC .plan ya da GeoJSON indirin — veya Python kütüphanesiyle otomatikleştirin.',
+      guideStep4Alt:
+        'İHA simülasyonunun yaklaşma, sarı tarama hatları, mavi engel kaçınma bacakları ve eve dönüş boyunca ilerleyişini gösteren animasyonlu demo',
+      guidePythonLabel: 'Python Kütüphanesi & CLI (QGC .plan · KML · GeoJSON · WPL 110 · GPX · CSV)',
+      guidePythonAria: 'Python kurulum ve kullanım örneği',
+      guideDoneBtn: 'Planlamaya Başla',
       mapStageAria: 'Etkileşimli görev haritası',
       mapCanvasAria: 'Survey ve engel çizim haritası',
       toolbarAria: 'Harita çizim araçları',
@@ -668,6 +724,8 @@
     btnExportGeojson: document.getElementById('btn-export-geojson'),
     statusRegion: document.getElementById('status-region'),
     btnToggleSidebar: document.getElementById('btn-toggle-sidebar'),
+    btnOpenGuide: document.getElementById('btn-open-guide'),
+    guideDialog: document.getElementById('guide-dialog'),
     controlPanel: document.querySelector('.control-panel'),
     simDock: document.getElementById('sim-dock'),
     btnSimPlay: document.getElementById('btn-sim-play'),
@@ -731,6 +789,12 @@
       const key = node.dataset.i18nAria;
       if (typeof dict[key] === 'string') {
         node.setAttribute('aria-label', dict[key]);
+      }
+    });
+    document.querySelectorAll('[data-i18n-alt]').forEach((node) => {
+      const key = node.dataset.i18nAlt;
+      if (typeof dict[key] === 'string') {
+        node.setAttribute('alt', dict[key]);
       }
     });
 
@@ -2283,9 +2347,10 @@
 
   el.simScrubber.addEventListener('input', () => {
     if (!sim.track) return;
+    const raw = Number(el.simScrubber.value);
     pauseSim();
     sim.active = true;
-    sim.elapsedSec = (Number(el.simScrubber.value) / 1000) * sim.track.totalTime;
+    sim.elapsedSec = (raw / 1000) * sim.track.totalTime;
     const sample = P.sampleSimulationTrack(sim.track, sim.elapsedSec);
     renderSimFrame(sample);
   });
@@ -2591,6 +2656,22 @@
     el.btnToggleSidebar.textContent = collapsed ? '▴' : '▾';
     setTimeout(() => map.invalidateSize(), 60);
   });
+
+  if (el.btnOpenGuide && el.guideDialog) {
+    el.btnOpenGuide.addEventListener('click', () => {
+      if (typeof el.guideDialog.showModal === 'function') {
+        el.guideDialog.showModal();
+      } else {
+        el.guideDialog.setAttribute('open', '');
+      }
+    });
+    // Light-dismiss backdrop fallback for browsers without closedby="any"
+    el.guideDialog.addEventListener('click', (ev) => {
+      if (ev.target === el.guideDialog && typeof el.guideDialog.close === 'function') {
+        el.guideDialog.close();
+      }
+    });
+  }
 
   // Boot with detected language + realistic default scenario
   applyLanguage(state.lang, false);
