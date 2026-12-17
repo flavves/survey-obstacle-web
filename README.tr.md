@@ -11,7 +11,7 @@
 
 ![Survey Engel Planlayıcı — engelden kaçınan İHA tarama hatları, güvenlik payları ve kaçınma bacakları](https://planner.batuhanokmen.com/og-preview.png)
 
-Hem **tarayıcı tabanlı web uygulaması** ([planner.batuhanokmen.com](https://planner.batuhanokmen.com/)) hem de **Python kütüphanesi & CLI** (`survey-obstacle-planner`) olarak kullanılabilen, İHA tarama (survey) alanlarındaki poligon ve dairesel engellerin etrafından güvenli ve en kısa uçuş rotası üreten açık kaynak planlayıcı.
+**Tarayıcı tabanlı web uygulaması** ([planner.batuhanokmen.com](https://planner.batuhanokmen.com/)), **Python kütüphanesi & CLI (`PyPI`)**, **JavaScript / TypeScript paketi (`npm`)**, **Qt bağımsız saf C++20 kütüphanesi (`CMake`)** ve **ROS 2 paketi (`ament_python`)** olarak kullanılabilen, İHA tarama (survey) alanlarındaki poligon ve dairesel engellerin etrafından güvenli ve en kısa uçuş rotası üreten açık kaynak planlayıcı.
 
 Tarama alanınızı ve engellerinizi dünyanın kabul ettiği standart formatlarda (**QGroundControl `.plan`**, **KML 2.2**, **GeoJSON**, **MAVLink WPL 110**) hazırlayın; API, CLI veya tarayıcı üzerinden engelden kaçınan rotayı otomatik en uygun açıyla hesaplayın ve **PX4**, **ArduPilot**, **QGroundControl**, **Mission Planner**, **QGIS**, **Google Earth** ya da **DJI** iş akışlarınıza uygun formatta dışa aktarın.
 
@@ -21,7 +21,7 @@ Tarama alanınızı ve engellerinizi dünyanın kabul ettiği standart formatlar
 - **Otomatik En Uygun Açı & 2-Opt Kısaltma:** Poligon ve engel kenar açılarını `1°` ince aramayla tarar, sınırlı `2-Opt` sıralamasıyla toplam uçuş mesafesini ve batarya tüketimini en aza indirir.
 - **Alan Küçültme & Köşe Bazlı Kontrol:** Dış tarama sınırını eşit miktarda içeri daraltın, istediğiniz köşeyi ayrı küçültüp büyütün, başlangıç köşesini seçin veya tek tıkla kaldırın.
 - **Otopilot Uyumlu Kamera Tetikleri:** Tarama girişinde (`SURVEY_ENTRY`) `MAV_CMD_DO_SET_CAM_TRIGG_DIST` (`206`) açar, çıkışta (`SURVEY_EXIT`) ve engel dolaşma bacaklarında kapatır.
-- **Hafif ve Deterministik:** Tarayıcıdaki JavaScript motoru (`planner.js`) ile Python kütüphanesi (`shapely>=2.0` tek bağımlılık; `pyproj`/GDAL/Qt gerektirmez) birebir aynı sonucu üretir.
+- **Hafif ve Deterministik:** Tarayıcı/Node.js JavaScript motoru (`planner.js`), Python kütüphanesi (`shapely>=2.0`) ve Qt bağımsız saf C++20 kütüphanesi (`Clipper2`) birebir aynı sonucu üretir (`pyproj`/GDAL/Qt gerektirmez).
 
 ## Desteklenen Formatlar
 
@@ -152,6 +152,55 @@ survey-obstacle-planner route tarla.plan -o optimize.plan --clear-start-vertex -
 survey-obstacle-planner convert tarla.plan -o onizleme.geojson --no-reroute
 ```
 
+## JavaScript / TypeScript Paketi (`npm`)
+
+`planner.js` motorunu otomatik `ClipperLib` başlatma, ESM + CommonJS giriş noktaları ve tam TypeScript tanımlarıyla (`index.d.ts`) sunar:
+
+```bash
+npm install survey-obstacle-planner
+```
+
+```ts
+import { findOptimalSurveyPlan, computeCameraFootprint, exportToDJIKMZ } from "survey-obstacle-planner";
+
+const cam = computeCameraFootprint({ preset: "mavic3e", altitude: 50, frontOverlap: 80, sideOverlap: 70 });
+const opt = findOptimalSurveyPlan(
+  [
+    { lat: 37.9512, lon: 32.5648 },
+    { lat: 37.9514, lon: 32.5675 },
+    { lat: 37.9498, lon: 32.5677 },
+    { lat: 37.9496, lon: 32.5650 },
+  ],
+  [{ type: "circle", center: { lat: 37.9505, lon: 32.5663 }, radius: 18, name: "Direk" }],
+  { spacing: cam.spacing, triggerDistance: cam.triggerDistance, clearance: 2.0, altitude: 50 },
+);
+const djiKmz = exportToDJIKMZ(opt.result, { options: opt.bestOptions, droneProfile: "mavic3e" });
+```
+
+## Saf C++20 Kütüphanesi (Qt Bağımsız)
+
+[`cpp/`](cpp/) altında **sıfır Qt bağımlılığı** ile yazılmış bağımsız C++20 kütüphanesi (`Clipper2` CMake `FetchContent` ile otomatik çekilir veya sistemdeki `find_package(Clipper2)` kullanılır); KML, GeoJSON, QGC `.plan` ve MAVLink WPL 110 dışa aktarıcıları dahildir:
+
+```bash
+cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release
+cmake --build cpp/build -j
+ctest --test-dir cpp/build --output-on-failure
+```
+
+Ayrıntılı CMake `FetchContent` ve kullanım örnekleri için [`cpp/README.md`](cpp/README.md) dosyasına bakın.
+
+## ROS 2 Paketi (`survey_obstacle_planner_ros`)
+
+[`ros2/survey_obstacle_planner_ros/`](ros2/survey_obstacle_planner_ros/) altında `survey-obstacle-planner` Python paketini saran standart `ament_python` ROS 2 düğümü; REP-103 ENU `nav_msgs/Path` ve (kuruluysa) `mavros_msgs/WaypointList` yayınlar:
+
+```bash
+pip install survey-obstacle-planner
+colcon build --packages-select survey_obstacle_planner_ros
+ros2 launch survey_obstacle_planner_ros planner.launch.py auto_optimize:=true frame_id:=map
+```
+
+Topic şemaları ve örnek çağrılar için [`ros2/survey_obstacle_planner_ros/README.md`](ros2/survey_obstacle_planner_ros/README.md) dosyasına bakın.
+
 ## Web Uygulaması
 
 Kurulum veya sunucu gerektirmeden doğrudan tarayıcınızdan **[planner.batuhanokmen.com](https://planner.batuhanokmen.com/)** adresini kullanabilirsiniz (masaüstü ve mobil uyumlu):
@@ -198,10 +247,10 @@ Hem tarayıcı motoru (`planner.js`) hem de Python kütüphanesi (`survey_obstac
 6. **Sınırlı 2-Opt Optimizasyonu (`optimize_order`):** Mesafe önbelleği ve Öklid alt-sınır budamasıyla kırpılmış segmentleri yeniden sıralayarak gereksiz engel dolaşmalarını azaltır.
 7. **Otomatik Açı Optimizasyonu & Home/RTL Yönlendirmesi:** Kenar doğrultuları ve `1°` ince aramayla en kısa uçuş açısını bulur; Home giriş/çıkış bacaklarını aynı görünürlük grafıyla engellerden dolaştırır.
 
-| Kıyaslama Senaryosu | JavaScript (`planner.js`) | Python (`survey_obstacle_planner`) |
-| --- | --- | --- |
-| 100×100 m kare + 80×20 m merkez bariyer (`spacing=10 m`, `clearance=2 m`, 2-Opt) | `1092.5 m` toplam · `806.4 m` tarama · **-%24.3** tasarruf (`40 WP`) | `1092.5 m` toplam · `806.4 m` tarama · **-%24.3** tasarruf (`40 WP`) |
-| 250×180 m tarla + depo + 22 m ağaç dairesi + Home (`auto_optimize=True`) | `87°` en uygun · `3025.9 m` tam görev (**-241.5 m / -%7.4**, ~`105 ms`) | `87°` en uygun · `3025.9 m` tam görev (**-241.5 m / -%7.4**, `42` aday) |
+| Kıyaslama Senaryosu | JavaScript / TS (`npm`) | Python (`PyPI`) | Saf C++20 (`cpp/`, Qt Bağımsız) |
+| --- | --- | --- | --- |
+| 100×100 m kare + 80×20 m merkez bariyer (`spacing=10 m`, `clearance=2 m`, 2-Opt) | `1092.5 m` · `806.4 m` tarama · **-%24.3** (`40 WP`) | `1092.5 m` · `806.4 m` tarama · **-%24.3** (`40 WP`) | `1092.5 m` · `806.4 m` tarama · **-%24.3** (`40 WP`) |
+| 250×180 m tarla + depo + 22 m ağaç dairesi + Home (`auto_optimize=True`) | `87°` · `3025.86 m` (**-241.5 m / -%7.4**) | `87°` · `3025.86 m` (**-241.5 m / -%7.4**) | `87°` · `3025.86 m` (**-241.5 m / -%7.4**) |
 
 ## Sık Sorulan Sorular
 
@@ -226,10 +275,15 @@ Evet. Web uygulaması Leaflet ve ClipperLib'i yerel olarak içerir (çevrimdış
 npm run serve
 npm test
 
-# Python kütüphanesini geliştirme modunda kur ve test / kod denetimi çalıştır
+# Python + ROS 2 dönüştürücü testleri ve kod denetimi
 pip install -e ".[dev]"
-pytest -v
-ruff check python
+pytest -v python/tests ros2/survey_obstacle_planner_ros/test
+ruff check python ros2/survey_obstacle_planner_ros
+
+# Qt bağımsız saf C++20 kütüphanesini derle ve test et
+cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release
+cmake --build cpp/build -j
+ctest --test-dir cpp/build --output-on-failure
 ```
 
 ## Katkıda Bulunma ve Destek
@@ -244,8 +298,9 @@ ruff check python
 ## Üçüncü Parti Kütüphaneler
 
 - [Shapely](https://shapely.readthedocs.io/) — BSD-3-Clause License (Python geometri motoru)
+- [Clipper2](https://github.com/AngusJohnson/Clipper2) — Boost Software License 1.0 (saf C++20 geometri motoru)
 - [Leaflet](https://leafletjs.com/) — BSD-2-Clause License (`vendor/leaflet.*`, web haritası)
-- [clipper-lib](https://sourceforge.net/projects/jsclipper/) — Boost Software License 1.0 (`vendor/clipper.js`, tarayıcı geometri motoru)
+- [clipper-lib](https://sourceforge.net/projects/jsclipper/) — Boost Software License 1.0 (`vendor/clipper.js`, tarayıcı/Node.js geometri motoru)
 
 ## Lisans
 

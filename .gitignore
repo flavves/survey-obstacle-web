@@ -11,5 +11,10 @@ __pycache__/
 .DS_Store
 Thumbs.db
 *.log
+*.tgz
+cpp/build/
+ros2/build/
+ros2/install/
+ros2/log/
 .vscode/
 .idea/

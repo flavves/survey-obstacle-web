@@ -4,6 +4,13 @@ All notable changes to **Survey Obstacle Planner** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-17
+
+### Added
+- **JavaScript / TypeScript `npm` Package (`survey-obstacle-planner`):** Dual CommonJS (`index.cjs`) and native ESM (`index.mjs`) entrypoints with automatic `ClipperLib` & locale initialization, complete TypeScript declarations (`index.d.ts`), clean `files` tarball whitelist, automated `npm` package tests (`tests/npm-package.test.mjs`), and optional CI publish job (`NPM_TOKEN`).
+- **Pure C++20 Qt-Free Library (`cpp/`):** Standalone CMake library (`survey_obstacle_planner::survey_obstacle_planner`) backed by **Clipper2** (zero Qt dependencies) with full algorithmic parity against JavaScript & Python (WGS84 ↔ Local NED, obstacle expansion, Visibility Graph + Dijkstra, bounded 2-Opt, uniform/per-vertex boundary offset with bowtie protection, auto-optimal angle search with 95% coverage guard, camera GSD calculator, multi-battery split, simulation track, and zero-dependency KML / GeoJSON / QGC `.plan` / MAVLink WPL 110 exporters).
+- **ROS 2 Package (`ros2/survey_obstacle_planner_ros/`):** Standard `ament_python` wrapper node (`planner_node`) and launch file (`planner.launch.py`) delegating to `survey-obstacle-planner`, with pure-Python REP-103 ENU `nav_msgs/Path` and optional `mavros_msgs/WaypointList` converters tested in CI.
+
 ## [0.3.1] - 2026-12-17
 
 ### Fixed

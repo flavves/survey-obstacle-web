@@ -1,4 +1,4 @@
-name: Test Planner (Web & Python)
+name: Test Planner (Web, npm, Python, ROS 2 & C++20)
 
 on:
   push:
@@ -8,18 +8,20 @@ on:
 
 jobs:
   web-tests:
-    name: JavaScript Planner Tests
+    name: JavaScript & npm Package Tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Run JS planner unit tests
+      - name: Run JS, i18n & npm package tests
         run: npm test
+      - name: Verify npm tarball contents
+        run: npm pack --dry-run
 
   python-tests:
-    name: Python ${{ matrix.python-version }} Tests & Build
+    name: Python ${{ matrix.python-version }} & ROS 2 Converter Tests
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -33,9 +35,23 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
-      - name: Lint with ruff
-        run: ruff check python
-      - name: Run pytest suite
-        run: pytest -v
+      - name: Lint Python & ROS 2 wrapper with ruff
+        run: ruff check python ros2/survey_obstacle_planner_ros scripts/auto_version.py
+      - name: Run Python & ROS 2 converter pytest suite
+        run: pytest -v python/tests ros2/survey_obstacle_planner_ros/test
       - name: Verify sdist & wheel build
         run: python -m build
+
+  cpp-tests:
+    name: Pure C++20 Library (Qt-Free) Build & CTest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++20 library with CMake
+        run: cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release
+      - name: Build C++20 library, example & tests
+        run: cmake --build cpp/build --parallel
+      - name: Run C++20 parity test suite
+        run: ctest --test-dir cpp/build --output-on-failure
+      - name: Run C++20 example binary
+        run: ./cpp/build/basic_survey
