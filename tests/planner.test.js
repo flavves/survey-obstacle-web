@@ -393,3 +393,115 @@ test('buildSimulationTrack and sampleSimulationTrack trace approach, coverage, d
   assert.equal(holdSample.holding, true);
   assert.equal(holdSample.phase, 'hover');
 });
+
+test('uniform boundaryInset shrinks survey polygon inward and keeps all waypoints inside margin', () => {
+  const { origin, polygon } = makeSquareField();
+  const proj = makeLocalProjection(origin);
+  const res = planSurvey({
+    surveyPolygon: polygon,
+    obstacles: [],
+    options: { gridAngle: 0, spacing: 15, boundaryInset: 10 },
+  });
+
+  assert.equal(res.ok, true, res.error);
+  assert.equal(res.boundaryAdjusted, true);
+  // 100x100 m shrunk by 10 m on each side => 80x80 m = 6400 m²
+  assert.ok(
+    Math.abs(res.stats.surveyAreaSqM - 6400) < 30,
+    `Expected ~6400 m², got ${res.stats.surveyAreaSqM.toFixed(1)} m²`
+  );
+  for (const wp of res.waypoints) {
+    const pt = proj.toLocal(wp.coord);
+    assert.ok(pt.x >= 9.9 && pt.x <= 90.1, `WP x=${pt.x.toFixed(2)} outside 10 m inset`);
+    assert.ok(pt.y <= -9.9 && pt.y >= -90.1, `WP y=${pt.y.toFixed(2)} outside 10 m inset`);
+  }
+
+  // Excessive inset returns insetCollapsed error cleanly
+  const collapsed = planSurvey({
+    surveyPolygon: polygon,
+    obstacles: [],
+    options: { lang: 'tr', gridAngle: 0, spacing: 15, boundaryInset: 60 },
+  });
+  assert.equal(collapsed.ok, false);
+  assert.equal(collapsed.errorCode, 'insetCollapsed');
+  assert.ok(collapsed.error.includes('küçültme'));
+});
+
+test('per-vertex offsets shrink or expand individual corners identically for CW and CCW polygons', () => {
+  const { origin, polygon } = makeSquareField();
+  const proj = makeLocalProjection(origin);
+
+  // Shrink corner 0 by +15 m (on top of 5 m global inset => 20 m inward at corner 0, 5 m at corners 1..3)
+  const shrunk = planSurvey({
+    surveyPolygon: polygon,
+    obstacles: [],
+    options: { gridAngle: 0, spacing: 15, boundaryInset: 5, vertexOffsets: [15, 0, 0, 0] },
+  });
+  assert.equal(shrunk.ok, true, shrunk.error);
+  const c0Orig = proj.toLocal(polygon[0]);
+  const c1Orig = proj.toLocal(polygon[1]);
+  const c0Shrunk = proj.toLocal(shrunk.adjustedVerticesGeo[0]);
+  const c1Shrunk = proj.toLocal(shrunk.adjustedVerticesGeo[1]);
+  assert.ok(
+    Math.abs(c0Shrunk.x - (c0Orig.x + 20)) < 0.05 && Math.abs(c0Shrunk.y - (c0Orig.y - 20)) < 0.05,
+    `Corner 0 expected (${(c0Orig.x + 20).toFixed(2)},${(c0Orig.y - 20).toFixed(2)}), got (${c0Shrunk.x.toFixed(2)},${c0Shrunk.y.toFixed(2)})`
+  );
+  assert.ok(
+    Math.abs(c1Shrunk.x - (c1Orig.x - 5)) < 0.05 && Math.abs(c1Shrunk.y - (c1Orig.y - 5)) < 0.05,
+    `Corner 1 expected (${(c1Orig.x - 5).toFixed(2)},${(c1Orig.y - 5).toFixed(2)}), got (${c1Shrunk.x.toFixed(2)},${c1Shrunk.y.toFixed(2)})`
+  );
+
+  // Expand corner 0 outward by -10 m (5 + (-10) = -5 m => outside original square at (-5, +5))
+  const expanded = planSurvey({
+    surveyPolygon: polygon,
+    obstacles: [],
+    options: { gridAngle: 0, spacing: 15, boundaryInset: 5, vertexOffsets: [-10, 0, 0, 0] },
+  });
+  assert.equal(expanded.ok, true, expanded.error);
+  const c0Exp = proj.toLocal(expanded.adjustedVerticesGeo[0]);
+  assert.ok(Math.abs(c0Exp.x - -5) < 0.2 && Math.abs(c0Exp.y - 5) < 0.2, `Expanded corner 0 expected (-5,5), got (${c0Exp.x.toFixed(2)},${c0Exp.y.toFixed(2)})`);
+  assert.ok(expanded.stats.surveyAreaSqM > shrunk.stats.surveyAreaSqM);
+
+  // Reversed (CCW) polygon winding must still move corner inward when offset is positive
+  const reversedPoly = [...polygon].reverse();
+  const shrunkRev = planSurvey({
+    surveyPolygon: reversedPoly,
+    obstacles: [],
+    options: { gridAngle: 0, spacing: 15, boundaryInset: 5, vertexOffsets: [0, 0, 0, 15] },
+  });
+  assert.equal(shrunkRev.ok, true);
+  assert.ok(Math.abs(shrunkRev.stats.surveyAreaSqM - shrunk.stats.surveyAreaSqM) < 5);
+});
+
+test('startVertexIndex starts survey route from the clicked polygon corner', () => {
+  const { origin, polygon } = makeSquareField();
+  const obs = { type: 'polygon', vertices: localRectToGeo(origin, 38, -62, 24, 24) };
+
+  const seenFirstCoords = [];
+  for (let idx = 0; idx < 4; ++idx) {
+    const res = planSurvey({
+      surveyPolygon: polygon,
+      obstacles: [obs],
+      options: { gridAngle: 0, spacing: 15, startVertexIndex: idx },
+    });
+    assert.equal(res.ok, true, `startVertexIndex=${idx} failed: ${res.error}`);
+    assert.equal(res.startVertexIndex, idx);
+    const firstWp = res.waypoints[0].coord;
+    const distToClicked = geoDistance(firstWp, polygon[idx]);
+    // Verify clicked corner is the closest of the 4 corners to the first waypoint
+    for (let other = 0; other < 4; ++other) {
+      if (other === idx) continue;
+      assert.ok(
+        distToClicked < geoDistance(firstWp, polygon[other]),
+        `Corner ${idx}: first WP was closer to corner ${other} than to clicked corner ${idx}`
+      );
+    }
+    seenFirstCoords.push(firstWp);
+  }
+  // All 4 corner clicks produced 4 distinct starting positions
+  for (let a = 0; a < 4; ++a) {
+    for (let b = a + 1; b < 4; ++b) {
+      assert.ok(geoDistance(seenFirstCoords[a], seenFirstCoords[b]) > 50);
+    }
+  }
+});

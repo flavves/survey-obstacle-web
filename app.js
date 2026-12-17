@@ -30,8 +30,12 @@
       ariaAngle: 'Grid angle degrees',
       ariaSpacing: 'Transect spacing meters',
       ariaClearance: 'Obstacle clearance meters',
+      ariaBoundaryInset: 'Survey boundary inward margin meters',
       ariaTurnaround: 'Turnaround distance meters',
       ariaAltitude: 'Flight altitude meters',
+      cornerInspectorAria: 'Selected polygon corner controls',
+      cornerCloseAria: 'Close corner controls',
+      cornerOffsetAria: 'Selected corner shrink or expand meters',
       toolSelect: 'Select',
       toolSelectTitle: 'Select and drag vertices (Esc)',
       toolSurvey: 'Survey Area',
@@ -70,6 +74,14 @@
       lblAngle: 'Grid Angle',
       lblSpacing: 'Transect Spacing',
       lblClearance: 'Obstacle Clearance',
+      lblBoundaryInset: 'Boundary Inset (Shrink)',
+      boundaryInsetHint: 'Click any survey corner to start from it and shrink/expand that corner individually.',
+      cornerStartActive: 'Start Point ✓',
+      cornerOffsetLabel: 'Corner Inset / Expand',
+      cornerExpandBtn: '-5 m Expand',
+      cornerResetBtn: '0 m',
+      cornerShrinkBtn: '+5 m Shrink',
+      cornerResetAllBtn: 'Reset All',
       lblTurnaround: 'Turnaround Distance',
       lblAltitude: 'Flight Altitude (KML / Plan)',
       lblEntry: 'Entry Corner',
@@ -122,6 +134,15 @@
       // Dynamic formatters
       obstacleDragTooltip: (name) => `${name} — Drag to move`,
       polyMoveHandleTooltip: (name) => `${name} — Drag to move entire obstacle`,
+      cornerTitle: (n) => `Corner #${n}`,
+      cornerStartStatus: (n) => `Active Start: Corner #${n}`,
+      cornerTooltip: (n, offset, isStart) => {
+        const off = Math.abs(offset) > 1e-6 ? ` (${offset > 0 ? '+' : ''}${offset.toFixed(1)} m)` : '';
+        const startTag = isStart ? ' [START]' : '';
+        return `Corner #${n}${off}${startTag} — Click: start here & resize, drag: move`;
+      },
+      annCornerSelected: (n) => `Corner #${n} set as route start point.`,
+      annCornersReset: 'All corner offsets reset.',
       drawSurveyStart: 'Survey Area: Click vertices on the map (at least 3 points).',
       drawSurveyProgress: (n) => `Survey Area: ${n} vertices — Double-click, click the first vertex, or press Enter to finish.`,
       drawObsStart: 'Polygon Obstacle: Click obstacle vertices on the map (at least 3 points).',
@@ -184,8 +205,12 @@
       ariaAngle: 'Hat açısı derece',
       ariaSpacing: 'Hat aralığı metre',
       ariaClearance: 'Engel güvenlik payı metre',
+      ariaBoundaryInset: 'Tarama alanı içeri küçültme payı metre',
       ariaTurnaround: 'Dönüş payı metre',
       ariaAltitude: 'Uçuş irtifası metre',
+      cornerInspectorAria: 'Seçili poligon köşesi kontrolleri',
+      cornerCloseAria: 'Köşe kontrol panelini kapat',
+      cornerOffsetAria: 'Seçili köşe küçültme veya büyütme metre',
       toolSelect: 'Seç',
       toolSelectTitle: 'Seç ve köşeleri sürükle (Esc)',
       toolSurvey: 'Tarama Alanı',
@@ -224,6 +249,14 @@
       lblAngle: 'Hat Açısı (Grid Angle)',
       lblSpacing: 'Hat Aralığı (Spacing)',
       lblClearance: 'Engel Güvenlik Payı (Clearance)',
+      lblBoundaryInset: 'Alan Küçültme Payı (İçeri)',
+      boundaryInsetHint: 'Bir köşeye tıklayarak sürüşü o köşeden başlatabilir ve o köşeyi ayrı küçültüp büyütebilirsiniz.',
+      cornerStartActive: 'Başlangıç Noktası ✓',
+      cornerOffsetLabel: 'Köşe Küçült / Büyüt',
+      cornerExpandBtn: '-5 m Büyüt',
+      cornerResetBtn: '0 m',
+      cornerShrinkBtn: '+5 m Küçült',
+      cornerResetAllBtn: 'Tümünü Sıfırla',
       lblTurnaround: 'Dönüş Payı (Turnaround)',
       lblAltitude: 'Uçuş İrtifası (KML / Plan)',
       lblEntry: 'Giriş Köşesi',
@@ -276,6 +309,15 @@
       // Dynamic formatters
       obstacleDragTooltip: (name) => `${name} — Taşımak için sürükle`,
       polyMoveHandleTooltip: (name) => `${name} — Tüm engeli taşımak için sürükle`,
+      cornerTitle: (n) => `Köşe #${n}`,
+      cornerStartStatus: (n) => `Aktif Başlangıç: Köşe #${n}`,
+      cornerTooltip: (n, offset, isStart) => {
+        const off = Math.abs(offset) > 1e-6 ? ` (${offset > 0 ? '+' : ''}${offset.toFixed(1)} m)` : '';
+        const startTag = isStart ? ' [BAŞLANGIÇ]' : '';
+        return `Köşe #${n}${off}${startTag} — Tıkla: buradan başlat & büyüt/küçült, sürükle: taşı`;
+      },
+      annCornerSelected: (n) => `Köşe #${n} başlangıç noktası olarak seçildi.`,
+      annCornersReset: 'Tüm köşe payları sıfırlandı.',
       drawSurveyStart: 'Tarama Alanı: Haritada köşe noktalarına tıklayın (en az 3 nokta).',
       drawSurveyProgress: (n) => `Tarama Alanı: ${n} köşe — Çift tıkla, ilk noktaya tıkla veya Enter ile bitir.`,
       drawObsStart: 'Poligon Engel: Engel köşelerini işaretleyin (en az 3 nokta).',
@@ -340,6 +382,8 @@
     lang: detectInitialLang(),
     mode: 'select', // 'select' | 'survey' | 'obstacle-poly' | 'obstacle-circle' | 'home'
     surveyPolygon: [],
+    vertexOffsets: [], // Per-vertex extra inset (+) or expand (-) in meters
+    selectedVertexIndex: null,
     obstacles: [], // { id, type:'polygon'|'circle', name, presetKey?, vertices?, center?, radius?, inclusion:false }
     selectedObstacleId: null,
     homePosition: null,
@@ -351,6 +395,8 @@
       gridAngle: 0,
       spacing: 15,
       clearance: 2.0,
+      boundaryInset: 0,
+      startVertexIndex: null,
       turnaroundDistance: 0,
       altitude: 30,
       entryPoint: 0,
@@ -544,6 +590,18 @@
     numSpacing: document.getElementById('num-spacing'),
     inputClearance: document.getElementById('input-clearance'),
     numClearance: document.getElementById('num-clearance'),
+    inputBoundaryInset: document.getElementById('input-boundary-inset'),
+    numBoundaryInset: document.getElementById('num-boundary-inset'),
+    cornerBanner: document.getElementById('corner-banner'),
+    cornerBannerTitle: document.getElementById('corner-banner-title'),
+    cornerStartBadge: document.getElementById('corner-start-badge'),
+    btnCornerClose: document.getElementById('btn-corner-close'),
+    inputCornerOffset: document.getElementById('input-corner-offset'),
+    numCornerOffset: document.getElementById('num-corner-offset'),
+    cornerDeltaBtns: Array.from(document.querySelectorAll('[data-corner-delta]')),
+    cornerResetOneBtn: document.querySelector('[data-corner-reset="one"]'),
+    btnCornersResetAll: document.getElementById('btn-corners-reset-all'),
+    startCornerStatus: document.getElementById('start-corner-status'),
     inputTurnaround: document.getElementById('input-turnaround'),
     numTurnaround: document.getElementById('num-turnaround'),
     inputAltitude: document.getElementById('input-altitude'),
@@ -653,6 +711,7 @@
     });
 
     updateDrawBanner();
+    updateCornerBanner();
     if (state.surveyPolygon.length > 0 || state.lastResult) {
       recomputeAndRender();
     } else {
@@ -702,6 +761,7 @@
     state.draftCirclePreviewRadius = 0;
     if (newMode !== 'select') {
       state.selectedObstacleId = null;
+      state.selectedVertexIndex = null;
     }
     layers.draft.clearLayers();
 
@@ -711,6 +771,7 @@
 
     el.mapContainer.classList.toggle('mode-draw', newMode !== 'select');
     updateDrawBanner();
+    updateCornerBanner();
     if (state.lastResult) {
       renderMap(state.lastResult);
     } else {
@@ -754,6 +815,9 @@
     const dict = t();
     if (state.mode === 'survey') {
       state.surveyPolygon = state.draftPoints.map((p) => ({ lat: p.lat, lon: p.lon }));
+      state.vertexOffsets = new Array(state.surveyPolygon.length).fill(0);
+      state.selectedVertexIndex = null;
+      state.options.startVertexIndex = null;
       announce(dict.annSurveyCreated(state.surveyPolygon.length));
     } else if (state.mode === 'obstacle-poly') {
       state.obstacles.push({
@@ -861,8 +925,17 @@
     if (ignoreNextMapClick) return;
     const coord = { lat: e.latlng.lat, lon: e.latlng.lng };
     if (state.mode === 'select') {
+      let changed = false;
       if (state.selectedObstacleId !== null) {
         state.selectedObstacleId = null;
+        changed = true;
+      }
+      if (state.selectedVertexIndex !== null) {
+        state.selectedVertexIndex = null;
+        changed = true;
+      }
+      if (changed) {
+        updateCornerBanner();
         if (state.lastResult) renderMap(state.lastResult);
         renderObstacleList();
       }
@@ -971,9 +1044,127 @@
   // Core Recompute & Map Rendering
   // =========================================================================
 
+  function ensureVertexOffsetsAligned() {
+    const n = state.surveyPolygon.length;
+    while (state.vertexOffsets.length < n) state.vertexOffsets.push(0);
+    if (state.vertexOffsets.length > n) state.vertexOffsets.length = n;
+    if (state.selectedVertexIndex !== null && state.selectedVertexIndex >= n) {
+      state.selectedVertexIndex = null;
+    }
+    if (state.options.startVertexIndex !== null && state.options.startVertexIndex >= n) {
+      state.options.startVertexIndex = null;
+    }
+  }
+
+  function updateCornerBanner() {
+    ensureVertexOffsetsAligned();
+    const dict = t();
+
+    // Sync sidebar entry-corner status
+    const startIdx = state.options.startVertexIndex;
+    if (startIdx !== null && startIdx < state.surveyPolygon.length) {
+      el.startCornerStatus.hidden = false;
+      el.startCornerStatus.textContent = dict.cornerStartStatus(startIdx + 1);
+      el.entryBtns.forEach((b) => b.setAttribute('aria-pressed', 'false'));
+    } else {
+      el.startCornerStatus.hidden = true;
+      el.entryBtns.forEach((b) =>
+        b.setAttribute('aria-pressed', Number(b.dataset.entry) === state.options.entryPoint ? 'true' : 'false')
+      );
+    }
+
+    const idx = state.selectedVertexIndex;
+    if (state.mode !== 'select' || idx === null || idx < 0 || idx >= state.surveyPolygon.length) {
+      el.cornerBanner.hidden = true;
+      return;
+    }
+
+    el.cornerBanner.hidden = false;
+    el.cornerBannerTitle.textContent = dict.cornerTitle(idx + 1);
+    el.cornerStartBadge.hidden = state.options.startVertexIndex !== idx;
+
+    const val = Number(state.vertexOffsets[idx]) || 0;
+    el.inputCornerOffset.value = String(Math.max(-25, Math.min(30, val)));
+    el.numCornerOffset.value = String(val);
+
+    const anyCustom = state.vertexOffsets.some((o) => Math.abs(o) > 1e-6);
+    el.btnCornersResetAll.hidden = !anyCustom;
+  }
+
+  function renderSurveyLayers(result) {
+    if (state.surveyPolygon.length < 3) return;
+    if (result && result.boundaryAdjusted) {
+      // Original outer polygon shown as subtle dashed frame
+      L.polygon(
+        state.surveyPolygon.map((c) => [c.lat, c.lon]),
+        {
+          color: '#60a5fa',
+          weight: 1.8,
+          dashArray: '6 5',
+          fillColor: '#3b82f6',
+          fillOpacity: 0.05,
+          interactive: false,
+        }
+      ).addTo(layers.survey);
+
+      // Effective shrunk/expanded inner area
+      if (result.effectiveSurveyRingsGeo) {
+        for (const ring of result.effectiveSurveyRingsGeo) {
+          if (ring.length < 3) continue;
+          L.polygon(
+            ring.map((c) => [c.lat, c.lon]),
+            {
+              color: '#2dd4bf',
+              weight: 2.3,
+              fillColor: '#14b8a6',
+              fillOpacity: 0.14,
+              interactive: false,
+            }
+          ).addTo(layers.survey);
+        }
+      }
+
+      // Corner shift connector ticks
+      if (result.adjustedVerticesGeo && result.adjustedVerticesGeo.length === state.surveyPolygon.length) {
+        for (let i = 0; i < state.surveyPolygon.length; ++i) {
+          const orig = state.surveyPolygon[i];
+          const adj = result.adjustedVerticesGeo[i];
+          if (P.geoDistance(orig, adj) > 0.15) {
+            L.polyline(
+              [
+                [orig.lat, orig.lon],
+                [adj.lat, adj.lon],
+              ],
+              {
+                color: '#2dd4bf',
+                weight: 1.4,
+                dashArray: '3 3',
+                opacity: 0.85,
+                interactive: false,
+              }
+            ).addTo(layers.survey);
+          }
+        }
+      }
+    } else {
+      L.polygon(
+        state.surveyPolygon.map((c) => [c.lat, c.lon]),
+        {
+          color: '#60a5fa',
+          weight: 2.2,
+          fillColor: '#3b82f6',
+          fillOpacity: 0.14,
+          interactive: false,
+        }
+      ).addTo(layers.survey);
+    }
+  }
+
   function recomputeAndRender() {
+    ensureVertexOffsetsAligned();
     const planOptions = {
       ...state.options,
+      vertexOffsets: state.vertexOffsets,
       lang: state.lang,
       homePosition: state.homePosition,
     };
@@ -987,6 +1178,7 @@
     renderMap(result);
     renderStats(result);
     renderObstacleList();
+    updateCornerBanner();
     updateExportState(result);
     syncSimulationTrack(result);
   }
@@ -998,18 +1190,7 @@
     layers.route.clearLayers();
     layers.waypoints.clearLayers();
 
-    if (state.surveyPolygon.length >= 3) {
-      L.polygon(
-        state.surveyPolygon.map((c) => [c.lat, c.lon]),
-        {
-          color: '#60a5fa',
-          weight: 2.2,
-          fillColor: '#3b82f6',
-          fillOpacity: 0.14,
-          interactive: false,
-        }
-      ).addTo(layers.survey);
-    }
+    renderSurveyLayers(result);
 
     if (state.options.showClearance && result.expandedObstacleRingsGeo) {
       for (const ring of result.expandedObstacleRingsGeo) {
@@ -1141,24 +1322,69 @@
       L.divIcon({ className: '', html: `<div class="${cls}"></div>`, iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
 
     if (state.surveyPolygon.length >= 3) {
+      ensureVertexOffsetsAligned();
       const poly = state.surveyPolygon;
       for (let i = 0; i < poly.length; ++i) {
+        const isStart = state.options.startVertexIndex === i;
+        const isSelected = state.selectedVertexIndex === i;
+        const offset = Number(state.vertexOffsets[i]) || 0;
+        const classes = ['vertex-handle'];
+        if (isStart) classes.push('vertex-start');
+        if (isSelected) classes.push('vertex-selected');
+        if (Math.abs(offset) > 1e-6) classes.push('vertex-has-offset');
+
+        const cornerIcon = L.divIcon({
+          className: '',
+          html: `<div class="${classes.join(' ')}">${i + 1}</div>`,
+          iconSize: [20, 20],
+          iconAnchor: [10, 10],
+        });
+
         const marker = L.marker([poly[i].lat, poly[i].lon], {
           draggable: true,
-          icon: makeIcon('vertex-handle', 12),
-          zIndexOffset: 500,
-        }).addTo(layers.handles);
+          icon: cornerIcon,
+          zIndexOffset: isSelected ? 680 : isStart ? 620 : 500,
+        })
+          .bindTooltip(dict.cornerTooltip(i + 1, offset, isStart))
+          .addTo(layers.handles);
 
+        let wasDragged = false;
+        marker.on('dragstart', () => {
+          wasDragged = false;
+          if (sim.running) pauseSim();
+        });
         marker.on('drag', (e) => {
+          wasDragged = true;
           const ll = e.target.getLatLng();
           poly[i] = { lat: ll.lat, lon: ll.lng };
           recomputeAndRenderLight();
         });
-        marker.on('dragend', () => recomputeAndRender());
+        marker.on('dragend', () => {
+          recomputeAndRender();
+          setTimeout(() => {
+            wasDragged = false;
+          }, 50);
+        });
+        marker.on('click', (e) => {
+          L.DomEvent.stopPropagation(e);
+          if (wasDragged) return;
+          state.selectedObstacleId = null;
+          state.selectedVertexIndex = i;
+          state.options.startVertexIndex = i;
+          announce(dict.annCornerSelected(i + 1));
+          recomputeAndRender();
+        });
         marker.on('contextmenu', (e) => {
           L.DomEvent.stopPropagation(e);
           if (poly.length > 3) {
             poly.splice(i, 1);
+            state.vertexOffsets.splice(i, 1);
+            if (state.selectedVertexIndex === i) state.selectedVertexIndex = null;
+            else if (state.selectedVertexIndex !== null && state.selectedVertexIndex > i) state.selectedVertexIndex--;
+            if (state.options.startVertexIndex === i) state.options.startVertexIndex = null;
+            else if (state.options.startVertexIndex !== null && state.options.startVertexIndex > i) {
+              state.options.startVertexIndex--;
+            }
             recomputeAndRender();
           }
         });
@@ -1174,6 +1400,11 @@
         midMarker.on('click', (e) => {
           L.DomEvent.stopPropagation(e);
           poly.splice(i + 1, 0, mid);
+          state.vertexOffsets.splice(i + 1, 0, 0);
+          if (state.selectedVertexIndex !== null && state.selectedVertexIndex > i) state.selectedVertexIndex++;
+          if (state.options.startVertexIndex !== null && state.options.startVertexIndex > i) {
+            state.options.startVertexIndex++;
+          }
           recomputeAndRender();
         });
       }
@@ -1331,7 +1562,12 @@
       const result = P.planSurvey({
         surveyPolygon: state.surveyPolygon,
         obstacles: state.obstacles,
-        options: { ...state.options, lang: state.lang, homePosition: state.homePosition },
+        options: {
+          ...state.options,
+          vertexOffsets: state.vertexOffsets,
+          lang: state.lang,
+          homePosition: state.homePosition,
+        },
       });
       state.lastResult = result;
 
@@ -1342,12 +1578,7 @@
       layers.waypoints.clearLayers();
       clearSimMapOverlay();
 
-      if (state.surveyPolygon.length >= 3) {
-        L.polygon(
-          state.surveyPolygon.map((c) => [c.lat, c.lon]),
-          { color: '#60a5fa', weight: 2.2, fillColor: '#3b82f6', fillOpacity: 0.14 }
-        ).addTo(layers.survey);
-      }
+      renderSurveyLayers(result);
       if (state.options.showClearance && result.expandedObstacleRingsGeo) {
         for (const ring of result.expandedObstacleRingsGeo) {
           if (ring.length >= 3) {
@@ -1936,8 +2167,47 @@
   bindRangePair(el.inputAngle, el.numAngle, 'gridAngle');
   bindRangePair(el.inputSpacing, el.numSpacing, 'spacing');
   bindRangePair(el.inputClearance, el.numClearance, 'clearance');
+  bindRangePair(el.inputBoundaryInset, el.numBoundaryInset, 'boundaryInset');
   bindRangePair(el.inputTurnaround, el.numTurnaround, 'turnaroundDistance');
   bindRangePair(el.inputAltitude, el.numAltitude, 'altitude');
+
+  function applySelectedCornerOffset(val) {
+    const idx = state.selectedVertexIndex;
+    if (idx === null || idx < 0 || idx >= state.surveyPolygon.length) return;
+    const n = Number(val);
+    if (!Number.isFinite(n)) return;
+    ensureVertexOffsetsAligned();
+    state.vertexOffsets[idx] = Math.max(-50, Math.min(80, n));
+    el.inputCornerOffset.value = String(Math.max(-25, Math.min(30, state.vertexOffsets[idx])));
+    el.numCornerOffset.value = String(state.vertexOffsets[idx]);
+    recomputeAndRender();
+  }
+
+  el.inputCornerOffset.addEventListener('input', () => applySelectedCornerOffset(el.inputCornerOffset.value));
+  el.numCornerOffset.addEventListener('change', () => applySelectedCornerOffset(el.numCornerOffset.value));
+
+  el.cornerDeltaBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = state.selectedVertexIndex;
+      if (idx === null) return;
+      const delta = Number(btn.dataset.cornerDelta) || 0;
+      applySelectedCornerOffset((Number(state.vertexOffsets[idx]) || 0) + delta);
+    });
+  });
+
+  el.cornerResetOneBtn.addEventListener('click', () => applySelectedCornerOffset(0));
+
+  el.btnCornersResetAll.addEventListener('click', () => {
+    state.vertexOffsets = new Array(state.surveyPolygon.length).fill(0);
+    announce(t().annCornersReset);
+    recomputeAndRender();
+  });
+
+  el.btnCornerClose.addEventListener('click', () => {
+    state.selectedVertexIndex = null;
+    updateCornerBanner();
+    if (state.lastResult) renderMap(state.lastResult);
+  });
 
   el.quickAngleBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1951,6 +2221,7 @@
 
   function setEntryPoint(entry) {
     state.options.entryPoint = entry;
+    state.options.startVertexIndex = null;
     el.entryBtns.forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.entry) === entry ? 'true' : 'false'));
     recomputeAndRender();
   }
@@ -2000,7 +2271,12 @@
   el.btnFit.addEventListener('click', () => fitToMission());
 
   el.btnClearAll.addEventListener('click', () => {
+    stopSim();
     state.surveyPolygon = [];
+    state.vertexOffsets = [];
+    state.selectedVertexIndex = null;
+    state.selectedObstacleId = null;
+    state.options.startVertexIndex = null;
     state.obstacles = [];
     state.homePosition = null;
     setMode('survey');
@@ -2023,10 +2299,14 @@
     el.inputAngle.value = el.numAngle.value = String(state.options.gridAngle);
     el.inputSpacing.value = el.numSpacing.value = String(state.options.spacing);
     el.inputClearance.value = el.numClearance.value = String(state.options.clearance);
+    el.inputBoundaryInset.value = el.numBoundaryInset.value = String(state.options.boundaryInset || 0);
     el.inputTurnaround.value = el.numTurnaround.value = String(state.options.turnaroundDistance);
     el.inputAltitude.value = el.numAltitude.value = String(state.options.altitude);
     el.entryBtns.forEach((b) =>
-      b.setAttribute('aria-pressed', Number(b.dataset.entry) === state.options.entryPoint ? 'true' : 'false')
+      b.setAttribute(
+        'aria-pressed',
+        state.options.startVertexIndex === null && Number(b.dataset.entry) === state.options.entryPoint ? 'true' : 'false'
+      )
     );
     el.chkRefly.checked = state.options.refly90Degrees;
     el.chk2Opt.checked = state.options.optimizeOrder;
@@ -2035,11 +2315,13 @@
   function loadPreset(name) {
     stopSim();
     state.selectedObstacleId = null;
+    state.selectedVertexIndex = null;
     const preset = buildPreset(name);
     state.surveyPolygon = preset.surveyPolygon;
+    state.vertexOffsets = new Array(state.surveyPolygon.length).fill(0);
     state.obstacles = preset.obstacles;
     state.homePosition = preset.homePosition;
-    Object.assign(state.options, preset.options);
+    Object.assign(state.options, { boundaryInset: 0, startVertexIndex: null }, preset.options);
     syncControlsFromOptions();
     setMode('select');
     recomputeAndRender();
@@ -2065,6 +2347,10 @@
         return;
       }
       state.surveyPolygon = polygons[0];
+      state.vertexOffsets = new Array(state.surveyPolygon.length).fill(0);
+      state.selectedVertexIndex = null;
+      state.selectedObstacleId = null;
+      state.options.startVertexIndex = null;
       state.obstacles = polygons.slice(1).map((verts, i) => ({
         id: nextObsId++,
         type: 'polygon',
