@@ -1,0 +1,139 @@
+name: Crowdin Localization Sync
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - locales/en.json
+      - crowdin.yml
+  schedule:
+    # Weekly sync every Monday at 06:00 UTC
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      upload_existing_translations:
+        description: "Upload existing locales/*.json to Crowdin (use on initial setup)"
+        type: boolean
+        required: false
+        default: false
+      download_translations:
+        description: "Download latest translations from Crowdin and open a PR if changed"
+        type: boolean
+        required: false
+        default: true
+
+concurrency:
+  group: crowdin-sync
+  cancel-in-progress: false
+
+jobs:
+  crowdin-sync:
+    name: Sync Translations with Crowdin
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Crowdin secrets
+        id: secrets
+        env:
+          CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
+        run: |
+          if [ -n "$CROWDIN_PROJECT_ID" ] && [ -n "$CROWDIN_PERSONAL_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::CROWDIN_PROJECT_ID and/or CROWDIN_PERSONAL_TOKEN are not configured; skipping Crowdin sync."
+          fi
+
+      - name: Setup Node.js
+        if: steps.secrets.outputs.configured == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Upload sources to Crowdin
+        if: steps.secrets.outputs.configured == 'true'
+        uses: crowdin/github-action@v3
+        with:
+          config: crowdin.yml
+          upload_sources: true
+          upload_translations: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_existing_translations == true }}
+          auto_approve_imported: true
+          download_translations: false
+          push_translations: false
+          create_pull_request: false
+          user: auto
+        env:
+          CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
+
+      - name: Download translations from Crowdin
+        if: >-
+          steps.secrets.outputs.configured == 'true' &&
+          (github.event_name == 'schedule' ||
+           (github.event_name == 'workflow_dispatch' && inputs.download_translations == true))
+        uses: crowdin/github-action@v3
+        with:
+          config: crowdin.yml
+          upload_sources: false
+          upload_translations: false
+          download_translations: true
+          skip_untranslated_files: true
+          push_translations: false
+          create_pull_request: false
+          user: auto
+        env:
+          CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
+
+      - name: Sync web & Python locale bundles and verify tests
+        if: >-
+          steps.secrets.outputs.configured == 'true' &&
+          (github.event_name == 'schedule' ||
+           (github.event_name == 'workflow_dispatch' && inputs.download_translations == true))
+        run: |
+          npm run sync-locales
+          npm test
+
+      - name: Open or update localization Pull Request
+        if: >-
+          steps.secrets.outputs.configured == 'true' &&
+          (github.event_name == 'schedule' ||
+           (github.event_name == 'workflow_dispatch' && inputs.download_translations == true))
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -z "$(git status --porcelain locales/ python/survey_obstacle_planner/locales.json)" ]; then
+            echo "No new translation changes from Crowdin."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -B l10n/crowdin
+          git add locales/ python/survey_obstacle_planner/locales.json
+          git commit -m "i18n(locales): sync community translations from Crowdin"
+          git push --force origin l10n/crowdin
+
+          EXISTING_PR="$(gh pr list --head l10n/crowdin --state open --json number --jq '.[0].number')"
+          if [ -z "$EXISTING_PR" ]; then
+            gh pr create \
+              --base main \
+              --head l10n/crowdin \
+              --label i18n \
+              --title "i18n(locales): sync community translations from Crowdin" \
+              --body "Automated community translation sync from Crowdin (via \`crowdin/github-action\`).
+
+          - Updated JSON files under \`locales/\`
+          - Regenerated \`locales/bundle.js\` and \`python/survey_obstacle_planner/locales.json\` via \`npm run sync-locales\`
+          - Verified keys and \`{placeholder}\` parity via \`npm test\`"
+          else
+            echo "Updated existing localization PR #$EXISTING_PR."
+          fi

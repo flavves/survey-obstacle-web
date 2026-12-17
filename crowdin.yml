@@ -1,7 +1,10 @@
 # Crowdin configuration for community translations (https://crowdin.com)
-# Connect this GitHub repository to Crowdin to let contributors translate in the browser
-# and open automatic Pull Requests against `main`.
+# Synchronized securely via .github/workflows/crowdin.yml using repo-scoped GITHUB_TOKEN
+# (no GitHub OAuth access to other repositories required).
 
+project_id_env: CROWDIN_PROJECT_ID
+api_token_env: CROWDIN_PERSONAL_TOKEN
+base_path: .
 preserve_hierarchy: true
 
 files:
@@ -16,4 +19,5 @@ files:
         tr: tr
         az: az
         pt-BR: pt
+        pt-PT: pt
         zh-CN: zh

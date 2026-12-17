@@ -18,8 +18,8 @@ All translations for both the **Web App** and the **Python Library / CLI** live 
 ## Option 1 — Translate via Crowdin or Weblate (Browser UI)
 
 This repository includes ready-to-use configuration for:
-- **Crowdin** ([`crowdin.yml`](crowdin.yml)) — maps `locales/en.json` → `locales/%two_letters_code%.json`
-- **Hosted Weblate** ([`.weblate`](.weblate)) — Nested JSON file mask `locales/*.json` with base `locales/en.json`
+- **Crowdin** ([`crowdin.yml`](crowdin.yml) + [`.github/workflows/crowdin.yml`](.github/workflows/crowdin.yml)) — maps `locales/en.json` → `locales/%two_letters_code%.json`, syncs bundles with `npm run sync-locales`, and opens Pull Requests automatically.
+- **Hosted Weblate** ([`.weblate`](.weblate)) — Nested JSON file mask `locales/*.json` with base `locales/en.json`.
 
 Once connected, translators can suggest or approve strings directly in the browser without touching Git or JSON files; the platform opens Pull Requests automatically and CI checks all placeholders.
 
