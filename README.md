@@ -28,7 +28,8 @@ Design your survey area and no-fly obstacles in any standard GCS or GIS tool (**
 | Format | Identifier(s) | Extension | Input | Output |
 | --- | --- | --- | :---: | :---: |
 | **QGroundControl Mission** | `plan`, `qgc` | `.plan` | Yes | Yes |
-| **KML 2.2** (Google Earth / QGIS / DJI) | `kml` | `.kml` | Yes (incl. polygon holes) | Yes |
+| **DJI Pilot 2 (WPML 1.0.2)** | `kmz`, `dji`, `wpml` | `.kmz` | — | Yes (multi-wayline) |
+| **KML 2.2** (Google Earth / QGIS) | `kml` | `.kml` | Yes (incl. polygon holes) | Yes |
 | **GeoJSON** (RFC 7946) | `geojson`, `json` | `.geojson` | Yes (incl. polygon holes) | Yes |
 | **MAVLink Waypoints** (`QGC WPL 110`) | `waypoints`, `wpl`, `mavlink` | `.waypoints` | Yes | Yes |
 | **GPX 1.1** | `gpx` | `.gpx` | — | Yes |
@@ -145,6 +146,9 @@ survey-obstacle-planner route field.plan -o field_safe.kml --auto-optimize --cle
 # Convert KML -> MAVLink WPL 110 with custom spacing, per-corner offsets, and start corner
 survey-obstacle-planner convert field.kml -o mission.waypoints --spacing 18 --vertex-offsets 6,0,0,0 --start-vertex 2
 
+# Export directly to DJI Pilot 2 .kmz (WPML 1.0.2) with Mavic 3E camera overlap & multi-battery split
+survey-obstacle-planner route field.plan -o field_dji.kmz --altitude 50 --camera mavic3e --front-overlap 80 --side-overlap 70 --max-flight-time 15 --dji-drone mavic3e
+
 # Clear a pinned start corner or convert without re-routing around obstacles
 survey-obstacle-planner route field.plan -o optimal.plan --clear-start-vertex --auto-optimize
 survey-obstacle-planner convert field.plan -o preview.geojson --no-reroute
@@ -152,14 +156,15 @@ survey-obstacle-planner convert field.plan -o preview.geojson --no-reroute
 
 ## Web Application
 
-Open the interactive planner directly in your browser at **[planner.batuhanokmen.com](https://planner.batuhanokmen.com/)** — no installation or backend required:
+Open the interactive planner directly in your browser at **[planner.batuhanokmen.com](https://planner.batuhanokmen.com/)** — no installation or backend required (desktop & mobile friendly):
 
-- **Interactive Map Drawing & Editing:** Draw a survey area polygon, add convex or concave polygon obstacles, place circular obstacles, and set an optional Home / RTL point. Click and drag any obstacle directly to reposition it in real time, drag vertices to reshape, click edge midpoints to insert vertices, or right-click to remove them.
+- **Interactive Map Drawing, Search & GPS:** Draw a survey area polygon, add convex or concave polygon obstacles, place circular obstacles, and set a Home / RTL point. Search places or coordinates (decimal/DMS, offline-ready), jump to your live GPS location, drag obstacles directly to reposition them, drag corners to reshape, click edge midpoints to insert vertices, or right-click to delete them.
 - **One-Click Optimal Route:** Click **Create Optimal Route** to automatically find the grid angle and entry corner that produce the shortest total flight distance around obstacles; modifying any parameter returns the mode to inactive until you click it again to re-optimize.
+- **Camera Overlap (GSD) & Multi-Battery Split:** Calculate GSD, transect spacing, and trigger distance for Mavic 3E, Phantom 4 RTK, Matrice 30, Sony RX1R II, Sony A6000, or custom sensors; split long missions across multiple batteries with obstacle-avoiding swap legs and per-battery inspection/export.
 - **Boundary Inset, Per-Corner Shrink/Expand & Click-to-Start:** Shrink the entire survey boundary inward uniformly, click any corner to adjust its individual shrink/expand offset, start the survey directly from that corner, or clear the start corner selection with one click.
 - **Live Flight / Route Simulation:** Play back the full mission with an animated heading-aligned vehicle marker, color-coded flown trail (coverage vs. obstacle detour vs. approach/RTL), pulsing next-waypoint target ring, waypoint-by-waypoint stepping, timeline scrubbing, `1×–10×` speed control, and optional vehicle camera follow.
 - **Real-Time Mission Controls:** Adjust grid angle, transect spacing, obstacle safety clearance, turnaround extension, flight altitude, entry corner, 90° cross-grid refly, alternate transects, Hover & Capture mode, and 2-Opt route shortening with instant visual feedback.
-- **Import & Export:** Download KML 2.2 (`.kml`), QGroundControl (`.plan`), or GeoJSON (`.geojson`), and import existing `.kml` polygons directly onto the map.
+- **Import & Export:** Download KML 2.2 (`.kml`), QGroundControl (`.plan`), **DJI Pilot 2 WPML (`.kmz`)**, or GeoJSON (`.geojson`), and import existing `.kml` polygons directly onto the map.
 - **Built-in Visual Guide & 6 Languages (`EN` · `TR` · `ES` · `FR` · `AZ` · `DE`):** Click **How to Use** in the top bar anytime for the step-by-step visual guide, switch between English, Turkish, Spanish, French, Azerbaijani, and German (help translate on [Crowdin](https://crowdin.com/project/survey-obstacle-planner) or see [`TRANSLATING.md`](https://github.com/flavves/survey-obstacle-web/blob/main/TRANSLATING.md)), and choose Satellite, OpenStreetMap, or Offline Dark Grid basemaps.
 
 ### Visual Walkthrough (How to Use)

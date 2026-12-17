@@ -1,9 +1,12 @@
 """Standalone obstacle-avoiding UAV survey mission planner and format converter."""
 
 from .formats import (
+    DJI_DRONE_PROFILES,
     RoutedMission,
+    build_dji_wpml_documents,
     convert_mission,
     export_csv,
+    export_dji_kmz,
     export_geojson,
     export_gpx,
     export_kml,
@@ -26,8 +29,13 @@ from .geo import (
 )
 from .i18n import SUPPORTED_LANGUAGES
 from .models import (
+    BatteryMissionPart,
+    BatterySplitResult,
+    CameraFootprint,
+    CameraPreset,
     CircleObstacle,
     CoordType,
+    DjiDroneProfile,
     EntryLocation,
     GeoPoint,
     MissionInput,
@@ -44,6 +52,7 @@ from .models import (
     SurveyOptions,
 )
 from .planner import (
+    CAMERA_PRESETS,
     CIRCLE_SIDES,
     DEFAULT_OBSTACLE_CLEARANCE,
     GEOMETRY_TOLERANCE,
@@ -51,23 +60,32 @@ from .planner import (
     ROUTING_TOLERANCE,
     SurveyPathPlanner,
     build_simulation_track,
+    compute_camera_footprint,
     coord_type_label,
     optimize_survey,
     plan_survey,
     sample_simulation_track,
+    split_mission_by_battery,
 )
 
-__version__ = "0.2.5"
+__version__ = "0.3.0"
 
 __all__ = [
+    "CAMERA_PRESETS",
     "CIRCLE_SIDES",
     "DEFAULT_OBSTACLE_CLEARANCE",
+    "DJI_DRONE_PROFILES",
     "GEOMETRY_TOLERANCE",
     "MAX_TRANSECT_COUNT",
     "ROUTING_TOLERANCE",
     "SUPPORTED_LANGUAGES",
+    "BatteryMissionPart",
+    "BatterySplitResult",
+    "CameraFootprint",
+    "CameraPreset",
     "CircleObstacle",
     "CoordType",
+    "DjiDroneProfile",
     "EntryLocation",
     "GeoPoint",
     "LocalProjection",
@@ -86,11 +104,14 @@ __all__ = [
     "SurveyOptions",
     "SurveyPathPlanner",
     "__version__",
+    "build_dji_wpml_documents",
     "build_simulation_track",
     "circle_to_geo_ring",
+    "compute_camera_footprint",
     "convert_mission",
     "coord_type_label",
     "export_csv",
+    "export_dji_kmz",
     "export_geojson",
     "export_gpx",
     "export_kml",
@@ -109,4 +130,5 @@ __all__ = [
     "plan_survey",
     "route_mission",
     "sample_simulation_track",
+    "split_mission_by_battery",
 ]

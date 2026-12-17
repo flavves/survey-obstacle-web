@@ -4,6 +4,16 @@ All notable changes to **Survey Obstacle Planner** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-17
+
+### Added
+- **DJI Pilot 2 `.kmz` (WPML 1.0.2) Export:** Native zero-dependency PKZIP archive writer in browser JS (`exportToDJIKMZ`) and Python (`export_dji_kmz` / `route_mission(..., output_path="mission.kmz")` / CLI `--to kmz --dji-drone`) generating `wpmz/template.kml` and `wpmz/waylines.wpml` with nadir `-90°` gimbal control, `multipleDistance` / `reachPoint` camera actions strictly on coverage legs, selectable DJI aircraft profiles (M3E, M3T, M3M, M30/30T, M300/350 P1), and multi-wayline battery support.
+- **Camera Overlap & GSD Calculator:** Built-in photogrammetry presets (`mavic3e`, `p4rtk`, `matrice30`, `sony_rx1r2`, `sony_a6000`) plus custom sensor support (`computeCameraFootprint` / `compute_camera_footprint` / CLI `--camera --front-overlap --side-overlap`) that compute GSD (cm/px), transect spacing, and trigger distance from altitude and overlap percentages.
+- **Multi-Battery Mission Splitting:** Deterministic battery splitter (`splitMissionByBattery` / `split_mission_by_battery` / `RoutedMission.split_by_battery` / CLI `--max-flight-time --battery-reserve`) that partitions long missions using obstacle-avoiding swap return and resume legs, with per-battery map colors, filtering chips, simulation, and export.
+- **Place & Coordinate Search + My Location:** Compact toolbar popover supporting offline decimal/DMS coordinates, OpenStreetMap Nominatim place search, and browser GPS geolocation (`My Location`).
+- **Mobile-Responsive Map-First UI:** Redesigned narrow-screen layout with swipeable single-row top toolbar, top-right zoom clearance, compact simulation pill, iOS safe-area insets, and collapsible bottom control sheet.
+- **Custom Domain & Automated Release CI:** Migrated live web app to `https://planner.batuhanokmen.com/` with Crowdin GitHub Action localization sync and automated semantic versioning/PyPI release pipeline.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added

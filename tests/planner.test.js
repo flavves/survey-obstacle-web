@@ -564,3 +564,115 @@ test('findOptimalSurveyPlan finds shortest-distance angle, respects startVertexI
   assert.equal(clearedOpt.ok, true);
   assert.equal(clearedOpt.result.startVertexIndex, null);
 });
+
+test('computeCameraFootprint calculates photogrammetry GSD, spacing, and trigger distance', () => {
+  const m3e = planner.computeCameraFootprint({
+    preset: 'mavic3e',
+    altitude: 60,
+    frontOverlap: 80,
+    sideOverlap: 70,
+  });
+  assert.equal(m3e.preset, 'mavic3e');
+  assert.ok(m3e.gsdCmPerPx > 1.5 && m3e.gsdCmPerPx < 1.7, `Unexpected M3E GSD: ${m3e.gsdCmPerPx}`);
+  assert.ok(m3e.spacing > 24 && m3e.spacing < 27, `Unexpected spacing: ${m3e.spacing}`);
+  assert.ok(m3e.triggerDistance > 12 && m3e.triggerDistance < 14, `Unexpected trigger: ${m3e.triggerDistance}`);
+
+  // Custom sensor and portrait orientation
+  const custom = planner.computeCameraFootprint({
+    altitude: 50,
+    sensorWidthMm: 20,
+    sensorHeightMm: 10,
+    focalLengthMm: 25,
+    imageWidthPx: 4000,
+    frontOverlap: 75,
+    sideOverlap: 60,
+    landscape: false,
+  });
+  assert.equal(custom.gsdCmPerPx, 1.0);
+  assert.equal(custom.spacing, 8.0);
+  assert.equal(custom.triggerDistance, 10.0);
+});
+
+test('splitMissionByBattery divides long missions with obstacle-avoiding swap legs', () => {
+  const origin = { lat: 37.8715, lon: 32.4846 };
+  const proj = makeLocalProjection(origin);
+  const surveyPolygon = [
+    proj.toGeo({ x: 0, y: 0 }),
+    proj.toGeo({ x: 250, y: 12 }),
+    proj.toGeo({ x: 265, y: -175 }),
+    proj.toGeo({ x: 10, y: -190 }),
+  ];
+  const circleCenter = proj.toGeo({ x: 130, y: -95 });
+  const home = proj.toGeo({ x: -35, y: -25 });
+  const obstacles = [{ type: 'circle', name: 'Tower', center: circleCenter, radius: 22 }];
+  const options = {
+    gridAngle: 0,
+    spacing: 15,
+    clearance: 2.0,
+    speed: 6.0,
+    altitude: 40,
+    homePosition: home,
+    routeApproach: true,
+    routeReturn: true,
+  };
+
+  const res = planSurvey({ surveyPolygon, obstacles, options });
+  assert.equal(res.ok, true);
+
+  // Tight battery budget (3 min max, 20% reserve -> 144 s usable) forces multi-battery split
+  const split = planner.splitMissionByBattery({
+    result: res,
+    surveyPolygon,
+    obstacles,
+    options,
+    maxFlightTimeSec: 180,
+    reservePercent: 20,
+  });
+  assert.equal(split.ok, true);
+  assert.ok(split.batteryCount >= 3, `Expected >=3 batteries, got ${split.batteryCount}`);
+
+  const totalSplitTransects = split.missions.reduce((s, m) => s + m.transectCount, 0);
+  assert.equal(totalSplitTransects, res.stats.transectCount);
+
+  for (const part of split.missions) {
+    assert.ok(part.waypoints.length >= 2);
+    assertAllSegmentsClearCircle(part.waypoints, circleCenter, 22, 1.9);
+  }
+});
+
+test('exportToDJIKMZ generates a valid PKZIP WPML 1.0.2 archive with camera actions and multi-wayline support', () => {
+  const { origin, polygon } = makeSquareField();
+  const obs = { type: 'polygon', vertices: localRectToGeo(origin, 35, -65, 30, 30) };
+  const options = {
+    gridAngle: 0,
+    spacing: 15,
+    clearance: 2.0,
+    altitude: 45,
+    speed: 6,
+    triggerDistance: 12,
+  };
+  const res = planSurvey({ surveyPolygon: polygon, obstacles: [obs], options });
+  assert.equal(res.ok, true);
+
+  const kmzBytes = planner.exportToDJIKMZ({ options, result: res, droneProfile: 'mavic3e' });
+  assert.ok(kmzBytes instanceof Uint8Array);
+  assert.ok(kmzBytes.length > 500);
+  // PKZIP local file header signature "PK\x03\x04"
+  assert.equal(kmzBytes[0], 0x50);
+  assert.equal(kmzBytes[1], 0x4b);
+  assert.equal(kmzBytes[2], 0x03);
+  assert.equal(kmzBytes[3], 0x04);
+
+  const { templateKml, waylinesWpml } = planner.buildDjiWpmlDocuments({
+    options,
+    result: res,
+    droneProfile: 'mavic3e',
+  });
+  assert.ok(templateKml.includes('http://www.dji.com/wpmz/1.0.2'));
+  assert.ok(templateKml.includes('<wpml:droneEnumValue>77</wpml:droneEnumValue>'));
+  assert.ok(templateKml.includes('<wpml:payloadEnumValue>66</wpml:payloadEnumValue>'));
+  assert.ok(waylinesWpml.includes('<wpml:executeHeightMode>relativeToStartPoint</wpml:executeHeightMode>'));
+  assert.ok(waylinesWpml.includes('<wpml:actionActuatorFunc>gimbalRotate</wpml:actionActuatorFunc>'));
+  assert.ok(waylinesWpml.includes('<wpml:actionTriggerType>multipleDistance</wpml:actionTriggerType>'));
+  assert.ok(waylinesWpml.includes('<wpml:actionTriggerParam>12.0</wpml:actionTriggerParam>'));
+});

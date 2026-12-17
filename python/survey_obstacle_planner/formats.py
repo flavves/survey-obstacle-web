@@ -21,13 +21,15 @@ import csv
 import io
 import json
 import math
+import time
 import xml.etree.ElementTree as ET
+import zipfile
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Union
 from xml.sax.saxutils import escape as xml_escape
 
-from .geo import circle_to_geo_ring
+from .geo import circle_to_geo_ring, geo_distance
 from .i18n import (
     get_effective_survey_area_names,
     get_kml_labels,
@@ -35,18 +37,22 @@ from .i18n import (
     normalize_lang,
 )
 from .models import (
+    BatteryMissionPart,
+    BatterySplitResult,
     CircleObstacle,
     CoordType,
+    DjiDroneProfile,
     EntryLocation,
     GeoPoint,
     MissionInput,
     Obstacle,
     OptimizationResult,
+    PlannedWaypoint,
     PlanResult,
     PolygonObstacle,
     SurveyOptions,
 )
-from .planner import coord_type_label, optimize_survey, plan_survey
+from .planner import coord_type_label, optimize_survey, plan_survey, split_mission_by_battery
 
 SourceLike = Union[str, Path, dict[str, Any], MissionInput]
 
@@ -56,6 +62,11 @@ FORMAT_ALIASES = {
     "qgc_plan": "plan",
     "qgc-plan": "plan",
     "kml": "kml",
+    "kmz": "kmz",
+    "dji": "kmz",
+    "wpml": "kmz",
+    "dji_kmz": "kmz",
+    "dji-kmz": "kmz",
     "geojson": "geojson",
     "json": "geojson",
     "waypoints": "waypoints",
@@ -68,12 +79,21 @@ FORMAT_ALIASES = {
 EXTENSION_FORMATS = {
     ".plan": "plan",
     ".kml": "kml",
+    ".kmz": "kmz",
     ".geojson": "geojson",
     ".json": "geojson",
     ".waypoints": "waypoints",
     ".wpl": "waypoints",
     ".gpx": "gpx",
     ".csv": "csv",
+}
+
+DJI_DRONE_PROFILES: dict[str, DjiDroneProfile] = {
+    "mavic3e": DjiDroneProfile("mavic3e", "DJI Mavic 3 Enterprise (M3E)", 77, 0, 66, 0),
+    "mavic3t": DjiDroneProfile("mavic3t", "DJI Mavic 3 Thermal (M3T)", 77, 1, 67, 0),
+    "mavic3m": DjiDroneProfile("mavic3m", "DJI Mavic 3 Multispectral (M3M)", 77, 2, 68, 0),
+    "matrice30": DjiDroneProfile("matrice30", "DJI Matrice 30 / 30T", 67, 0, 52, 0),
+    "m300_p1": DjiDroneProfile("m300_p1", "DJI Matrice 300/350 RTK + P1", 60, 0, 50, 0),
 }
 
 @dataclass
@@ -90,7 +110,7 @@ class RoutedMission:
     mission: MissionInput
     result: PlanResult
     output_format: str | None = None
-    content: str | None = None
+    content: str | bytes | None = None
     optimization: OptimizationResult | None = None
 
     @property
@@ -163,14 +183,58 @@ class RoutedMission:
         """Reset all per-corner shrink/expand offsets to 0 m and replan."""
         return self.with_options(vertex_offsets=[])
 
-    def export(self, fmt: str) -> str:
-        return export_mission(self.result, self.mission, fmt=fmt)
+    def split_by_battery(
+        self,
+        *,
+        max_flight_time_sec: float = 900.0,
+        reserve_percent: float = 20.0,
+    ) -> BatterySplitResult:
+        """Split this routed mission into multiple battery flights with obstacle-avoiding swap legs."""
+        return split_mission_by_battery(
+            self.result,
+            survey_polygon=self.mission.survey_polygon,
+            obstacles=self.mission.obstacles,
+            options=self.mission.options,
+            max_flight_time_sec=max_flight_time_sec,
+            reserve_percent=reserve_percent,
+        )
 
-    def save(self, path: str | Path, fmt: str | None = None) -> Path:
+    def export(
+        self,
+        fmt: str,
+        *,
+        drone_profile: str = "mavic3e",
+        battery_missions: list[BatteryMissionPart] | None = None,
+    ) -> str | bytes:
+        return export_mission(
+            self.result,
+            self.mission,
+            fmt=fmt,
+            drone_profile=drone_profile,
+            battery_missions=battery_missions,
+        )
+
+    def save(
+        self,
+        path: str | Path,
+        fmt: str | None = None,
+        *,
+        drone_profile: str = "mavic3e",
+        battery_missions: list[BatteryMissionPart] | None = None,
+    ) -> Path:
         target = Path(path)
         resolved_fmt = normalize_format(fmt) if fmt else infer_format_from_path(target)
-        data = export_mission(self.result, self.mission, fmt=resolved_fmt)
-        target.write_text(data, encoding="utf-8")
+        data = export_mission(
+            self.result,
+            self.mission,
+            fmt=resolved_fmt,
+            drone_profile=drone_profile,
+            battery_missions=battery_missions,
+        )
+        if isinstance(data, bytes):
+            target.write_bytes(data)
+        else:
+            target.write_text(data, encoding="utf-8")
         return target
 
 
@@ -1188,11 +1252,330 @@ def export_csv(result: PlanResult, mission: MissionInput) -> str:
     return buf.getvalue()
 
 
-def export_mission(result: PlanResult, mission: MissionInput, fmt: str = "kml") -> str:
-    """Export a planned mission to any supported format (plan, kml, geojson, waypoints, gpx, csv)."""
+def build_dji_wpml_documents(
+    result: PlanResult,
+    mission: MissionInput,
+    *,
+    drone_profile: str = "mavic3e",
+    gimbal_pitch_deg: float = -90.0,
+    battery_missions: list[BatteryMissionPart] | None = None,
+) -> tuple[str, str]:
+    """Build DJI Pilot 2 WPML 1.0.2 ``(template.kml, waylines.wpml)`` XML documents."""
+    profile = DJI_DRONE_PROFILES.get(drone_profile, DJI_DRONE_PROFILES["mavic3e"])
+    opts = mission.options
+    alt = max(2.0, float(opts.altitude))
+    speed = max(1.0, min(15.0, float(opts.speed)))
+    trigger_dist = max(0.0, float(opts.trigger_distance))
+    hover_mode = bool(opts.hover_and_capture)
+    now_ms = int(time.time() * 1000)
+
+    wayline_sets: list[list[PlannedWaypoint]] = (
+        [part.waypoints for part in battery_missions]
+        if battery_missions
+        else [result.waypoints]
+    )
+    valid_sets = [wps for wps in wayline_sets if len(wps) >= 2]
+    if not valid_sets:
+        raise ValueError("Cannot export DJI KMZ: mission needs at least 2 waypoints.")
+
+    mission_config_xml = "\n".join(
+        [
+            "    <wpml:missionConfig>",
+            "      <wpml:flyToWaylineMode>safely</wpml:flyToWaylineMode>",
+            "      <wpml:finishAction>goHome</wpml:finishAction>",
+            "      <wpml:exitOnRCLost>executeLostAction</wpml:exitOnRCLost>",
+            "      <wpml:executeRCLostAction>goBack</wpml:executeRCLostAction>",
+            f"      <wpml:takeOffSecurityHeight>{max(20, round(alt))}</wpml:takeOffSecurityHeight>",
+            f"      <wpml:globalTransitionalSpeed>{min(15.0, max(speed, 8.0)):.1f}</wpml:globalTransitionalSpeed>",
+            "      <wpml:droneInfo>",
+            f"        <wpml:droneEnumValue>{profile.drone_enum_value}</wpml:droneEnumValue>",
+            f"        <wpml:droneSubEnumValue>{profile.drone_sub_enum_value}</wpml:droneSubEnumValue>",
+            "      </wpml:droneInfo>",
+            "      <wpml:payloadInfo>",
+            f"        <wpml:payloadEnumValue>{profile.payload_enum_value}</wpml:payloadEnumValue>",
+            "        <wpml:payloadSubEnumValue>0</wpml:payloadSubEnumValue>",
+            f"        <wpml:payloadPositionIndex>{profile.payload_position_index}</wpml:payloadPositionIndex>",
+            "      </wpml:payloadInfo>",
+            "    </wpml:missionConfig>",
+        ]
+    )
+
+    def _build_action_groups(waypoints: list[PlannedWaypoint]) -> dict[int, list[str]]:
+        by_idx: dict[int, list[str]] = {}
+        group_id = 0
+
+        def push_group(idx: int, xml_str: str) -> None:
+            by_idx.setdefault(idx, []).append(xml_str)
+
+        push_group(
+            0,
+            "\n".join(
+                [
+                    "        <wpml:actionGroup>",
+                    f"          <wpml:actionGroupId>{group_id}</wpml:actionGroupId>",
+                    "          <wpml:actionGroupStartIndex>0</wpml:actionGroupStartIndex>",
+                    "          <wpml:actionGroupEndIndex>0</wpml:actionGroupEndIndex>",
+                    "          <wpml:actionGroupMode>sequence</wpml:actionGroupMode>",
+                    "          <wpml:actionTrigger>",
+                    "            <wpml:actionTriggerType>reachPoint</wpml:actionTriggerType>",
+                    "          </wpml:actionTrigger>",
+                    "          <wpml:action>",
+                    "            <wpml:actionId>0</wpml:actionId>",
+                    "            <wpml:actionActuatorFunc>gimbalRotate</wpml:actionActuatorFunc>",
+                    "            <wpml:actionActuatorFuncParam>",
+                    "              <wpml:gimbalHeadingYawBase>north</wpml:gimbalHeadingYawBase>",
+                    "              <wpml:gimbalRotateMode>absoluteAngle</wpml:gimbalRotateMode>",
+                    "              <wpml:gimbalPitchRotateEnable>1</wpml:gimbalPitchRotateEnable>",
+                    f"              <wpml:gimbalPitchRotateAngle>{float(gimbal_pitch_deg):.1f}</wpml:gimbalPitchRotateAngle>",
+                    "              <wpml:gimbalRollRotateEnable>0</wpml:gimbalRollRotateEnable>",
+                    "              <wpml:gimbalRollRotateAngle>0</wpml:gimbalRollRotateAngle>",
+                    "              <wpml:gimbalYawRotateEnable>0</wpml:gimbalYawRotateEnable>",
+                    "              <wpml:gimbalYawRotateAngle>0</wpml:gimbalYawRotateAngle>",
+                    "              <wpml:gimbalRotateTimeEnable>0</wpml:gimbalRotateTimeEnable>",
+                    "              <wpml:gimbalRotateTime>0</wpml:gimbalRotateTime>",
+                    f"              <wpml:payloadPositionIndex>{profile.payload_position_index}</wpml:payloadPositionIndex>",
+                    "            </wpml:actionActuatorFuncParam>",
+                    "          </wpml:action>",
+                    "        </wpml:actionGroup>",
+                ]
+            ),
+        )
+        group_id += 1
+
+        if hover_mode:
+            for i, wp in enumerate(waypoints):
+                if wp.coord_type in (
+                    CoordType.SURVEY_ENTRY,
+                    CoordType.INTERIOR_HOVER_TRIGGER,
+                    CoordType.SURVEY_EXIT,
+                ):
+                    push_group(
+                        i,
+                        "\n".join(
+                            [
+                                "        <wpml:actionGroup>",
+                                f"          <wpml:actionGroupId>{group_id}</wpml:actionGroupId>",
+                                f"          <wpml:actionGroupStartIndex>{i}</wpml:actionGroupStartIndex>",
+                                f"          <wpml:actionGroupEndIndex>{i}</wpml:actionGroupEndIndex>",
+                                "          <wpml:actionGroupMode>sequence</wpml:actionGroupMode>",
+                                "          <wpml:actionTrigger>",
+                                "            <wpml:actionTriggerType>reachPoint</wpml:actionTriggerType>",
+                                "          </wpml:actionTrigger>",
+                                "          <wpml:action>",
+                                "            <wpml:actionId>0</wpml:actionId>",
+                                "            <wpml:actionActuatorFunc>takePhoto</wpml:actionActuatorFunc>",
+                                "            <wpml:actionActuatorFuncParam>",
+                                f"              <wpml:payloadPositionIndex>{profile.payload_position_index}</wpml:payloadPositionIndex>",
+                                "              <wpml:useGlobalPayloadLensIndex>0</wpml:useGlobalPayloadLensIndex>",
+                                "            </wpml:actionActuatorFuncParam>",
+                                "          </wpml:action>",
+                                "        </wpml:actionGroup>",
+                            ]
+                        ),
+                    )
+                    group_id += 1
+        elif trigger_dist > 0.0:
+            entry_idx = -1
+            for i, wp in enumerate(waypoints):
+                if wp.coord_type == CoordType.SURVEY_ENTRY:
+                    entry_idx = i
+                elif wp.coord_type == CoordType.SURVEY_EXIT and entry_idx >= 0 and i > entry_idx:
+                    push_group(
+                        entry_idx,
+                        "\n".join(
+                            [
+                                "        <wpml:actionGroup>",
+                                f"          <wpml:actionGroupId>{group_id}</wpml:actionGroupId>",
+                                f"          <wpml:actionGroupStartIndex>{entry_idx}</wpml:actionGroupStartIndex>",
+                                f"          <wpml:actionGroupEndIndex>{i}</wpml:actionGroupEndIndex>",
+                                "          <wpml:actionGroupMode>sequence</wpml:actionGroupMode>",
+                                "          <wpml:actionTrigger>",
+                                "            <wpml:actionTriggerType>multipleDistance</wpml:actionTriggerType>",
+                                f"            <wpml:actionTriggerParam>{trigger_dist:.1f}</wpml:actionTriggerParam>",
+                                "          </wpml:actionTrigger>",
+                                "          <wpml:action>",
+                                "            <wpml:actionId>0</wpml:actionId>",
+                                "            <wpml:actionActuatorFunc>takePhoto</wpml:actionActuatorFunc>",
+                                "            <wpml:actionActuatorFuncParam>",
+                                f"              <wpml:payloadPositionIndex>{profile.payload_position_index}</wpml:payloadPositionIndex>",
+                                "              <wpml:useGlobalPayloadLensIndex>0</wpml:useGlobalPayloadLensIndex>",
+                                "            </wpml:actionActuatorFuncParam>",
+                                "          </wpml:action>",
+                                "        </wpml:actionGroup>",
+                            ]
+                        ),
+                    )
+                    group_id += 1
+                    entry_idx = -1
+        return by_idx
+
+    def _build_placemarks(waypoints: list[PlannedWaypoint], *, is_wayline: bool) -> str:
+        actions = _build_action_groups(waypoints)
+        chunks: list[str] = []
+        for idx, wp in enumerate(waypoints):
+            wp_alt = float(wp.altitude) if math.isfinite(wp.altitude) else alt
+            height_xml = (
+                f"        <wpml:executeHeight>{wp_alt:.2f}</wpml:executeHeight>"
+                if is_wayline
+                else (
+                    f"        <wpml:ellipsoidHeight>{wp_alt:.2f}</wpml:ellipsoidHeight>\n"
+                    f"        <wpml:height>{wp_alt:.2f}</wpml:height>"
+                )
+            )
+            chunks.append(
+                "\n".join(
+                    [
+                        "      <Placemark>",
+                        "        <Point>",
+                        f"          <coordinates>{wp.coord.lon:.7f},{wp.coord.lat:.7f}</coordinates>",
+                        "        </Point>",
+                        f"        <wpml:index>{idx}</wpml:index>",
+                        height_xml,
+                        f"        <wpml:waypointSpeed>{speed:.1f}</wpml:waypointSpeed>",
+                        "        <wpml:waypointHeadingParam>",
+                        "          <wpml:waypointHeadingMode>followWayline</wpml:waypointHeadingMode>",
+                        "          <wpml:waypointHeadingAngle>0</wpml:waypointHeadingAngle>",
+                        "          <wpml:waypointPoiPoint>0.000000,0.000000,0.000000</wpml:waypointPoiPoint>",
+                        "          <wpml:waypointHeadingAngleEnable>0</wpml:waypointHeadingAngleEnable>",
+                        "          <wpml:waypointHeadingPathMode>followBadArc</wpml:waypointHeadingPathMode>",
+                        "        </wpml:waypointHeadingParam>",
+                        "        <wpml:waypointTurnParam>",
+                        "          <wpml:waypointTurnMode>toPointAndStopWithDiscontinuityCurvature</wpml:waypointTurnMode>",
+                        "          <wpml:waypointTurnDampingDist>0</wpml:waypointTurnDampingDist>",
+                        "        </wpml:waypointTurnParam>",
+                        "        <wpml:useStraightLine>1</wpml:useStraightLine>",
+                        *actions.get(idx, []),
+                        "      </Placemark>",
+                    ]
+                )
+            )
+        return "\n".join(chunks)
+
+    template_folders: list[str] = []
+    wayline_folders: list[str] = []
+    for f_idx, wps in enumerate(valid_sets):
+        dist_m = sum(geo_distance(wps[i - 1].coord, wps[i].coord) for i in range(1, len(wps)))
+        dur_sec = dist_m / speed
+        template_folders.append(
+            "\n".join(
+                [
+                    "    <Folder>",
+                    "      <wpml:templateType>waypoint</wpml:templateType>",
+                    f"      <wpml:templateId>{f_idx}</wpml:templateId>",
+                    "      <wpml:waylineCoordinateSysParam>",
+                    "        <wpml:coordinateMode>WGS84</wpml:coordinateMode>",
+                    "        <wpml:heightMode>relativeToStartPoint</wpml:heightMode>",
+                    "        <wpml:positioningType>GPS</wpml:positioningType>",
+                    "      </wpml:waylineCoordinateSysParam>",
+                    f"      <wpml:autoFlightSpeed>{speed:.1f}</wpml:autoFlightSpeed>",
+                    f"      <wpml:globalHeight>{alt:.2f}</wpml:globalHeight>",
+                    "      <wpml:caliFlightEnable>0</wpml:caliFlightEnable>",
+                    "      <wpml:gimbalPitchMode>usePointSetting</wpml:gimbalPitchMode>",
+                    "      <wpml:globalWaypointHeadingParam>",
+                    "        <wpml:waypointHeadingMode>followWayline</wpml:waypointHeadingMode>",
+                    "        <wpml:waypointHeadingAngle>0</wpml:waypointHeadingAngle>",
+                    "        <wpml:waypointPoiPoint>0.000000,0.000000,0.000000</wpml:waypointPoiPoint>",
+                    "        <wpml:waypointHeadingPathMode>followBadArc</wpml:waypointHeadingPathMode>",
+                    "      </wpml:globalWaypointHeadingParam>",
+                    "      <wpml:globalWaypointTurnMode>toPointAndStopWithDiscontinuityCurvature</wpml:globalWaypointTurnMode>",
+                    "      <wpml:globalUseStraightLine>1</wpml:globalUseStraightLine>",
+                    _build_placemarks(wps, is_wayline=False),
+                    "    </Folder>",
+                ]
+            )
+        )
+        wayline_folders.append(
+            "\n".join(
+                [
+                    "    <Folder>",
+                    f"      <wpml:templateId>{f_idx}</wpml:templateId>",
+                    "      <wpml:executeHeightMode>relativeToStartPoint</wpml:executeHeightMode>",
+                    f"      <wpml:waylineId>{f_idx}</wpml:waylineId>",
+                    f"      <wpml:distance>{dist_m:.2f}</wpml:distance>",
+                    f"      <wpml:duration>{dur_sec:.1f}</wpml:duration>",
+                    f"      <wpml:autoFlightSpeed>{speed:.1f}</wpml:autoFlightSpeed>",
+                    _build_placemarks(wps, is_wayline=True),
+                    "    </Folder>",
+                ]
+            )
+        )
+
+    template_kml = (
+        "\n".join(
+            [
+                '<?xml version="1.0" encoding="UTF-8"?>',
+                '<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:wpml="http://www.dji.com/wpmz/1.0.2">',
+                "  <Document>",
+                "    <wpml:author>survey-obstacle-planner</wpml:author>",
+                f"    <wpml:createTime>{now_ms}</wpml:createTime>",
+                f"    <wpml:updateTime>{now_ms}</wpml:updateTime>",
+                mission_config_xml,
+                *template_folders,
+                "  </Document>",
+                "</kml>",
+            ]
+        )
+        + "\n"
+    )
+    waylines_wpml = (
+        "\n".join(
+            [
+                '<?xml version="1.0" encoding="UTF-8"?>',
+                '<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:wpml="http://www.dji.com/wpmz/1.0.2">',
+                "  <Document>",
+                mission_config_xml,
+                *wayline_folders,
+                "  </Document>",
+                "</kml>",
+            ]
+        )
+        + "\n"
+    )
+    return template_kml, waylines_wpml
+
+
+def export_dji_kmz(
+    result: PlanResult,
+    mission: MissionInput,
+    *,
+    drone_profile: str = "mavic3e",
+    gimbal_pitch_deg: float = -90.0,
+    battery_missions: list[BatteryMissionPart] | None = None,
+) -> bytes:
+    """Export a planned mission to a DJI Pilot 2 WPML 1.0.2 ``.kmz`` archive (bytes)."""
+    template_kml, waylines_wpml = build_dji_wpml_documents(
+        result,
+        mission,
+        drone_profile=drone_profile,
+        gimbal_pitch_deg=gimbal_pitch_deg,
+        battery_missions=battery_missions,
+    )
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("wpmz/template.kml", template_kml.encode("utf-8"))
+        zf.writestr("wpmz/waylines.wpml", waylines_wpml.encode("utf-8"))
+    return buf.getvalue()
+
+
+def export_mission(
+    result: PlanResult,
+    mission: MissionInput,
+    fmt: str = "kml",
+    *,
+    drone_profile: str = "mavic3e",
+    battery_missions: list[BatteryMissionPart] | None = None,
+) -> str | bytes:
+    """Export a planned mission to any supported format (plan, kml, kmz, geojson, waypoints, gpx, csv)."""
     norm = normalize_format(fmt)
     if norm == "kml":
         return export_kml(result, mission)
+    if norm == "kmz":
+        return export_dji_kmz(
+            result,
+            mission,
+            drone_profile=drone_profile,
+            battery_missions=battery_missions,
+        )
     if norm == "plan":
         return export_qgc_plan(result, mission)
     if norm == "geojson":
@@ -1297,7 +1680,10 @@ def route_mission(
 
     content = export_mission(result, mission, fmt=resolved_out) if resolved_out else None
     if output_path is not None and content is not None:
-        Path(output_path).write_text(content, encoding="utf-8")
+        if isinstance(content, bytes):
+            Path(output_path).write_bytes(content)
+        else:
+            Path(output_path).write_text(content, encoding="utf-8")
 
     return RoutedMission(
         mission=mission,
@@ -1319,7 +1705,7 @@ def convert_mission(
     clear_start_vertex: bool = False,
     optimize_entry: bool = True,
     **option_overrides: Any,
-) -> str:
+) -> str | bytes:
     """Convert a mission between standard formats (QGC .plan, KML, GeoJSON, WPL 110, GPX, CSV).
 
     When ``reroute=True`` (default), the survey is replanned around all exclusion fences using the
@@ -1369,5 +1755,8 @@ def convert_mission(
     )
     content = export_mission(result, export_target_mission, fmt=to_format)
     if output_path is not None:
-        Path(output_path).write_text(content, encoding="utf-8")
+        if isinstance(content, bytes):
+            Path(output_path).write_bytes(content)
+        else:
+            Path(output_path).write_text(content, encoding="utf-8")
     return content

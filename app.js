@@ -70,6 +70,14 @@
       annObsDeleted: (name) => interp(s('annObsDeleted'), { name }),
       annKmlLoaded: (n) => interp(s('annKmlLoaded'), { n }),
       annDownloaded: (file) => interp(s('annDownloaded'), { file }),
+      cameraReadout: (gsd, spacing, trigger) => interp(s('cameraReadout'), { gsd, spacing, trigger }),
+      annCameraApplied: (spacing, trigger) => interp(s('annCameraApplied'), { spacing, trigger }),
+      batterySummary: (count, usable) => interp(s('batterySummary'), { count, usable }),
+      batterySingleNote: (time) => interp(s('batterySingleNote'), { time }),
+      batteryChipLabel: (n, time) => interp(s('batteryChipLabel'), { n, time }),
+      searchCoordsFound: (lat, lon) => interp(s('searchCoordsFound'), { lat, lon }),
+      searchFoundCount: (n) => interp(s('searchFoundCount'), { n }),
+      locateSuccess: (lat, lon) => interp(s('locateSuccess'), { lat, lon }),
     };
   }
 
@@ -138,6 +146,24 @@
       improvementMeters: 0,
       evaluatedCount: 0,
     },
+    camera: {
+      preset: 'mavic3e',
+      frontOverlap: 80,
+      sideOverlap: 70,
+      sensorWidthMm: 17.3,
+      sensorHeightMm: 13.0,
+      focalLengthMm: 12.29,
+      imageWidthPx: 5280,
+      imageHeightPx: 3956,
+    },
+    battery: {
+      enabled: false,
+      maxMinutes: 15,
+      reservePercent: 20,
+      selectedIndex: 0, // 0 = All batteries, 1..N = specific battery
+      splitResult: null,
+    },
+    djiDrone: 'mavic3e',
     options: {
       gridAngle: 0,
       spacing: 15,
@@ -291,6 +317,7 @@
     handles: L.layerGroup().addTo(map),
     simVehicle: L.layerGroup().addTo(map),
     draft: L.layerGroup().addTo(map),
+    searchPin: L.layerGroup().addTo(map),
   };
 
   let obstacleDrag = null;
@@ -322,6 +349,31 @@
     btnDrawCancel: document.getElementById('btn-draw-cancel'),
     btnFit: document.getElementById('btn-fit'),
     btnClearAll: document.getElementById('btn-clear-all'),
+    btnSearchToggle: document.getElementById('btn-search-toggle'),
+    btnLocateMe: document.getElementById('btn-locate-me'),
+    searchPopover: document.getElementById('search-popover'),
+    searchForm: document.getElementById('map-search-form'),
+    searchInput: document.getElementById('map-search-input'),
+    btnSearchClose: document.getElementById('btn-search-close'),
+    searchStatus: document.getElementById('search-status'),
+    searchResults: document.getElementById('search-results'),
+    selCameraPreset: document.getElementById('sel-camera-preset'),
+    customCameraFields: document.getElementById('custom-camera-fields'),
+    numCamSw: document.getElementById('num-cam-sw'),
+    numCamSh: document.getElementById('num-cam-sh'),
+    numCamFl: document.getElementById('num-cam-fl'),
+    numCamIw: document.getElementById('num-cam-iw'),
+    numFrontOverlap: document.getElementById('num-front-overlap'),
+    numSideOverlap: document.getElementById('num-side-overlap'),
+    cameraReadout: document.getElementById('camera-readout'),
+    btnApplyCamera: document.getElementById('btn-apply-camera'),
+    chkBatterySplit: document.getElementById('chk-battery-split'),
+    numBatteryMin: document.getElementById('num-battery-min'),
+    numBatteryReserve: document.getElementById('num-battery-reserve'),
+    batterySummary: document.getElementById('battery-summary'),
+    batteryChips: document.getElementById('battery-chips'),
+    selDjiDrone: document.getElementById('sel-dji-drone'),
+    btnExportKmz: document.getElementById('btn-export-kmz'),
     basemapBtns: Array.from(document.querySelectorAll('[data-basemap]')),
     presetBtns: Array.from(document.querySelectorAll('[data-preset]')),
     kmlImport: document.getElementById('kml-import'),
@@ -494,6 +546,12 @@
         node.setAttribute('alt', dict[key]);
       }
     });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => {
+      const key = node.dataset.i18nPlaceholder;
+      if (typeof dict[key] === 'string') {
+        node.setAttribute('placeholder', dict[key]);
+      }
+    });
 
     if (el.langSelect) {
       el.langSelect.value = state.lang;
@@ -514,6 +572,7 @@
     updateDrawBanner();
     updateCornerBanner();
     updateAutoOptimizeUI();
+    updateCameraReadout();
     if (state.surveyPolygon.length > 0 || state.lastResult) {
       recomputeAndRender();
     } else {
@@ -835,6 +894,10 @@
   });
 
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && el.searchPopover && !el.searchPopover.hidden) {
+      setSearchOpen(false);
+      return;
+    }
     if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
     if (e.key === 'Escape' && state.mode !== 'select') {
       setMode('select');
@@ -1050,6 +1113,103 @@
     }
   }
 
+  function getActiveBatteryPart() {
+    const split = state.battery.splitResult;
+    if (!state.battery.enabled || !split || !split.ok || split.missions.length === 0) return null;
+    if (state.battery.selectedIndex >= 1 && state.battery.selectedIndex <= split.missions.length) {
+      return split.missions[state.battery.selectedIndex - 1];
+    }
+    return null;
+  }
+
+  function updateCameraReadout() {
+    if (!el.cameraReadout || typeof P.computeCameraFootprint !== 'function') return;
+    const isCustom = state.camera.preset === 'custom';
+    if (el.customCameraFields) el.customCameraFields.hidden = !isCustom;
+    const fp = P.computeCameraFootprint({
+      preset: isCustom ? null : state.camera.preset,
+      altitude: state.options.altitude,
+      sensorWidthMm: isCustom ? state.camera.sensorWidthMm : undefined,
+      sensorHeightMm: isCustom ? state.camera.sensorHeightMm : undefined,
+      focalLengthMm: isCustom ? state.camera.focalLengthMm : undefined,
+      imageWidthPx: isCustom ? state.camera.imageWidthPx : undefined,
+      frontOverlap: state.camera.frontOverlap,
+      sideOverlap: state.camera.sideOverlap,
+    });
+    el.cameraReadout.textContent = t().cameraReadout(
+      fp.gsdCmPerPx.toFixed(2),
+      fp.spacing.toFixed(1),
+      fp.triggerDistance.toFixed(1)
+    );
+    return fp;
+  }
+
+  function renderBatteryUI() {
+    if (!el.batterySummary || !el.batteryChips) return;
+    const split = state.battery.splitResult;
+    if (!state.battery.enabled || !split || !split.ok || split.missions.length === 0) {
+      el.batterySummary.hidden = true;
+      el.batteryChips.hidden = true;
+      el.batteryChips.innerHTML = '';
+      return;
+    }
+
+    const dict = t();
+    el.batterySummary.hidden = false;
+    if (split.batteryCount === 1) {
+      el.batterySummary.textContent = dict.batterySingleNote(formatDuration(split.missions[0].estimatedTimeSeconds));
+      el.batteryChips.hidden = true;
+      el.batteryChips.innerHTML = '';
+      return;
+    }
+
+    el.batterySummary.textContent = dict.batterySummary(
+      split.batteryCount,
+      formatDuration(split.usableTimeSec)
+    );
+    el.batteryChips.hidden = false;
+    el.batteryChips.innerHTML = '';
+
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.className = 'chip-btn battery-chip';
+    allBtn.setAttribute('aria-pressed', state.battery.selectedIndex === 0 ? 'true' : 'false');
+    allBtn.textContent = dict.batteryAllLabel;
+    allBtn.addEventListener('click', () => {
+      state.battery.selectedIndex = 0;
+      refreshActiveBatteryView();
+    });
+    el.batteryChips.append(allBtn);
+
+    for (const part of split.missions) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip-btn battery-chip';
+      btn.setAttribute('aria-pressed', state.battery.selectedIndex === part.index ? 'true' : 'false');
+      const dot = document.createElement('i');
+      dot.className = 'battery-dot';
+      dot.style.background = part.color;
+      const lbl = document.createElement('span');
+      lbl.textContent = dict.batteryChipLabel(part.index, formatDuration(part.estimatedTimeSeconds));
+      btn.append(dot, lbl);
+      btn.addEventListener('click', () => {
+        state.battery.selectedIndex = part.index;
+        refreshActiveBatteryView();
+      });
+      el.batteryChips.append(btn);
+    }
+  }
+
+  function refreshActiveBatteryView() {
+    if (!state.lastResult) return;
+    const activePart = getActiveBatteryPart();
+    const displayRes = activePart ? activePart.result : state.lastResult;
+    renderBatteryUI();
+    renderMap(state.lastResult);
+    renderStats(displayRes);
+    syncSimulationTrack(displayRes);
+  }
+
   function recomputeAndRender() {
     ensureVertexOffsetsAligned();
     const planOptions = {
@@ -1065,13 +1225,36 @@
     });
     state.lastResult = result;
 
+    if (state.battery.enabled && result.ok && typeof P.splitMissionByBattery === 'function') {
+      const split = P.splitMissionByBattery({
+        result,
+        surveyPolygon: state.surveyPolygon,
+        obstacles: state.obstacles,
+        options: planOptions,
+        maxFlightTimeSec: state.battery.maxMinutes * 60,
+        reservePercent: state.battery.reservePercent,
+      });
+      state.battery.splitResult = split;
+      if (state.battery.selectedIndex > split.batteryCount) {
+        state.battery.selectedIndex = 0;
+      }
+    } else {
+      state.battery.splitResult = null;
+      state.battery.selectedIndex = 0;
+    }
+
+    const activePart = getActiveBatteryPart();
+    const displayRes = activePart ? activePart.result : result;
+
+    updateCameraReadout();
+    renderBatteryUI();
     renderMap(result);
-    renderStats(result);
+    renderStats(displayRes);
     renderObstacleList();
     updateCornerBanner();
     updateAutoOptimizeUI();
     updateExportState(result);
-    syncSimulationTrack(result);
+    syncSimulationTrack(displayRes);
   }
 
   function renderMap(result) {
@@ -1144,44 +1327,100 @@
     }
 
     if (result.ok && result.waypoints.length >= 2) {
-      if (state.homePosition && state.options.routeApproach && result.approachPoints.length >= 2) {
-        L.polyline(
-          result.approachPoints.map((c) => [c.lat, c.lon]),
-          { color: '#22c55e', weight: 2.8, dashArray: '7 5', opacity: 0.9 }
-        ).addTo(layers.route);
-      }
+      const split = state.battery.enabled ? state.battery.splitResult : null;
+      const activePart = getActiveBatteryPart();
+      const showMultiBattery = Boolean(split && split.ok && split.batteryCount > 1);
+      const displayRes = activePart ? activePart.result : result;
 
-      for (const seg of result.transitSegments) {
-        L.polyline(
-          [
-            [seg[0].lat, seg[0].lon],
-            [seg[1].lat, seg[1].lon],
-          ],
-          { color: '#38bdf8', weight: 2.8, dashArray: '6 5', opacity: 0.95 }
-        ).addTo(layers.route);
-      }
+      if (showMultiBattery && !activePart) {
+        for (const part of split.missions) {
+          if (part.approachPoints.length >= 1 && part.waypoints.length > 0) {
+            const apLine = [part.homePosition, ...part.approachPoints, part.waypoints[0].coord];
+            L.polyline(apLine.map((c) => [c.lat, c.lon]), {
+              color: '#22c55e',
+              weight: 2.2,
+              dashArray: '6 5',
+              opacity: 0.78,
+            }).addTo(layers.route);
+          }
+          for (const seg of part.transitSegments) {
+            L.polyline([[seg[0].lat, seg[0].lon], [seg[1].lat, seg[1].lon]], {
+              color: '#38bdf8',
+              weight: 2.6,
+              dashArray: '6 5',
+              opacity: 0.9,
+            }).addTo(layers.route);
+          }
+          for (const seg of part.coverageSegments) {
+            L.polyline([[seg[0].lat, seg[0].lon], [seg[1].lat, seg[1].lon]], {
+              color: part.color,
+              weight: 3.6,
+              opacity: 1,
+            }).addTo(layers.route);
+          }
+          if (part.departurePoints.length >= 1 && part.waypoints.length > 0) {
+            const dpLine = [part.waypoints[part.waypoints.length - 1].coord, ...part.departurePoints, part.homePosition];
+            L.polyline(dpLine.map((c) => [c.lat, c.lon]), {
+              color: '#22c55e',
+              weight: 2.0,
+              dashArray: '4 6',
+              opacity: 0.72,
+            }).addTo(layers.route);
+          }
+        }
+      } else {
+        const covColor = activePart ? activePart.color : '#facc15';
+        const homePt = activePart ? activePart.homePosition : state.homePosition;
+        if (homePt && (activePart || state.options.routeApproach) && displayRes.approachPoints.length >= 1 && displayRes.waypoints.length > 0) {
+          const apLine = activePart
+            ? [homePt, ...displayRes.approachPoints, displayRes.waypoints[0].coord]
+            : displayRes.approachPoints;
+          if (apLine.length >= 2) {
+            L.polyline(
+              apLine.map((c) => [c.lat, c.lon]),
+              { color: '#22c55e', weight: 2.8, dashArray: '7 5', opacity: 0.9 }
+            ).addTo(layers.route);
+          }
+        }
 
-      for (const seg of result.coverageSegments) {
-        L.polyline(
-          [
-            [seg[0].lat, seg[0].lon],
-            [seg[1].lat, seg[1].lon],
-          ],
-          { color: '#facc15', weight: 3.6, opacity: 1 }
-        ).addTo(layers.route);
-      }
+        for (const seg of displayRes.transitSegments) {
+          L.polyline(
+            [
+              [seg[0].lat, seg[0].lon],
+              [seg[1].lat, seg[1].lon],
+            ],
+            { color: '#38bdf8', weight: 2.8, dashArray: '6 5', opacity: 0.95 }
+          ).addTo(layers.route);
+        }
 
-      if (state.homePosition && state.options.routeReturn && result.departurePoints.length >= 2) {
-        L.polyline(
-          result.departurePoints.map((c) => [c.lat, c.lon]),
-          { color: '#22c55e', weight: 2.4, dashArray: '4 6', opacity: 0.85 }
-        ).addTo(layers.route);
+        for (const seg of displayRes.coverageSegments) {
+          L.polyline(
+            [
+              [seg[0].lat, seg[0].lon],
+              [seg[1].lat, seg[1].lon],
+            ],
+            { color: covColor, weight: 3.6, opacity: 1 }
+          ).addTo(layers.route);
+        }
+
+        if (homePt && (activePart || state.options.routeReturn) && displayRes.departurePoints.length >= 1 && displayRes.waypoints.length > 0) {
+          const dpLine = activePart
+            ? [displayRes.waypoints[displayRes.waypoints.length - 1].coord, ...displayRes.departurePoints, homePt]
+            : displayRes.departurePoints;
+          if (dpLine.length >= 2) {
+            L.polyline(
+              dpLine.map((c) => [c.lat, c.lon]),
+              { color: '#22c55e', weight: 2.4, dashArray: '4 6', opacity: 0.85 }
+            ).addTo(layers.route);
+          }
+        }
       }
 
       if (state.options.showWaypoints) {
-        const step = result.waypoints.length > 260 ? Math.ceil(result.waypoints.length / 260) : 1;
-        for (let i = 0; i < result.waypoints.length; i += step) {
-          const wp = result.waypoints[i];
+        const wpsToDraw = displayRes.waypoints;
+        const step = wpsToDraw.length > 260 ? Math.ceil(wpsToDraw.length / 260) : 1;
+        for (let i = 0; i < wpsToDraw.length; i += step) {
+          const wp = wpsToDraw[i];
           const extraClass =
             wp.coordType === P.CoordType.Interior
               ? 'wp-detour'
@@ -1685,8 +1924,8 @@
 
   function updateExportState(result) {
     const disabled = !result || !result.ok || result.waypoints.length < 2;
-    [el.btnExportKml, el.btnExportPlan, el.btnExportGeojson].forEach((btn) => {
-      btn.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+    [el.btnExportKml, el.btnExportPlan, el.btnExportKmz, el.btnExportGeojson].forEach((btn) => {
+      if (btn) btn.setAttribute('aria-disabled', disabled ? 'true' : 'false');
     });
   }
 
@@ -2334,13 +2573,16 @@
 
   el.btnExportKml.addEventListener('click', () => {
     if (el.btnExportKml.getAttribute('aria-disabled') === 'true') return;
-    const baseName = sanitizeFilename(el.inputMissionName.value);
+    const activePart = getActiveBatteryPart();
+    const targetRes = activePart ? activePart.result : state.lastResult;
+    const suffix = activePart ? `-bat${activePart.index}` : '';
+    const baseName = `${sanitizeFilename(el.inputMissionName.value)}${suffix}`;
     const kml = P.exportToKML({
-      name: el.inputMissionName.value || t().appTitle,
+      name: `${el.inputMissionName.value || t().appTitle}${suffix}`,
       surveyPolygon: state.surveyPolygon,
       obstacles: state.obstacles,
       options: { ...state.options, lang: state.lang, homePosition: state.homePosition },
-      result: state.lastResult,
+      result: targetRes,
     });
     downloadBlob(kml, `${baseName}.kml`, 'application/vnd.google-earth.kml+xml;charset=utf-8');
     announce(t().annDownloaded(`${baseName}.kml`));
@@ -2349,31 +2591,306 @@
 
   el.btnExportPlan.addEventListener('click', () => {
     if (el.btnExportPlan.getAttribute('aria-disabled') === 'true') return;
-    const baseName = sanitizeFilename(el.inputMissionName.value);
+    const activePart = getActiveBatteryPart();
+    const targetRes = activePart ? activePart.result : state.lastResult;
+    const suffix = activePart ? `-bat${activePart.index}` : '';
+    const baseName = `${sanitizeFilename(el.inputMissionName.value)}${suffix}`;
     const planJson = P.exportToQGCPlan({
       surveyPolygon: state.surveyPolygon,
       obstacles: state.obstacles,
       options: { ...state.options, lang: state.lang, homePosition: state.homePosition },
-      result: state.lastResult,
+      result: targetRes,
     });
     downloadBlob(planJson, `${baseName}.plan`, 'application/json;charset=utf-8');
     announce(t().annDownloaded(`${baseName}.plan`));
     trackEvent('export-plan', 'Download QGC .plan');
   });
 
+  if (el.btnExportKmz) {
+    el.btnExportKmz.addEventListener('click', () => {
+      if (el.btnExportKmz.getAttribute('aria-disabled') === 'true') return;
+      const split = state.battery.enabled ? state.battery.splitResult : null;
+      const activePart = getActiveBatteryPart();
+      const suffix = activePart ? `-bat${activePart.index}` : '';
+      const baseName = `${sanitizeFilename(el.inputMissionName.value)}${suffix}`;
+      const batteryMissions = activePart
+        ? [activePart]
+        : split && split.ok && split.batteryCount > 1
+          ? split.missions
+          : null;
+      const kmzBytes = P.exportToDJIKMZ({
+        options: { ...state.options, lang: state.lang, homePosition: state.homePosition },
+        result: activePart ? activePart.result : state.lastResult,
+        batteryMissions,
+        droneProfile: state.djiDrone,
+      });
+      downloadBlob(kmzBytes, `${baseName}.kmz`, 'application/vnd.google-earth.kmz');
+      announce(t().annDownloaded(`${baseName}.kmz`));
+      trackEvent('export-kmz', 'Download DJI Pilot 2 (.kmz)');
+    });
+  }
+
   el.btnExportGeojson.addEventListener('click', () => {
     if (el.btnExportGeojson.getAttribute('aria-disabled') === 'true') return;
-    const baseName = sanitizeFilename(el.inputMissionName.value);
+    const activePart = getActiveBatteryPart();
+    const targetRes = activePart ? activePart.result : state.lastResult;
+    const suffix = activePart ? `-bat${activePart.index}` : '';
+    const baseName = `${sanitizeFilename(el.inputMissionName.value)}${suffix}`;
     const geojson = P.exportToGeoJSON({
       surveyPolygon: state.surveyPolygon,
       obstacles: state.obstacles,
       options: { ...state.options, lang: state.lang, homePosition: state.homePosition },
-      result: state.lastResult,
+      result: targetRes,
     });
     downloadBlob(geojson, `${baseName}.geojson`, 'application/geo+json;charset=utf-8');
     announce(t().annDownloaded(`${baseName}.geojson`));
     trackEvent('export-geojson', 'Download GeoJSON');
   });
+
+  // =========================================================================
+  // Place & Coordinate Search + Geolocation ("My Location")
+  // =========================================================================
+
+  function parseDmsToken(raw) {
+    const m = raw.trim().match(/^(-?\d+(?:\.\d+)?)\s*°?\s*(\d+(?:\.\d+)?)?\s*['′]?\s*(\d+(?:\.\d+)?)?\s*["″]?\s*([NSEW])?$/i);
+    if (!m) return null;
+    const deg = parseFloat(m[1]);
+    const min = m[2] ? parseFloat(m[2]) : 0;
+    const sec = m[3] ? parseFloat(m[3]) : 0;
+    const hemi = (m[4] || '').toUpperCase();
+    let val = Math.abs(deg) + min / 60 + sec / 3600;
+    if (deg < 0 || hemi === 'S' || hemi === 'W') val = -val;
+    return Number.isFinite(val) ? { val, hemi } : null;
+  }
+
+  function parseDirectCoordinates(text) {
+    const trimmed = String(text || '').trim();
+    if (!trimmed) return null;
+    // Simple decimal pair: "37.8715, 32.4846" or "37.8715 32.4846"
+    const dec = trimmed.match(/^(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)$/);
+    if (dec) {
+      const lat = parseFloat(dec[1]);
+      const lon = parseFloat(dec[2]);
+      if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) return { lat, lon };
+    }
+    // DMS or hemisphere-tagged pair separated by comma or whitespace
+    const parts = trimmed.includes(',') ? trimmed.split(',') : trimmed.split(/\s+(?=\d|-)/);
+    if (parts.length === 2) {
+      const a = parseDmsToken(parts[0]);
+      const b = parseDmsToken(parts[1]);
+      if (a && b) {
+        let lat = a.val;
+        let lon = b.val;
+        if ((a.hemi === 'E' || a.hemi === 'W') && (b.hemi === 'N' || b.hemi === 'S')) {
+          lat = b.val;
+          lon = a.val;
+        }
+        if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) return { lat, lon };
+      }
+    }
+    return null;
+  }
+
+  function showSearchPin(lat, lon, label, zoom = 16) {
+    layers.searchPin.clearLayers();
+    const icon = L.divIcon({
+      className: '',
+      html: '<div class="user-loc-pin"></div>',
+      iconSize: [16, 16],
+      iconAnchor: [8, 8],
+    });
+    const marker = L.marker([lat, lon], { icon, interactive: true }).addTo(layers.searchPin);
+    if (label) marker.bindTooltip(label).openTooltip();
+    map.flyTo([lat, lon], Math.max(map.getZoom(), zoom), { duration: 0.7 });
+  }
+
+  function setSearchOpen(open) {
+    if (!el.searchPopover || !el.btnSearchToggle) return;
+    el.searchPopover.hidden = !open;
+    el.btnSearchToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open && el.searchInput) {
+      el.searchInput.focus();
+      el.searchInput.select();
+    } else if (el.searchResults && el.searchStatus) {
+      el.searchResults.hidden = true;
+      el.searchStatus.hidden = true;
+    }
+  }
+
+  if (el.btnSearchToggle) {
+    el.btnSearchToggle.addEventListener('click', () => {
+      setSearchOpen(el.searchPopover.hidden);
+    });
+  }
+  if (el.btnSearchClose) {
+    el.btnSearchClose.addEventListener('click', () => setSearchOpen(false));
+  }
+
+  if (el.searchForm) {
+    el.searchForm.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const query = (el.searchInput.value || '').trim();
+      if (!query) return;
+      const dict = t();
+      el.searchResults.innerHTML = '';
+      el.searchResults.hidden = true;
+
+      const coords = parseDirectCoordinates(query);
+      if (coords) {
+        const msg = dict.searchCoordsFound(coords.lat.toFixed(5), coords.lon.toFixed(5));
+        showSearchPin(coords.lat, coords.lon, msg, 16);
+        el.searchStatus.hidden = false;
+        el.searchStatus.textContent = msg;
+        announce(msg);
+        return;
+      }
+
+      el.searchStatus.hidden = false;
+      el.searchStatus.textContent = dict.searchLoading;
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=${encodeURIComponent(state.lang)}&q=${encodeURIComponent(query)}`;
+        const resp = await fetch(url, { headers: { Accept: 'application/json' } });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const items = await resp.json();
+        if (!Array.isArray(items) || items.length === 0) {
+          el.searchStatus.textContent = dict.searchNoResults;
+          return;
+        }
+        el.searchStatus.textContent = dict.searchFoundCount(items.length);
+        el.searchResults.hidden = false;
+        for (const item of items) {
+          const lat = parseFloat(item.lat);
+          const lon = parseFloat(item.lon);
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+          const li = document.createElement('li');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'search-result-btn';
+          btn.textContent = item.display_name || `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+          btn.addEventListener('click', () => {
+            showSearchPin(lat, lon, item.display_name || '', 15);
+            setSearchOpen(false);
+            announce(item.display_name || dict.searchCoordsFound(lat.toFixed(5), lon.toFixed(5)));
+          });
+          li.append(btn);
+          el.searchResults.append(li);
+        }
+      } catch {
+        el.searchStatus.textContent = dict.searchError;
+      }
+    });
+  }
+
+  if (el.btnLocateMe) {
+    el.btnLocateMe.addEventListener('click', () => {
+      const dict = t();
+      if (!navigator.geolocation) {
+        announce(dict.locateUnsupported);
+        return;
+      }
+      el.btnLocateMe.setAttribute('aria-busy', 'true');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          el.btnLocateMe.removeAttribute('aria-busy');
+          const { latitude, longitude } = pos.coords;
+          const msg = dict.locateSuccess(latitude.toFixed(5), longitude.toFixed(5));
+          showSearchPin(latitude, longitude, msg, 16);
+          announce(msg);
+        },
+        () => {
+          el.btnLocateMe.removeAttribute('aria-busy');
+          announce(dict.locateDenied);
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    });
+  }
+
+  // =========================================================================
+  // Camera Overlap / GSD Calculator & Multi-Battery Controls
+  // =========================================================================
+
+  if (el.selCameraPreset) {
+    el.selCameraPreset.addEventListener('change', () => {
+      state.camera.preset = el.selCameraPreset.value;
+      const preset = P.CAMERA_PRESETS && P.CAMERA_PRESETS[state.camera.preset];
+      if (preset) {
+        state.camera.sensorWidthMm = preset.sensorWidthMm;
+        state.camera.sensorHeightMm = preset.sensorHeightMm;
+        state.camera.focalLengthMm = preset.focalLengthMm;
+        state.camera.imageWidthPx = preset.imageWidthPx;
+        if (el.numCamSw) el.numCamSw.value = String(preset.sensorWidthMm);
+        if (el.numCamSh) el.numCamSh.value = String(preset.sensorHeightMm);
+        if (el.numCamFl) el.numCamFl.value = String(preset.focalLengthMm);
+        if (el.numCamIw) el.numCamIw.value = String(preset.imageWidthPx);
+      }
+      updateCameraReadout();
+    });
+  }
+
+  [
+    [el.numFrontOverlap, 'frontOverlap'],
+    [el.numSideOverlap, 'sideOverlap'],
+    [el.numCamSw, 'sensorWidthMm'],
+    [el.numCamSh, 'sensorHeightMm'],
+    [el.numCamFl, 'focalLengthMm'],
+    [el.numCamIw, 'imageWidthPx'],
+  ].forEach(([input, key]) => {
+    if (!input) return;
+    input.addEventListener('input', () => {
+      const val = Number(input.value);
+      if (Number.isFinite(val)) {
+        state.camera[key] = val;
+        updateCameraReadout();
+      }
+    });
+  });
+
+  if (el.btnApplyCamera) {
+    el.btnApplyCamera.addEventListener('click', () => {
+      const fp = updateCameraReadout();
+      if (!fp) return;
+      deactivateAutoOptimize();
+      state.options.spacing = Math.max(2, Math.min(120, Math.round(fp.spacing)));
+      state.options.triggerDistance = Math.max(1, Math.round(fp.triggerDistance * 10) / 10);
+      el.inputSpacing.value = el.numSpacing.value = String(state.options.spacing);
+      el.numTrigger.value = String(state.options.triggerDistance);
+      const preset = P.CAMERA_PRESETS && P.CAMERA_PRESETS[state.camera.preset];
+      if (preset && preset.djiProfile && el.selDjiDrone) {
+        state.djiDrone = preset.djiProfile;
+        el.selDjiDrone.value = preset.djiProfile;
+      }
+      recomputeAndRender();
+      announce(t().annCameraApplied(state.options.spacing, state.options.triggerDistance));
+    });
+  }
+
+  if (el.chkBatterySplit) {
+    el.chkBatterySplit.addEventListener('change', () => {
+      state.battery.enabled = el.chkBatterySplit.checked;
+      state.battery.selectedIndex = 0;
+      recomputeAndRender();
+    });
+  }
+  if (el.numBatteryMin) {
+    el.numBatteryMin.addEventListener('change', () => {
+      state.battery.maxMinutes = Math.max(2, Math.min(120, Number(el.numBatteryMin.value) || 15));
+      el.numBatteryMin.value = String(state.battery.maxMinutes);
+      if (state.battery.enabled) recomputeAndRender();
+    });
+  }
+  if (el.numBatteryReserve) {
+    el.numBatteryReserve.addEventListener('change', () => {
+      state.battery.reservePercent = Math.max(0, Math.min(50, Number(el.numBatteryReserve.value) || 20));
+      el.numBatteryReserve.value = String(state.battery.reservePercent);
+      if (state.battery.enabled) recomputeAndRender();
+    });
+  }
+  if (el.selDjiDrone) {
+    el.selDjiDrone.addEventListener('change', () => {
+      state.djiDrone = el.selDjiDrone.value;
+    });
+  }
 
   function setSidebarCollapsed(collapsed, immediate = false) {
     el.controlPanel.classList.toggle('collapsed', collapsed);
