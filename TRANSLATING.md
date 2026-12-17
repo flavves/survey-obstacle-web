@@ -1,0 +1,51 @@
+# Translating Survey Obstacle Planner
+
+Thank you for helping make **Survey Obstacle Planner** accessible in more languages!
+
+All translations for both the **Web App** and the **Python Library / CLI** live in standard JSON files under [`locales/`](locales/) with `{placeholder}` variables, fully compatible with **Crowdin** and **Hosted Weblate**.
+
+## Currently Supported Languages
+
+| Code | Language | File |
+| --- | --- | --- |
+| `en` | English (Source) | [`locales/en.json`](locales/en.json) |
+| `tr` | Türkçe | [`locales/tr.json`](locales/tr.json) |
+| `es` | Español | [`locales/es.json`](locales/es.json) |
+| `fr` | Français | [`locales/fr.json`](locales/fr.json) |
+| `az` | Azərbaycanca | [`locales/az.json`](locales/az.json) |
+| `de` | Deutsch | [`locales/de.json`](locales/de.json) |
+
+## Option 1 — Translate via Crowdin or Weblate (Browser UI)
+
+This repository includes ready-to-use configuration for:
+- **Crowdin** ([`crowdin.yml`](crowdin.yml)) — maps `locales/en.json` → `locales/%two_letters_code%.json`
+- **Hosted Weblate** ([`.weblate`](.weblate)) — Nested JSON file mask `locales/*.json` with base `locales/en.json`
+
+Once connected, translators can suggest or approve strings directly in the browser without touching Git or JSON files; the platform opens Pull Requests automatically and CI checks all placeholders.
+
+## Option 2 — Add or Improve a Language via GitHub Pull Request
+
+1. Copy [`locales/en.json`](locales/en.json) to `locales/<code>.json` (using an ISO 639-1 two-letter code, e.g. `locales/pt.json`, `locales/it.json`, `locales/ru.json`, `locales/ar.json`).
+2. Translate the string values — **do not rename keys** and **preserve `{placeholder}` tokens** such as `{n}`, `{angle}`, `{dist}`, `{saved}`, `{name}`, `{r}`, `{file}`.
+3. Register the language in [`locales/languages.json`](locales/languages.json):
+   ```json
+   {
+     "code": "pt",
+     "short": "PT",
+     "name": "Portuguese",
+     "nativeName": "Português",
+     "bcp47": "pt-BR"
+   }
+   ```
+4. Sync the browser & Python locale bundles and run tests:
+   ```bash
+   npm run sync-locales
+   npm test
+   ```
+5. Open a Pull Request on GitHub (or open an Issue requesting a new language).
+
+## Guidelines for Translators
+
+- Keep button and toolbar labels short so they fit cleanly on narrow screens.
+- Preserve exact `{placeholder}` tokens (CI automatically verifies placeholder parity against `locales/en.json`).
+- Keep aviation/GCS acronyms clear (`KML`, `GeoJSON`, `QGC .plan`, `RTL`, `WP`, `2-Opt`).

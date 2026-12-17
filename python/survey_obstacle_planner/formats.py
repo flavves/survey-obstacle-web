@@ -28,6 +28,12 @@ from typing import Any, Union
 from xml.sax.saxutils import escape as xml_escape
 
 from .geo import circle_to_geo_ring
+from .i18n import (
+    get_effective_survey_area_names,
+    get_kml_labels,
+    get_survey_area_names,
+    normalize_lang,
+)
 from .models import (
     CircleObstacle,
     CoordType,
@@ -69,44 +75,6 @@ EXTENSION_FORMATS = {
     ".gpx": "gpx",
     ".csv": "csv",
 }
-
-KML_LABELS = {
-    "en": {
-        "defaultName": "Obstacle-Avoiding Survey Route",
-        "desc": lambda angle, spacing, clearance, alt, dist: (
-            f"Angle: {angle}°, Spacing: {spacing} m, Clearance: {clearance} m, "
-            f"Altitude: {alt} m, Total Distance: {dist:.1f} m"
-        ),
-        "flightPath": "Full Flight Path",
-        "coverageFolder": "Coverage Transects",
-        "transectItem": lambda n: f"Transect #{n}",
-        "transitFolder": "Transit & Detour Legs",
-        "transitItem": lambda n: f"Transit #{n}",
-        "waypointsFolder": "Waypoints",
-        "surveyArea": "Survey Area Polygon",
-        "effectiveSurveyArea": "Effective Survey Area (Inset)",
-        "obstaclesFolder": "Obstacles (Exclusion Fences)",
-        "obstacleItem": lambda n: f"Obstacle #{n}",
-    },
-    "tr": {
-        "defaultName": "Engelden Kacinan Survey Rotasi",
-        "desc": lambda angle, spacing, clearance, alt, dist: (
-            f"Açı: {angle}°, Hat Aralığı: {spacing} m, Engel Payı: {clearance} m, "
-            f"İrtifa: {alt} m, Toplam Mesafe: {dist:.1f} m"
-        ),
-        "flightPath": "Tam Uçuş Rotası (Flight Path)",
-        "coverageFolder": "Tarama Hatları (Coverage Transects)",
-        "transectItem": lambda n: f"Tarama Hattı #{n}",
-        "transitFolder": "Geçiş ve Engel Kaçınma Bacakları (Transit / Detour)",
-        "transitItem": lambda n: f"Geçiş #{n}",
-        "waypointsFolder": "Waypoints (Sıralı Noktalar)",
-        "surveyArea": "Tarama Alanı (Survey Polygon)",
-        "effectiveSurveyArea": "Etkin Tarama Alanı (Küçültülmüş)",
-        "obstaclesFolder": "Engeller (Exclusion Fences)",
-        "obstacleItem": lambda n: f"Engel #{n}",
-    },
-}
-
 
 @dataclass
 class RoutedMission:
@@ -457,9 +425,10 @@ def load_kml(source: str | Path) -> MissionInput:
                 if coord_elem is not None and coord_elem.text:
                     ring = _strip_closing_vertex(_parse_kml_coordinates(coord_elem.text))
                     if len(ring) >= 3:
-                        # Skip effective inset copy if re-importing our own exported KML
-                        low = pm_name.lower()
-                        if "effective survey" in low or "etkin tarama" in low:
+                        # Skip effective inset copy if re-importing our own exported KML (any locale)
+                        low = pm_name.strip().lower()
+                        effective_names = get_effective_survey_area_names()
+                        if low in effective_names or any(tok in low for tok in ("effective survey", "etkin tarama")):
                             found_poly = True
                             continue
                         polygons.append((pm_name, ring))
@@ -488,11 +457,12 @@ def load_kml(source: str | Path) -> MissionInput:
     if not polygons:
         raise ValueError("No valid <Polygon> found in KML source.")
 
-    # Choose survey polygon (prefer one explicitly named survey/tarama, else first)
+    # Choose survey polygon (prefer one matching any localized survey-area name, else first)
+    survey_names = get_survey_area_names()
     survey_idx = 0
     for idx, (pname, _) in enumerate(polygons):
-        low = pname.lower()
-        if "survey" in low or "tarama" in low:
+        low = pname.strip().lower()
+        if low in survey_names or "survey" in low or "tarama" in low:
             survey_idx = idx
             break
 
@@ -694,8 +664,8 @@ def _fmt_kml_coord(coord: GeoPoint, alt: float) -> str:
 def export_kml(result: PlanResult, mission: MissionInput) -> str:
     """Export a planned survey mission to KML 2.2 XML."""
     opts = mission.options
-    lang = "tr" if opts.lang == "tr" else "en"
-    labels = KML_LABELS[lang]
+    lang = normalize_lang(opts.lang)
+    labels = get_kml_labels(lang)
     doc_name = mission.name or labels["defaultName"]
     alt = float(opts.altitude)
     alt_mode = "relativeToGround"

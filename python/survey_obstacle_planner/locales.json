@@ -1,0 +1,192 @@
+{
+  "languages": [
+    "en",
+    "tr",
+    "es",
+    "fr",
+    "az",
+    "de"
+  ],
+  "planner": {
+    "en": {
+      "minVertices": "Draw at least 3 vertices to define the survey polygon.",
+      "insetCollapsed": "Boundary inset or corner shrink leaves no valid survey area.",
+      "tooManySegments": "Exclusion fences create too many survey segments. Increase the transect spacing.",
+      "noSafePath": "No safe path connects the survey transects around the exclusion fences.",
+      "noAreaLeft": "The exclusion fences leave no survey area to fly.",
+      "noTransitionPath": "No safe path connects the Home/RTL point with the survey area around obstacles.",
+      "coordLabels": {
+        "surveyEntry": "Survey Entry",
+        "surveyExit": "Survey Exit",
+        "turnaround": "Turnaround",
+        "interiorHoverTrigger": "Hover & Capture Point",
+        "interior": "Obstacle Detour / Transit",
+        "default": "Waypoint"
+      },
+      "kml": {
+        "defaultName": "Obstacle-Avoiding Survey Route",
+        "desc": "Angle: {angle}°, Spacing: {spacing} m, Clearance: {clearance} m, Altitude: {alt} m, Total Distance: {dist} m",
+        "flightPath": "Full Flight Path",
+        "coverageFolder": "Coverage Transects",
+        "transectItem": "Transect #{n}",
+        "transitFolder": "Transit & Detour Legs",
+        "transitItem": "Transit #{n}",
+        "waypointsFolder": "Waypoints",
+        "surveyArea": "Survey Area Polygon",
+        "effectiveSurveyArea": "Effective Survey Area (Inset)",
+        "obstaclesFolder": "Obstacles (Exclusion Fences)",
+        "obstacleItem": "Obstacle #{n}"
+      }
+    },
+    "tr": {
+      "minVertices": "Tarama alanı için en az 3 köşe noktası çizilmelidir.",
+      "insetCollapsed": "Alan küçültme veya köşe payı tarama yapılacak hiçbir alan bırakmıyor.",
+      "tooManySegments": "Engel alanları çok fazla tarama parçası oluşturuyor. Hat aralığını (spacing) artırın.",
+      "noSafePath": "Engel alanları etrafında tarama hatlarını bağlayan güvenli bir rota bulunamadı.",
+      "noAreaLeft": "Engel alanları tarama yapılacak hiçbir geçerli alan bırakmıyor.",
+      "noTransitionPath": "Kalkış/Eve Dönüş (Home) noktası ile tarama alanı arasında güvenli bir geçiş yolu bulunamadı.",
+      "coordLabels": {
+        "surveyEntry": "Tarama Girişi (Survey Entry)",
+        "surveyExit": "Tarama Çıkışı (Survey Exit)",
+        "turnaround": "Dönüş Noktası (Turnaround)",
+        "interiorHoverTrigger": "Hover & Capture Noktası",
+        "interior": "Engel Kaçınma / Geçiş Noktası (Detour)",
+        "default": "Waypoint"
+      },
+      "kml": {
+        "defaultName": "Engelden Kacinan Survey Rotasi",
+        "desc": "Açı: {angle}°, Hat Aralığı: {spacing} m, Engel Payı: {clearance} m, İrtifa: {alt} m, Toplam Mesafe: {dist} m",
+        "flightPath": "Tam Uçuş Rotası (Flight Path)",
+        "coverageFolder": "Tarama Hatları (Coverage Transects)",
+        "transectItem": "Tarama Hattı #{n}",
+        "transitFolder": "Geçiş ve Engel Kaçınma Bacakları (Transit / Detour)",
+        "transitItem": "Geçiş #{n}",
+        "waypointsFolder": "Waypoints (Sıralı Noktalar)",
+        "surveyArea": "Tarama Alanı (Survey Polygon)",
+        "effectiveSurveyArea": "Etkin Tarama Alanı (Küçültülmüş)",
+        "obstaclesFolder": "Engeller (Exclusion Fences)",
+        "obstacleItem": "Engel #{n}"
+      }
+    },
+    "es": {
+      "minVertices": "Dibuja al menos 3 vértices para definir el polígono de levantamiento.",
+      "insetCollapsed": "El margen interior o el ajuste de esquina no deja área válida para volar.",
+      "tooManySegments": "Las zonas de exclusión crean demasiados segmentos. Aumenta la separación entre líneas.",
+      "noSafePath": "No existe una ruta segura que conecte las líneas alrededor de los obstáculos.",
+      "noAreaLeft": "Las zonas de exclusión no dejan área válida de levantamiento.",
+      "noTransitionPath": "No se encontró una ruta segura entre el punto Home/RTL y el área de levantamiento.",
+      "coordLabels": {
+        "surveyEntry": "Entrada de línea",
+        "surveyExit": "Salida de línea",
+        "turnaround": "Giro",
+        "interiorHoverTrigger": "Punto Hover & Capture",
+        "interior": "Desvío / Tránsito de obstáculo",
+        "default": "Waypoint"
+      },
+      "kml": {
+        "defaultName": "Ruta UAV con Evasion de Obstaculos",
+        "desc": "Ángulo: {angle}°, Separación: {spacing} m, Margen: {clearance} m, Altitud: {alt} m, Distancia total: {dist} m",
+        "flightPath": "Ruta de vuelo completa",
+        "coverageFolder": "Líneas de cobertura",
+        "transectItem": "Línea #{n}",
+        "transitFolder": "Tramos de tránsito y desvío",
+        "transitItem": "Tránsito #{n}",
+        "waypointsFolder": "Waypoints",
+        "surveyArea": "Polígono del área de levantamiento",
+        "effectiveSurveyArea": "Área efectiva de levantamiento (Margen)",
+        "obstaclesFolder": "Obstáculos (Zonas de exclusión)",
+        "obstacleItem": "Obstáculo #{n}"
+      }
+    },
+    "fr": {
+      "minVertices": "Dessinez au moins 3 sommets pour définir la zone de levé.",
+      "insetCollapsed": "La marge intérieure ou l'ajustement des sommets ne laisse aucune zone valide.",
+      "tooManySegments": "Les zones d'exclusion génèrent trop de segments. Augmentez l'espacement.",
+      "noSafePath": "Aucun chemin sûr ne relie les lignes autour des zones d'exclusion.",
+      "noAreaLeft": "Les zones d'exclusion ne laissent aucune surface à survoler.",
+      "noTransitionPath": "Aucun chemin sûr entre le point Home/RTL et la zone de levé.",
+      "coordLabels": {
+        "surveyEntry": "Entrée de ligne",
+        "surveyExit": "Sortie de ligne",
+        "turnaround": "Demi-tour",
+        "interiorHoverTrigger": "Point Hover & Capture",
+        "interior": "Contournement / Transit",
+        "default": "Waypoint"
+      },
+      "kml": {
+        "defaultName": "Route UAV avec Evitement d'Obstacles",
+        "desc": "Angle : {angle}°, Espacement : {spacing} m, Marge : {clearance} m, Altitude : {alt} m, Distance totale : {dist} m",
+        "flightPath": "Trajectoire de vol complète",
+        "coverageFolder": "Lignes de couverture",
+        "transectItem": "Ligne #{n}",
+        "transitFolder": "Segments de transit et contournement",
+        "transitItem": "Transit #{n}",
+        "waypointsFolder": "Waypoints",
+        "surveyArea": "Polygone de zone de levé",
+        "effectiveSurveyArea": "Zone de levé effective (Marge)",
+        "obstaclesFolder": "Obstacles (Zones d'exclusion)",
+        "obstacleItem": "Obstacle #{n}"
+      }
+    },
+    "az": {
+      "minVertices": "Çəkiliş sahəsi üçün ən azı 3 künc nöqtəsi çəkilməlidir.",
+      "insetCollapsed": "Sahəni kiçiltmə və ya künc payı etibarlı çəkiliş sahəsi saxlamır.",
+      "tooManySegments": "Maneə zonaları həddən artıq seqment yaradır. Xətt aralığını artırın.",
+      "noSafePath": "Maneə zonaları ətrafında uçuş xətlərini birləşdirən təhlükəsiz yol tapılmadı.",
+      "noAreaLeft": "Maneə zonaları uçuş üçün etibarlı sahə saxlamır.",
+      "noTransitionPath": "Home/RTL nöqtəsi ilə çəkiliş sahəsi arasında maneələrdən yayınan təhlükəsiz yol tapılmadı.",
+      "coordLabels": {
+        "surveyEntry": "Çəkiliş Girişi",
+        "surveyExit": "Çəkiliş Çıxışı",
+        "turnaround": "Dönüş Nöqtəsi",
+        "interiorHoverTrigger": "Hover & Capture Nöqtəsi",
+        "interior": "Maneədən Yayınma / Keçid",
+        "default": "Waypoint"
+      },
+      "kml": {
+        "defaultName": "Maneelerden Yayinan Cekilis Marsrutu",
+        "desc": "Bucaq: {angle}°, Xətt Aralığı: {spacing} m, Təhlükəsizlik Payı: {clearance} m, Hündürlük: {alt} m, Ümumi Məsafə: {dist} m",
+        "flightPath": "Tam Uçuş Marşrutu",
+        "coverageFolder": "Çəkiliş Xətləri",
+        "transectItem": "Çəkiliş Xətti #{n}",
+        "transitFolder": "Keçid və Maneədən Yayınma Hissələri",
+        "transitItem": "Keçid #{n}",
+        "waypointsFolder": "Waypoint-lər",
+        "surveyArea": "Çəkiliş Sahəsi Poliqonu",
+        "effectiveSurveyArea": "Effektiv Çəkiliş Sahəsi (Kiçildilmiş)",
+        "obstaclesFolder": "Maneələr (Qadağan Zonalar)",
+        "obstacleItem": "Maneə #{n}"
+      }
+    },
+    "de": {
+      "minVertices": "Zeichne mindestens 3 Eckpunkte für das Vermessungspolygon.",
+      "insetCollapsed": "Randeinzug oder Eckenanpassung lässt keine gültige Messfläche übrig.",
+      "tooManySegments": "Sperrzonen erzeugen zu viele Segmente. Erhöhe den Bahnabstand.",
+      "noSafePath": "Kein sicherer Pfad verbindet die Messbahnen um die Sperrzonen.",
+      "noAreaLeft": "Die Sperrzonen lassen keine befliegbare Messfläche übrig.",
+      "noTransitionPath": "Kein sicherer Pfad zwischen Home/RTL und dem Vermessungsbereich gefunden.",
+      "coordLabels": {
+        "surveyEntry": "Bahneinstieg",
+        "surveyExit": "Bahnausstieg",
+        "turnaround": "Wende",
+        "interiorHoverTrigger": "Hover & Capture Punkt",
+        "interior": "Hindernisumgehung / Transit",
+        "default": "Wegpunkt"
+      },
+      "kml": {
+        "defaultName": "Hindernisfreie Vermessungsroute",
+        "desc": "Winkel: {angle}°, Abstand: {spacing} m, Sicherheitsabstand: {clearance} m, Höhe: {alt} m, Gesamtstrecke: {dist} m",
+        "flightPath": "Gesamte Flugroute",
+        "coverageFolder": "Vermessungsbahnen",
+        "transectItem": "Bahn #{n}",
+        "transitFolder": "Transit- & Umgehungsabschnitte",
+        "transitItem": "Transit #{n}",
+        "waypointsFolder": "Wegpunkte",
+        "surveyArea": "Vermessungsbereich-Polygon",
+        "effectiveSurveyArea": "Effektiver Vermessungsbereich (Einzug)",
+        "obstaclesFolder": "Hindernisse (Sperrzonen)",
+        "obstacleItem": "Hindernis #{n}"
+      }
+    }
+  }
+}

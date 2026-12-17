@@ -1,0 +1,19 @@
+# Crowdin configuration for community translations (https://crowdin.com)
+# Connect this GitHub repository to Crowdin to let contributors translate in the browser
+# and open automatic Pull Requests against `main`.
+
+preserve_hierarchy: true
+
+files:
+  - source: /locales/en.json
+    translation: /locales/%two_letters_code%.json
+    type: json
+    languages_mapping:
+      two_letters_code:
+        es-ES: es
+        fr: fr
+        de: de
+        tr: tr
+        az: az
+        pt-BR: pt
+        zh-CN: zh

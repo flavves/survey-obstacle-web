@@ -6,7 +6,7 @@
 [![Testler](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml/badge.svg)](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml)
 [![Lisans: MIT](https://img.shields.io/badge/License-MIT-facc15.svg)](LICENSE)
 
-[English](README.md) | **Türkçe** | [Canlı Web Uygulaması](https://flavves.github.io/survey-obstacle-web/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [LLM Referansı (`llms.txt`)](https://flavves.github.io/survey-obstacle-web/llms.txt)
+[English](README.md) | **Türkçe** | [Canlı Web Uygulaması](https://flavves.github.io/survey-obstacle-web/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [Çeviriye Katkıda Bulun](TRANSLATING.md) | [LLM Referansı (`llms.txt`)](https://flavves.github.io/survey-obstacle-web/llms.txt)
 
 ![Survey Engel Planlayıcı — engelden kaçınan İHA tarama hatları, güvenlik payları ve kaçınma bacakları](https://flavves.github.io/survey-obstacle-web/og-preview.png)
 
@@ -156,7 +156,7 @@ Kurulum veya sunucu gerektirmeden doğrudan tarayıcınızdan **[flavves.github.
 - **Alan Küçültme, Köşe Payı ve Başlangıç Köşesi:** Dış tarama alanını tüm kenarlardan eşit miktarda içeri küçültün, herhangi bir köşeye tıklayıp yalnızca o köşeyi ek küçültün/büyütün, sürüşü doğrudan o köşeden başlatın veya tek tıkla başlangıç seçimini kaldırın.
 - **Canlı Sürüş / Uçuş Simülasyonu:** Aracın hangi noktaya hangi açıyla ve hangi fazda (Tarama, Engel Kaçınma, Dönüş, Yaklaşma, RTL, Hover & Capture) gittiğini canlı izleyin; `1×–10×` hız seçimi, nokta nokta ileri/geri adım, zaman çizelgesi kaydırma çubuğu ve aracı takip etme modu içerir.
 - **İçe ve Dışa Aktarma:** KML 2.2 (`.kml`), QGroundControl (`.plan`) veya GeoJSON (`.geojson`) indirin; mevcut `.kml` poligonlarını doğrudan haritaya yükleyin.
-- **Yerleşik Görsel Rehber & Çift Dil (`EN` / `TR`):** Üst başlıktaki **Nasıl Kullanılır?** butonuyla adım adım görselli rehberi açabilir; Uydu, OpenStreetMap ve Çevrimdışı Koyu Izgara katmanları arasında geçiş yapabilirsiniz.
+- **Yerleşik Görsel Rehber & 6 Dil Desteği (`EN` · `TR` · `ES` · `FR` · `AZ` · `DE`):** Üst başlıktaki **Nasıl Kullanılır?** butonuyla adım adım görselli rehberi açın; İngilizce, Türkçe, İspanyolca, Fransızca, Azerbaycanca ve Almanca arasında geçiş yapın ([Crowdin / Weblate ile yeni dil ekleme desteği](TRANSLATING.md)); Uydu, OpenStreetMap ve Çevrimdışı Koyu Izgara katmanları arasında geçiş yapın.
 
 ### Görsel Kullanım Rehberi (Adım Adım Demo)
 

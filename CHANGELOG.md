@@ -4,6 +4,16 @@ All notable changes to **Survey Obstacle Planner** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-17
+
+### Added
+- **6-Language Internationalization (`en`, `tr`, `es`, `fr`, `az`, `de`):** Full English, Turkish, Spanish, French, Azerbaijani, and German translations across the web app, visual How-to-Use guide, JavaScript planner, Python library, and CLI (`--lang`).
+- **Community Translation Infrastructure:** Standard JSON locale files (`locales/*.json`), `crowdin.yml` (Crowdin), `.weblate` (Hosted Weblate), [`TRANSLATING.md`](TRANSLATING.md), `scripts/sync-locales.mjs`, and automated placeholder/key parity CI tests.
+- **Visual Walkthrough & In-App Guide:** Real satellite-imagery demo screenshots & animated GIFs (`assets/demos/`) plus a native `<dialog>` visual **How to Use** guide inside the web app.
+
+### Fixed
+- Hidden SVG icon specificity in the simulation play/pause button and timeline scrubber initialization when scrubbing prior to playback.
+
 ## [0.1.1] - 2026-12-17
 
 ### Added

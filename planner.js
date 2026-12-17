@@ -13,11 +13,17 @@
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     const ClipperLib = require('./vendor/clipper.js');
-    module.exports = factory(ClipperLib);
+    let SurveyLocales = null;
+    try {
+      SurveyLocales = require('./locales/bundle.js');
+    } catch {
+      SurveyLocales = null;
+    }
+    module.exports = factory(ClipperLib, SurveyLocales);
   } else {
-    root.SurveyObstaclePlanner = factory(root.ClipperLib);
+    root.SurveyObstaclePlanner = factory(root.ClipperLib, root.SurveyLocales || null);
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (ClipperLib) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (ClipperLib, SurveyLocales) {
   'use strict';
 
   const GEOMETRY_TOLERANCE = 1e-4; // 0.1 mm (20x above Clipper 1e-5 m quantization)
@@ -1155,73 +1161,100 @@
    * @param {Object} [input.options={}]
    * @returns {Object} Plan result with transects, waypoints, segments, expandedObstaclesGeo, stats, error
    */
-  const MESSAGES = Object.freeze({
-    en: {
-      minVertices: 'Draw at least 3 vertices to define the survey polygon.',
-      insetCollapsed: 'Boundary inset or corner shrink leaves no valid survey area.',
-      tooManySegments: 'Exclusion fences create too many survey segments. Increase the transect spacing.',
-      noSafePath: 'No safe path connects the survey transects around the exclusion fences.',
-      noAreaLeft: 'The exclusion fences leave no survey area to fly.',
-      noTransitionPath: 'No safe path connects the Home/RTL point with the survey area around obstacles.',
-      coordLabels: {
-        [CoordType.SurveyEntry]: 'Survey Entry',
-        [CoordType.SurveyExit]: 'Survey Exit',
-        [CoordType.Turnaround]: 'Turnaround',
-        [CoordType.InteriorHoverTrigger]: 'Hover & Capture Point',
-        [CoordType.Interior]: 'Obstacle Detour / Transit',
-        default: 'Waypoint',
-      },
-      kml: {
-        defaultName: 'Obstacle-Avoiding Survey Route',
-        desc: (angle, spacing, clearance, alt, dist) =>
-          `Angle: ${angle}°, Spacing: ${spacing} m, Clearance: ${clearance} m, Altitude: ${alt} m, Total Distance: ${dist} m`,
-        flightPath: 'Full Flight Path',
-        coverageFolder: 'Coverage Transects',
-        transectItem: (n) => `Transect #${n}`,
-        transitFolder: 'Transit & Detour Legs',
-        transitItem: (n) => `Transit #${n}`,
-        waypointsFolder: 'Waypoints',
-        surveyArea: 'Survey Area Polygon',
-        effectiveSurveyArea: 'Effective Survey Area (Inset)',
-        obstaclesFolder: 'Obstacles (Exclusion Fences)',
-        obstacleItem: (n) => `Obstacle #${n}`,
-      },
+  function interpTemplate(template, vars) {
+    return String(template || '').replace(/\{([a-zA-Z0-9_]+)\}/g, (_, k) =>
+      vars && vars[k] !== undefined && vars[k] !== null ? String(vars[k]) : `{${k}}`
+    );
+  }
+
+  const FALLBACK_EN_PLANNER = Object.freeze({
+    minVertices: 'Draw at least 3 vertices to define the survey polygon.',
+    insetCollapsed: 'Boundary inset or corner shrink leaves no valid survey area.',
+    tooManySegments: 'Exclusion fences create too many survey segments. Increase the transect spacing.',
+    noSafePath: 'No safe path connects the survey transects around the exclusion fences.',
+    noAreaLeft: 'The exclusion fences leave no survey area to fly.',
+    noTransitionPath: 'No safe path connects the Home/RTL point with the survey area around obstacles.',
+    coordLabels: {
+      surveyEntry: 'Survey Entry',
+      surveyExit: 'Survey Exit',
+      turnaround: 'Turnaround',
+      interiorHoverTrigger: 'Hover & Capture Point',
+      interior: 'Obstacle Detour / Transit',
+      default: 'Waypoint',
     },
-    tr: {
-      minVertices: 'Tarama alanı için en az 3 köşe noktası çizilmelidir.',
-      insetCollapsed: 'Alan küçültme veya köşe payı tarama yapılacak hiçbir alan bırakmıyor.',
-      tooManySegments: 'Engel alanları çok fazla tarama parçası oluşturuyor. Hat aralığını (spacing) artırın.',
-      noSafePath: 'Engel alanları etrafında tarama hatlarını bağlayan güvenli bir rota bulunamadı.',
-      noAreaLeft: 'Engel alanları tarama yapılacak hiçbir geçerli alan bırakmıyor.',
-      noTransitionPath: 'Kalkış/Eve Dönüş (Home) noktası ile tarama alanı arasında güvenli bir geçiş yolu bulunamadı.',
-      coordLabels: {
-        [CoordType.SurveyEntry]: 'Tarama Girişi (Survey Entry)',
-        [CoordType.SurveyExit]: 'Tarama Çıkışı (Survey Exit)',
-        [CoordType.Turnaround]: 'Dönüş Noktası (Turnaround)',
-        [CoordType.InteriorHoverTrigger]: 'Hover & Capture Noktası',
-        [CoordType.Interior]: 'Engel Kaçınma / Geçiş Noktası (Detour)',
-        default: 'Waypoint',
-      },
-      kml: {
-        defaultName: 'Engelden Kacinan Survey Rotasi',
-        desc: (angle, spacing, clearance, alt, dist) =>
-          `Açı: ${angle}°, Hat Aralığı: ${spacing} m, Engel Payı: ${clearance} m, İrtifa: ${alt} m, Toplam Mesafe: ${dist} m`,
-        flightPath: 'Tam Uçuş Rotası (Flight Path)',
-        coverageFolder: 'Tarama Hatları (Coverage Transects)',
-        transectItem: (n) => `Tarama Hattı #${n}`,
-        transitFolder: 'Geçiş ve Engel Kaçınma Bacakları (Transit / Detour)',
-        transitItem: (n) => `Geçiş #${n}`,
-        waypointsFolder: 'Waypoints (Sıralı Noktalar)',
-        surveyArea: 'Tarama Alanı (Survey Polygon)',
-        effectiveSurveyArea: 'Etkin Tarama Alanı (Küçültülmüş)',
-        obstaclesFolder: 'Engeller (Exclusion Fences)',
-        obstacleItem: (n) => `Engel #${n}`,
-      },
+    kml: {
+      defaultName: 'Obstacle-Avoiding Survey Route',
+      desc: 'Angle: {angle}°, Spacing: {spacing} m, Clearance: {clearance} m, Altitude: {alt} m, Total Distance: {dist} m',
+      flightPath: 'Full Flight Path',
+      coverageFolder: 'Coverage Transects',
+      transectItem: 'Transect #{n}',
+      transitFolder: 'Transit & Detour Legs',
+      transitItem: 'Transit #{n}',
+      waypointsFolder: 'Waypoints',
+      surveyArea: 'Survey Area Polygon',
+      effectiveSurveyArea: 'Effective Survey Area (Inset)',
+      obstaclesFolder: 'Obstacles (Exclusion Fences)',
+      obstacleItem: 'Obstacle #{n}',
     },
   });
 
+  function compilePlannerPack(raw) {
+    const src = raw || FALLBACK_EN_PLANNER;
+    const cl = { ...FALLBACK_EN_PLANNER.coordLabels, ...(src.coordLabels || {}) };
+    const kml = { ...FALLBACK_EN_PLANNER.kml, ...(src.kml || {}) };
+    return {
+      minVertices: src.minVertices || FALLBACK_EN_PLANNER.minVertices,
+      insetCollapsed: src.insetCollapsed || FALLBACK_EN_PLANNER.insetCollapsed,
+      tooManySegments: src.tooManySegments || FALLBACK_EN_PLANNER.tooManySegments,
+      noSafePath: src.noSafePath || FALLBACK_EN_PLANNER.noSafePath,
+      noAreaLeft: src.noAreaLeft || FALLBACK_EN_PLANNER.noAreaLeft,
+      noTransitionPath: src.noTransitionPath || FALLBACK_EN_PLANNER.noTransitionPath,
+      coordLabels: {
+        [CoordType.SurveyEntry]: cl.surveyEntry,
+        [CoordType.SurveyExit]: cl.surveyExit,
+        [CoordType.Turnaround]: cl.turnaround,
+        [CoordType.InteriorHoverTrigger]: cl.interiorHoverTrigger,
+        [CoordType.Interior]: cl.interior,
+        default: cl.default,
+      },
+      kml: {
+        defaultName: kml.defaultName,
+        desc: (angle, spacing, clearance, alt, dist) =>
+          interpTemplate(kml.desc, { angle, spacing, clearance, alt, dist }),
+        flightPath: kml.flightPath,
+        coverageFolder: kml.coverageFolder,
+        transectItem: (n) => interpTemplate(kml.transectItem, { n }),
+        transitFolder: kml.transitFolder,
+        transitItem: (n) => interpTemplate(kml.transitItem, { n }),
+        waypointsFolder: kml.waypointsFolder,
+        surveyArea: kml.surveyArea,
+        effectiveSurveyArea: kml.effectiveSurveyArea,
+        obstaclesFolder: kml.obstaclesFolder,
+        obstacleItem: (n) => interpTemplate(kml.obstacleItem, { n }),
+      },
+    };
+  }
+
+  const plannerPackCache = new Map();
+
+  function registerPlannerLocale(code, plannerData) {
+    if (!code || !plannerData) return;
+    const norm = String(code).toLowerCase().split(/[-_]/)[0];
+    plannerPackCache.set(norm, compilePlannerPack(plannerData));
+  }
+
+  if (SurveyLocales && SurveyLocales.locales) {
+    for (const [code, pack] of Object.entries(SurveyLocales.locales)) {
+      if (pack && pack.planner) registerPlannerLocale(code, pack.planner);
+    }
+  }
+  if (!plannerPackCache.has('en')) {
+    plannerPackCache.set('en', compilePlannerPack(FALLBACK_EN_PLANNER));
+  }
+
   function getLangPack(lang) {
-    return lang === 'tr' ? MESSAGES.tr : MESSAGES.en;
+    const norm = String(lang || 'en').toLowerCase().split(/[-_]/)[0];
+    return plannerPackCache.get(norm) || plannerPackCache.get('en');
   }
 
   function planSurvey(input) {
@@ -2600,5 +2633,6 @@
     parseKMLPolygons,
     circleToGeoRing,
     coordTypeLabel,
+    registerPlannerLocale,
   };
 });

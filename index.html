@@ -25,6 +25,10 @@
   <meta property="og:image:alt" content="Survey Obstacle Planner showing clipped yellow UAV survey transects and cyan detour legs avoiding polygon and circular obstacles">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="tr_TR">
+  <meta property="og:locale:alternate" content="es_ES">
+  <meta property="og:locale:alternate" content="fr_FR">
+  <meta property="og:locale:alternate" content="az_AZ">
+  <meta property="og:locale:alternate" content="de_DE">
 
   <!-- Twitter / X Card -->
   <meta name="twitter:card" content="summary_large_image">
@@ -50,9 +54,9 @@
           "operatingSystem": "Any",
           "browserRequirements": "Requires a modern JavaScript-enabled web browser.",
           "isAccessibleForFree": true,
-          "inLanguage": ["en", "tr"],
+          "inLanguage": ["en", "tr", "es", "fr", "az", "de"],
           "license": "https://opensource.org/licenses/MIT",
-          "softwareVersion": "0.1.1",
+          "softwareVersion": "0.2.0",
           "offers": {
             "@type": "Offer",
             "price": "0",
@@ -82,7 +86,7 @@
           "programmingLanguage": ["Python", "JavaScript"],
           "runtimePlatform": "Python >= 3.9",
           "license": "https://opensource.org/licenses/MIT",
-          "version": "0.1.1",
+          "version": "0.2.0",
           "keywords": [
             "UAV survey planner",
             "drone obstacle avoidance",
@@ -310,10 +314,14 @@
             <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
             <span data-i18n="btnGuide">How to Use</span>
           </button>
-          <div class="lang-switcher" role="group" data-i18n-aria="langAria" aria-label="Language">
-            <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
-            <button type="button" class="lang-btn" data-lang="tr" aria-pressed="false">TR</button>
-          </div>
+          <select id="lang-select" class="lang-select" data-i18n-aria="langAria" aria-label="Language">
+            <option value="en">EN · English</option>
+            <option value="tr">TR · Türkçe</option>
+            <option value="es">ES · Español</option>
+            <option value="fr">FR · Français</option>
+            <option value="az">AZ · Azərbaycanca</option>
+            <option value="de">DE · Deutsch</option>
+          </select>
           <button type="button" id="btn-toggle-sidebar" class="icon-btn mobile-only" aria-expanded="true" data-i18n-aria="togglePanelAria" aria-label="Toggle panel">▾</button>
         </div>
       </header>
@@ -545,9 +553,11 @@
         </section>
 
         <nav class="panel-links" data-i18n-aria="projectLinksAria" aria-label="Project links">
-          <a href="https://pypi.org/project/survey-obstacle-planner/" target="_blank" rel="noopener noreferrer">PyPI (Python)</a>
+          <a href="https://pypi.org/project/survey-obstacle-planner/" target="_blank" rel="noopener noreferrer">PyPI</a>
           <span aria-hidden="true">·</span>
           <a href="https://github.com/flavves/survey-obstacle-web" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://github.com/flavves/survey-obstacle-web/blob/main/TRANSLATING.md" target="_blank" rel="noopener noreferrer" data-i18n="translateLink">Help Translate</a>
           <span aria-hidden="true">·</span>
           <a href="llms.txt">llms.txt</a>
         </nav>
@@ -654,6 +664,8 @@ survey-obstacle-planner route field.plan -o field_safe.kml --auto-optimize --cle
           <span aria-hidden="true">·</span>
           <a href="https://github.com/flavves/survey-obstacle-web" target="_blank" rel="noopener noreferrer">GitHub</a>
           <span aria-hidden="true">·</span>
+          <a href="https://github.com/flavves/survey-obstacle-web/blob/main/TRANSLATING.md" target="_blank" rel="noopener noreferrer" data-i18n="translateLink">Help Translate</a>
+          <span aria-hidden="true">·</span>
           <a href="llms.txt">llms.txt</a>
         </div>
         <form method="dialog">
@@ -668,6 +680,7 @@ survey-obstacle-planner route field.plan -o field_safe.kml --auto-optimize --cle
 
   <script src="vendor/leaflet.js"></script>
   <script src="vendor/clipper.js"></script>
+  <script src="locales/bundle.js"></script>
   <script src="planner.js"></script>
   <script src="app.js"></script>
 </body>

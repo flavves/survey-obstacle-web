@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "survey-obstacle-planner"
-version = "0.1.1"
+version = "0.2.0"
 description = "Obstacle-avoiding UAV/drone survey mission planner (Visibility Graph, Dijkstra, 2-Opt, auto-angle optimization) with QGroundControl .plan, KML, GeoJSON, MAVLink WPL 110, GPX, and CSV conversion."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -40,6 +40,9 @@ classifiers = [
   "Intended Audience :: Manufacturing",
   "Intended Audience :: Science/Research",
   "Natural Language :: English",
+  "Natural Language :: French",
+  "Natural Language :: German",
+  "Natural Language :: Spanish",
   "Natural Language :: Turkish",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
@@ -80,7 +83,7 @@ where = ["python"]
 include = ["survey_obstacle_planner*"]
 
 [tool.setuptools.package-data]
-survey_obstacle_planner = ["py.typed"]
+survey_obstacle_planner = ["py.typed", "locales.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["python/tests"]

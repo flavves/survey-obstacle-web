@@ -22,7 +22,8 @@
     "2-opt"
   ],
   "scripts": {
-    "test": "node --test tests/planner.test.js",
+    "test": "node --test tests/planner.test.js tests/i18n.test.js",
+    "sync-locales": "node scripts/sync-locales.mjs",
     "serve": "python3 -m http.server 8080"
   },
   "license": "MIT"
