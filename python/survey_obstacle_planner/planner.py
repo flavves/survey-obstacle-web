@@ -1072,6 +1072,26 @@ def _plan_survey_single(
                 if entry is not None and exit_pt is not None:
                     camera_shots += math.ceil(geo_distance(entry, exit_pt) / trigger_dist)
 
+    # Include outer Home -> first WP and last WP -> Home legs so total_distance, transit_distance,
+    # and estimated_time_seconds match the full flight path & build_simulation_track() identically.
+    home_approach_extra = 0.0
+    home_return_extra = 0.0
+    if opts.home_position is not None and waypoints:
+        home_pt = coerce_geo_point(opts.home_position)
+        if opts.route_approach:
+            d_start = geo_distance(home_pt, waypoints[0].coord)
+            if d_start > 0.05:
+                home_approach_extra = d_start
+        if opts.route_return:
+            d_end = geo_distance(waypoints[-1].coord, home_pt)
+            if d_end > 0.05:
+                home_return_extra = d_end
+
+    home_transition_extra = home_approach_extra + home_return_extra
+    total_distance += home_transition_extra
+    transit_distance += home_transition_extra
+    transition_distance += home_transition_extra
+
     hover_delay_seconds = float(capture_stops) if opts.hover_and_capture else 0.0
     speed = max(0.5, float(opts.speed or 5.0))
     estimated_time_seconds = total_distance / speed + hover_delay_seconds
@@ -1178,6 +1198,44 @@ def _candidate_sort_key(angle: int, result: PlanResult) -> tuple[float, float, i
     )
 
 
+def _compute_min_coverage_threshold(
+    candidates: list[tuple[int, EntryLocation, SurveyOptions, PlanResult]],
+    opts: SurveyOptions,
+    min_coverage_ratio: float = 0.95,
+) -> float:
+    if not candidates:
+        return 0.0
+    ratio = max(0.0, min(1.0, float(min_coverage_ratio)))
+    if ratio <= 0.0:
+        return 0.0
+
+    peak_cov = max(rec[3].stats.coverage_distance for rec in candidates if rec[3].stats is not None)
+    if peak_cov <= 0.0:
+        return 0.0
+
+    first_stats = candidates[0][3].stats
+    eff_area = first_stats.effective_area_sqm if first_stats is not None else 0.0
+    spacing = max(1e-3, float(opts.spacing or 20.0))
+    refly_factor = 2.0 if opts.refly_90_degrees else 1.0
+    expected_cov = (eff_area / spacing) * refly_factor if eff_area > 0.0 else peak_cov
+    ref_cov = min(peak_cov, expected_cov if expected_cov > 0.0 else peak_cov)
+    return ref_cov * ratio - 1e-6
+
+
+def _select_coverage_qualified(
+    candidates: list[tuple[int, EntryLocation, SurveyOptions, PlanResult]],
+    opts: SurveyOptions,
+    min_coverage_ratio: float = 0.95,
+) -> list[tuple[int, EntryLocation, SurveyOptions, PlanResult]]:
+    if not candidates:
+        return []
+    min_cov = _compute_min_coverage_threshold(candidates, opts, min_coverage_ratio)
+    if min_cov <= 0.0:
+        return candidates
+    qualified = [rec for rec in candidates if rec[3].stats is not None and rec[3].stats.coverage_distance >= min_cov]
+    return qualified if qualified else candidates
+
+
 def optimize_survey(
     mission: MissionInput | None = None,
     *,
@@ -1189,6 +1247,7 @@ def optimize_survey(
     fine_step: int = 1,
     optimize_entry: bool = True,
     clear_start_vertex: bool = False,
+    min_coverage_ratio: float = 0.95,
 ) -> OptimizationResult:
     """Automatically search grid angles (and entry corner when unpinned) for the shortest valid route."""
     if mission is not None:
@@ -1264,9 +1323,10 @@ def optimize_survey(
     for ang in sorted(coarse_set):
         evaluate(ang, int(default_entry))
 
-    # Phase 2: Fine 1-degree refinement around top 2 distinct coarse winners
+    # Phase 2: Fine 1-degree refinement around top 2 distinct coverage-qualified coarse winners
     if valid_candidates and f_rad > 0:
-        sorted_coarse = sorted(valid_candidates, key=lambda rec: _candidate_sort_key(rec[0], rec[3]))
+        qualified_coarse = _select_coverage_qualified(valid_candidates, effective_opts, min_coverage_ratio)
+        sorted_coarse = sorted(qualified_coarse, key=lambda rec: _candidate_sort_key(rec[0], rec[3]))
         centers = [sorted_coarse[0][0]]
         for rec in sorted_coarse[1:]:
             if len(centers) >= 2:
@@ -1285,7 +1345,8 @@ def optimize_survey(
     )
     home_controls_entry = bool(effective_opts.home_position is not None and effective_opts.route_approach)
     if optimize_entry and not has_valid_start and not home_controls_entry and valid_candidates:
-        sorted_refined = sorted(valid_candidates, key=lambda rec: _candidate_sort_key(rec[0], rec[3]))
+        qualified_refined = _select_coverage_qualified(valid_candidates, effective_opts, min_coverage_ratio)
+        sorted_refined = sorted(qualified_refined, key=lambda rec: _candidate_sort_key(rec[0], rec[3]))
         top_angles: list[int] = []
         for rec in sorted_refined:
             if rec[0] not in top_angles:
@@ -1307,11 +1368,19 @@ def optimize_survey(
             evaluated_candidates=len(eval_cache),
         )
 
-    best = min(valid_candidates, key=lambda rec: _candidate_sort_key(rec[0], rec[3]))
+    final_min_cov = _compute_min_coverage_threshold(valid_candidates, effective_opts, min_coverage_ratio)
+    final_pool = _select_coverage_qualified(valid_candidates, effective_opts, min_coverage_ratio)
+    best = min(final_pool, key=lambda rec: _candidate_sort_key(rec[0], rec[3]))
     best_angle, best_entry, best_opts, best_res = best
 
-    if (
+    baseline_qualifies = (
         baseline.ok
+        and baseline.stats is not None
+        and not clear_start_vertex
+        and baseline.stats.coverage_distance >= final_min_cov
+    )
+    if (
+        baseline_qualifies
         and baseline.stats is not None
         and best_res.stats is not None
         and baseline.stats.total_distance + 1e-4 < best_res.stats.total_distance
@@ -1940,12 +2009,17 @@ def split_mission_by_battery(
 
         transition_dist = 0.0
         if (use_home_legs or g_idx > 0) and waypoints:
-            transition_dist += geo_distance(home, waypoints[0].coord)
+            d_start = geo_distance(home, waypoints[0].coord)
+            if d_start > 0.05:
+                transition_dist += d_start
         if (use_home_legs or g_idx < total_batteries - 1) and waypoints:
-            transition_dist += geo_distance(waypoints[-1].coord, home)
+            d_end = geo_distance(waypoints[-1].coord, home)
+            if d_end > 0.05:
+                transition_dist += d_end
         total_dist += transition_dist
+        transit_dist += transition_dist
 
-        hover_delay = hover_shots * 2.0
+        hover_delay = float(hover_shots + len(transects) * 2) if hover_mode else 0.0
         est_time = total_dist / speed + hover_delay
         if hover_mode:
             cam_shots = hover_shots + len(transects) * 2

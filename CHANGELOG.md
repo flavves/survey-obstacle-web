@@ -4,6 +4,12 @@ All notable changes to **Survey Obstacle Planner** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-17
+
+### Fixed
+- **Full-Mission Distance & Time Parity (`planSurvey` ↔ `buildSimulationTrack`):** Included outer `Home → Entry` and `Exit → Home` transition legs in `stats.totalDistance`, `stats.transitDistance`, `stats.transitionDistance`, and `stats.estimatedTimeSeconds` across both JS and Python so sidebar metrics, simulation telemetry, and optimal-angle scoring measure the exact same flight path (eliminating the ~90 m display discrepancy and Home-return angle bias).
+- **Optimal Route Coverage Completeness Guard (`minCoverageRatio`):** Added a 95% coverage completeness floor (relative to `min(peakCoverage, effectiveArea / spacing)`) to `findOptimalSurveyPlan` and `optimize_survey` so angles that appear shorter solely by dropping survey coverage are never selected over full-coverage routes.
+
 ## [0.3.0] - 2026-12-17
 
 ### Added

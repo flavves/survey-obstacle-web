@@ -201,7 +201,7 @@ Hem tarayıcı motoru (`planner.js`) hem de Python kütüphanesi (`survey_obstac
 | Kıyaslama Senaryosu | JavaScript (`planner.js`) | Python (`survey_obstacle_planner`) |
 | --- | --- | --- |
 | 100×100 m kare + 80×20 m merkez bariyer (`spacing=10 m`, `clearance=2 m`, 2-Opt) | `1092.5 m` toplam · `806.4 m` tarama · **-%24.3** tasarruf (`40 WP`) | `1092.5 m` toplam · `806.4 m` tarama · **-%24.3** tasarruf (`40 WP`) |
-| 250×180 m tarla + depo + 22 m ağaç dairesi + Home (`auto_optimize=True`) | `84°` en uygun · `2485.1 m` (**-697.8 m / -%21.9**, ~`105 ms`) | `84°` en uygun · `2485.1 m` (**-697.8 m / -%21.9**, `38` aday) |
+| 250×180 m tarla + depo + 22 m ağaç dairesi + Home (`auto_optimize=True`) | `87°` en uygun · `3025.9 m` tam görev (**-241.5 m / -%7.4**, ~`105 ms`) | `87°` en uygun · `3025.9 m` tam görev (**-241.5 m / -%7.4**, `42` aday) |
 
 ## Sık Sorulan Sorular
 
