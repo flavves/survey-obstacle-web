@@ -1,59 +1,57 @@
-# Engelden Kaçınan Survey Rota Planlayıcı
+# Survey Obstacle Planner
 
-Tarayıcıda tamamen bağımsız çalışan (kurulum veya arka uç gerektirmeyen), İHA tarama (survey) alanlarındaki poligon ve dairesel engellerin etrafından güvenli ve optimize uçuş rotası üreten web uygulaması.
+**English** | [Türkçe](README.tr.md)
 
-## Özellikler
+A standalone, browser-based UAV survey mission planner that automatically routes grid transects around polygon and circular exclusion obstacles — no installation, backend server, or desktop GCS required.
 
-- **Etkileşimli Harita Çizimi:** Tarama alanı poligonu, içbükey/dışbükey poligon engeller, dairesel engeller ve opsiyonel Home / RTL noktası çizme ve sürükleyerek düzenleme.
-- **Canlı Parametre Kontrolü:** Hat açısı (`Grid Angle`), hat aralığı (`Spacing`), engel güvenlik payı (`Clearance`), dönüş payı (`Turnaround`), uçuş irtifası, giriş köşesi seçimi, 90° ikinci tarama (`Refly`), atlamalı hat (`Alternate Transects`), `Hover & Capture` ve `2-Opt` optimizasyon kontrolü.
-- **Dışa / İçe Aktarma:**
-  - **KML 2.2 (`.kml`)** — Tam uçuş çizgisi, tarama hatları, engel kaçınma bacakları, numaralı waypoint'ler, tarama poligonu ve engeller ayrı klasörlerde (Google Earth / QGIS / DJI Pilot uyumlu).
-  - **QGroundControl `.plan`** — Waypoint'ler, kamera tetik komutları ve GeoFence engelleri dahil.
-  - **GeoJSON (`.geojson`)** ve **KML Poligon İçe Aktarma**.
-- **Harita Katmanları:** Uydu (Esri World Imagery), Sokak (OpenStreetMap) ve çevrimdışı koyu koordinat ızgarası.
+## Features
 
-## Algoritma Mimarisi
+- **Interactive Map Drawing & Editing:** Draw a survey area polygon, add convex or concave polygon obstacles, place circular obstacles, and set an optional Home / RTL point. Drag any vertex to reshape, click edge midpoints to insert vertices, or right-click to remove them.
+- **Real-Time Mission Controls:** Adjust grid angle, transect spacing, obstacle safety clearance, turnaround extension, flight altitude, entry corner, 90° cross-grid refly, alternate transects, Hover & Capture mode, and 2-Opt route shortening with instant visual feedback.
+- **Import & Export:**
+  - **KML 2.2 (`.kml`):** Exports the complete flight path, active coverage transects, obstacle detour legs, numbered waypoints, survey boundary, and exclusion obstacles in organized folders (compatible with Google Earth, QGIS, DJI Pilot, and GCS tools).
+  - **QGroundControl (`.plan`):** Exports MAVLink navigation waypoints, camera trigger commands, and GeoFence obstacles.
+  - **GeoJSON (`.geojson`)** and **KML Polygon Import** (load an existing `.kml` boundary directly onto the map).
+- **Bilingual Interface (`EN` / `TR`):** Instant language switching in the top bar, persisted automatically in browser storage.
+- **Basemap Options:** Switch between Satellite imagery (Esri World Imagery), Street map (OpenStreetMap), and an offline dark coordinate grid.
 
-`planner.js` içinde kurulan boru hattı:
+## How to Use
 
-1. **WGS84 → Yerel NED Projeksiyonu:** Coğrafi koordinatlar referans köşeye göre yerel metre düzlemine taşınır.
-2. **2D CSG Engel Birleştirme (`ClipperLib`):** Poligon engeller güvenlik payıyla (`clearance + 0.1 m`) miter olarak genişletilir; daire engeller `gridAngle`'a hizalı çevrel sekizgen (8 köşe) olarak modellenir ve tüm engeller `union` ile tek bir geometriye dönüştürülür.
-3. **Parametrik Kırpma (`SurveyPathPlanner.clip`):** Tarama hatları `surveyArea \ obstacles` alanına, dönüş (turnaround) uzantıları `flightArea \ obstacles` alanına göre kırpılır.
-4. **Görünürlük Grafı + Dijkstra (`shortestPath`):** Serbest uçuş alanının köşeleri üzerinde tembel (lazy) kurulan görünürlük grafı ile segmentler arasında garantili en kısa engelsiz geçiş rotaları hesaplanır.
-5. **Sınırlı 2-Opt (`optimizeOrder`):** Öklid alt-sınır budamalı ve mesafe önbellekli 2-opt terslemeleriyle gereksiz engel dolaşmaları azaltılır.
-6. **Yaklaşma & Eve Dönüş (Home / RTL):** Home noktası ile tarama giriş/çıkışı arasındaki geçiş bacakları da aynı görünürlük grafıyla engellerin etrafından yönlendirilir.
+1. **Define the Survey Area:** Start from one of the built-in presets, import an existing `.kml` polygon, or click **Survey Area** in the toolbar to draw your own boundary on the map.
+2. **Place Obstacles:** Use **Polygon Obstacle** or **Circle Obstacle** to mark no-fly structures, trees, towers, or terrain hazards. Optionally place a **Home** pin to route takeoff and return legs around obstacles as well.
+3. **Tune Parameters:** Set grid angle, transect spacing, clearance buffer (default `2.0 m`), turnaround distance, flight altitude, and entry corner in the side panel.
+4. **Download the Route:** Enter a mission name and click **Download KML (`.kml`)**, **QGC `.plan`**, or **GeoJSON**.
 
-## Yerel Çalıştırma ve Testler
+## Algorithm Overview
 
-Herhangi bir derleme adımı yoktur. Doğrudan `index.html` dosyasını tarayıcıda açabilir veya yerel sunucu başlatabilirsiniz:
+All geometry and routing runs client-side in `planner.js`:
+
+1. **WGS84 → Local NED Projection:** Converts geographic coordinates into a local metric tangent plane.
+2. **2D CSG Obstacle Expansion (`ClipperLib`):** Expands polygon obstacles outward with miter joins (`clearance + 0.1 m`), approximates circular obstacles with grid-aligned circumscribed octagons (`8` sides), and unions all overlapping obstacles into a single clean obstacle region.
+3. **Parametric Clipping (`SurveyPathPlanner.clip`):** Clips coverage transects against `surveyArea \ obstacles` and turnaround extensions against `flightArea \ obstacles`, handling concave shapes, multiple obstacles, and collinear edges accurately.
+4. **Visibility Graph + Dijkstra (`shortestPath`):** Lazily builds a visibility graph over the vertices of the free flight space and finds the guaranteed shortest collision-free detour between consecutive segments.
+5. **Bounded 2-Opt Optimization (`optimizeOrder`):** Reorders clipped segments with cached visibility-graph costs and Euclidean lower-bound pruning to minimize repeated obstacle crossings while preserving coverage and entry/exit endpoints.
+6. **Approach & RTL Routing:** Uses the same visibility planner to route legs between the Home point and the survey entry/exit safely around nearby obstacles.
+
+## Running Locally & Testing
+
+No build step is needed — open `index.html` directly in a modern browser or serve the folder locally:
 
 ```bash
 npm run serve
-# Tarayıcıda: http://localhost:8080/
 ```
 
-Algoritma birim testlerini çalıştırmak için (Node.js 18+):
+Run the automated algorithm test suite (Node.js 18+):
 
 ```bash
 npm test
 ```
 
-## GitHub Pages (`github.io`) Üzerinde Yayınlama
-
-1. GitHub'da yeni bir depo oluşturun (örneğin `survey-obstacle-web`).
-2. Bu klasörden uzak depoyu ekleyip `main` dalını gönderin:
-
-```bash
-git remote add origin https://github.com/<KULLANICI_ADINIZ>/survey-obstacle-web.git
-git push -u origin main
-```
-
-3. GitHub depo sayfasında **Settings → Pages** bölümüne gidin:
-   - **Source:** `Deploy from a branch`
-   - **Branch:** `main` / `/ (root)` seçip **Save** butonuna basın.
-4. Birkaç dakika içinde siteniz `https://<KULLANICI_ADINIZ>.github.io/survey-obstacle-web/` adresinde yayında olacaktır.
-
-## Üçüncü Parti Kütüphaneler
+## Third-Party Libraries
 
 - [Leaflet](https://leafletjs.com/) — BSD-2-Clause License (`vendor/leaflet.*`)
 - [clipper-lib](https://sourceforge.net/projects/jsclipper/) — Boost Software License 1.0 (`vendor/clipper.js`)
+
+## License
+
+MIT — see [LICENSE](LICENSE).

@@ -324,3 +324,26 @@ test('Konya multi-obstacle agricultural field preset plans and exports valid Geo
   assert.equal(geojson.type, 'FeatureCollection');
   assert.ok(geojson.features.some((f) => f.properties.role === 'flightPath'));
 });
+
+test('planner error messages and KML exports support both English and Turkish localization', () => {
+  const { origin, polygon } = makeSquareField();
+  const blocker = { type: 'polygon', vertices: localRectToGeo(origin, -10, -60, 120, 20) };
+
+  const enBlocked = planSurvey({ surveyPolygon: polygon, obstacles: [blocker], options: { lang: 'en', spacing: 20 } });
+  const trBlocked = planSurvey({ surveyPolygon: polygon, obstacles: [blocker], options: { lang: 'tr', spacing: 20 } });
+  assert.equal(enBlocked.ok, false);
+  assert.equal(trBlocked.ok, false);
+  assert.equal(enBlocked.errorCode, 'noSafePath');
+  assert.equal(trBlocked.errorCode, 'noSafePath');
+  assert.ok(enBlocked.error.includes('No safe path'));
+  assert.ok(trBlocked.error.includes('güvenli bir rota'));
+
+  const obs = { type: 'polygon', vertices: localRectToGeo(origin, 35, -65, 30, 30) };
+  const res = planSurvey({ surveyPolygon: polygon, obstacles: [obs], options: { lang: 'en', spacing: 20 } });
+  const kmlEn = exportToKML({ surveyPolygon: polygon, obstacles: [obs], options: { lang: 'en', altitude: 30 }, result: res });
+  const kmlTr = exportToKML({ surveyPolygon: polygon, obstacles: [obs], options: { lang: 'tr', altitude: 30 }, result: res });
+  assert.ok(kmlEn.includes('<name>Full Flight Path</name>'));
+  assert.ok(kmlEn.includes('<name>Coverage Transects</name>'));
+  assert.ok(kmlTr.includes('<name>Tam Uçuş Rotası (Flight Path)</name>'));
+  assert.ok(kmlTr.includes('<name>Tarama Hatları (Coverage Transects)</name>'));
+});

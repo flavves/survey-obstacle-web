@@ -6,14 +6,293 @@
   const L = window.L;
 
   // =========================================================================
+  // Internationalization (EN / TR)
+  // =========================================================================
+
+  const I18N = {
+    en: {
+      pageTitle: 'Obstacle-Avoiding Survey Route Planner',
+      pageDescription:
+        'Standalone browser-based UAV survey mission planner with polygon and circular obstacle avoidance (Visibility Graph + Dijkstra + 2-Opt) and KML, QGC .plan, and GeoJSON export.',
+      appTitle: 'Survey Obstacle Planner',
+      mapStageAria: 'Interactive mission map',
+      mapCanvasAria: 'Survey and obstacle drawing map',
+      toolbarAria: 'Map drawing tools',
+      drawModesAria: 'Drawing modes',
+      viewActionsAria: 'View actions',
+      legendAria: 'Map legend',
+      basemapAria: 'Base map layer',
+      sidebarAria: 'Mission parameters and export',
+      langAria: 'Language',
+      togglePanelAria: 'Toggle panel',
+      statsAria: 'Route statistics',
+      quickAnglesAria: 'Quick angles',
+      ariaAngle: 'Grid angle degrees',
+      ariaSpacing: 'Transect spacing meters',
+      ariaClearance: 'Obstacle clearance meters',
+      ariaTurnaround: 'Turnaround distance meters',
+      ariaAltitude: 'Flight altitude meters',
+      toolSelect: 'Select',
+      toolSelectTitle: 'Select and drag vertices (Esc)',
+      toolSurvey: 'Survey Area',
+      toolSurveyTitle: 'Draw a new survey area polygon',
+      toolObsPoly: 'Polygon Obstacle',
+      toolObsPolyTitle: 'Add polygon obstacle (exclusion fence)',
+      toolObsCircle: 'Circle Obstacle',
+      toolObsCircleTitle: 'Add circular obstacle',
+      toolHome: 'Home',
+      toolHomeTitle: 'Place takeoff / return (Home) point',
+      toolFit: 'Fit',
+      toolFitTitle: 'Fit map to mission',
+      toolClear: 'Clear',
+      toolClearTitle: 'Clear survey area and all obstacles',
+      drawUndo: 'Undo',
+      drawFinish: 'Finish (Enter)',
+      drawCancel: 'Cancel (Esc)',
+      legendCoverage: 'Survey Transect',
+      legendTransit: 'Obstacle Detour',
+      legendObstacle: 'Obstacle',
+      legendClearance: 'Clearance',
+      legendHome: 'Home / RTL',
+      basemapSatellite: 'Satellite',
+      basemapStreet: 'Street',
+      basemapGrid: 'Grid',
+      statTotalDist: 'Total Distance',
+      statSplitDist: 'Coverage / Transit',
+      statCounts: 'Transects / Waypoints',
+      statAreaTime: 'Area / Est. Time',
+      secPresets: 'Presets & Import',
+      presetField: 'Field + Obstacles',
+      presetBarrier: 'Long Barrier (2-Opt)',
+      presetCorridor: 'U-Shape & Circle',
+      kmlImportLabel: 'Import KML Polygon (.kml)',
+      secParams: 'Survey Parameters',
+      lblAngle: 'Grid Angle',
+      lblSpacing: 'Transect Spacing',
+      lblClearance: 'Obstacle Clearance',
+      lblTurnaround: 'Turnaround Distance',
+      lblAltitude: 'Flight Altitude (KML / Plan)',
+      lblEntry: 'Entry Corner',
+      btnRotateEntry: 'Rotate Corner ↻',
+      entryTL: 'Top Left',
+      entryTR: 'Top Right',
+      entryBL: 'Bottom Left',
+      entryBR: 'Bottom Right',
+      secAdvanced: 'Advanced Algorithm & Display',
+      opt2Opt: '2-Opt Route Optimization',
+      optRefly: 'Refly at 90° Offset',
+      optAlternate: 'Fly Alternate Transects',
+      optApproach: 'Route Home → Entry Around Obstacles',
+      optReturn: 'Route Exit → Home (RTL) Around Obstacles',
+      optHover: 'Hover & Capture Mode',
+      lblTrigger: 'Trigger Distance (m)',
+      lblSpeed: 'Cruise Speed (m/s)',
+      optShowClearance: 'Show Expanded Clearance Halo',
+      optShowWp: 'Show Waypoint Numbers',
+      secObstacles: 'Obstacles',
+      obstacleEmpty: 'Use the map toolbar to add polygon or circular obstacles.',
+      secExport: 'Export Route',
+      lblMissionName: 'Mission / File Name',
+      defaultMissionName: 'survey-route',
+      btnExportKml: 'Download KML (.kml)',
+      btnExportPlan: 'QGC .plan',
+      btnExportGeojson: 'GeoJSON',
+      // Dynamic formatters
+      drawSurveyStart: 'Survey Area: Click vertices on the map (at least 3 points).',
+      drawSurveyProgress: (n) => `Survey Area: ${n} vertices — Double-click, click the first vertex, or press Enter to finish.`,
+      drawObsStart: 'Polygon Obstacle: Click obstacle vertices on the map (at least 3 points).',
+      drawObsProgress: (n) => `Polygon Obstacle: ${n} vertices — Double-click or press Enter to finish.`,
+      drawCircleStart: 'Circle Obstacle: Click to place the center point.',
+      drawCircleProgress: (r) => `Circle Obstacle: Click again to set the radius (~${r} m).`,
+      drawHomePrompt: 'Home / RTL Point: Click on the map to place the takeoff and return point.',
+      statCountsVal: (t, w) => `${t} lines · ${w} WP`,
+      durationMinSec: (m, s) => `${m}m ${s}s`,
+      durationSec: (s) => `${s}s`,
+      optSavings: (distStr, pct) => `2-Opt Savings: -${distStr} (${pct}% shorter route)`,
+      verticesCount: (n) => `${n} vertices`,
+      deleteBtn: 'Delete',
+      deleteObsAria: (name) => `Delete obstacle ${name}`,
+      radiusLabel: 'Radius',
+      radiusAria: (name) => `${name} radius in meters`,
+      midpointTooltip: 'Click to insert vertex',
+      circleMoveTooltip: (name) => `${name} — Drag to move`,
+      circleRadiusTooltip: (r) => `Radius: ${r} m (drag to resize)`,
+      homeTooltip: 'Home / RTL (drag to move, right-click to remove)',
+      newPolyObstacle: (n) => `Polygon Obstacle #${n}`,
+      newCircleObstacle: (n) => `Circle Obstacle #${n}`,
+      kmlObstacleName: (n) => `KML Obstacle #${n}`,
+      presetNames: {
+        barn: 'Barn / Structure',
+        trees: 'Tree Cluster',
+        barrier: 'Long Barrier',
+        uShape: 'U-Shaped Building',
+        tower: 'Tower / Pole',
+      },
+      annSurveyCreated: (n) => `Survey area created with ${n} vertices.`,
+      annPolyAdded: 'Polygon obstacle added.',
+      annCircleAdded: (r) => `Circular obstacle (${r} m) added.`,
+      annHomeUpdated: 'Home point updated.',
+      annObsDeleted: (name) => `${name} deleted.`,
+      annCleared: 'Map cleared. You can draw a new survey area.',
+      annPresetLoaded: 'Preset scenario loaded.',
+      annKmlNoPoly: 'No valid <Polygon> was found in the selected KML file.',
+      annKmlLoaded: (n) => `KML imported: 1 survey area, ${n} obstacle(s).`,
+      annKmlReadError: 'Failed to read the KML file.',
+      annDownloaded: (file) => `${file} downloaded.`,
+    },
+    tr: {
+      pageTitle: 'Engelden Kaçınan Survey Rota Planlayıcı',
+      pageDescription:
+        'Tarayıcıda bağımsız çalışan, poligon ve dairesel engellerden kaçınan İHA tarama (survey) rota planlayıcı. Visibility Graph, Dijkstra ve 2-Opt ile KML, QGC .plan ve GeoJSON dışa aktarımı.',
+      appTitle: 'Survey Engel Planlayıcı',
+      mapStageAria: 'Etkileşimli görev haritası',
+      mapCanvasAria: 'Survey ve engel çizim haritası',
+      toolbarAria: 'Harita çizim araçları',
+      drawModesAria: 'Çizim modları',
+      viewActionsAria: 'Görünüm eylemleri',
+      legendAria: 'Harita göstergesi',
+      basemapAria: 'Harita katmanı',
+      sidebarAria: 'Görev parametreleri ve dışa aktarma',
+      langAria: 'Dil seçimi',
+      togglePanelAria: 'Paneli aç veya kapat',
+      statsAria: 'Rota istatistikleri',
+      quickAnglesAria: 'Hızlı açılar',
+      ariaAngle: 'Hat açısı derece',
+      ariaSpacing: 'Hat aralığı metre',
+      ariaClearance: 'Engel güvenlik payı metre',
+      ariaTurnaround: 'Dönüş payı metre',
+      ariaAltitude: 'Uçuş irtifası metre',
+      toolSelect: 'Seç',
+      toolSelectTitle: 'Seç ve köşeleri sürükle (Esc)',
+      toolSurvey: 'Tarama Alanı',
+      toolSurveyTitle: 'Yeni tarama alanı poligonu çiz',
+      toolObsPoly: 'Poligon Engel',
+      toolObsPolyTitle: 'Poligon engel (exclusion fence) ekle',
+      toolObsCircle: 'Daire Engel',
+      toolObsCircleTitle: 'Dairesel engel ekle',
+      toolHome: 'Home',
+      toolHomeTitle: 'Kalkış / Eve Dönüş (Home) noktası koy',
+      toolFit: 'Odakla',
+      toolFitTitle: 'Haritayı göreve odakla',
+      toolClear: 'Temizle',
+      toolClearTitle: 'Tüm alanı ve engelleri temizle',
+      drawUndo: 'Geri Al',
+      drawFinish: 'Bitir (Enter)',
+      drawCancel: 'İptal (Esc)',
+      legendCoverage: 'Tarama Hattı',
+      legendTransit: 'Engel Kaçınma',
+      legendObstacle: 'Engel',
+      legendClearance: 'Güvenlik Payı',
+      legendHome: 'Home / RTL',
+      basemapSatellite: 'Uydu',
+      basemapStreet: 'Sokak',
+      basemapGrid: 'Izgara',
+      statTotalDist: 'Toplam Mesafe',
+      statSplitDist: 'Tarama / Geçiş',
+      statCounts: 'Hat / Waypoint',
+      statAreaTime: 'Alan / Süre',
+      secPresets: 'Senaryolar & İçe Aktar',
+      presetField: 'Tarla + Çoklu Engel',
+      presetBarrier: 'Uzun Bariyer (2-Opt)',
+      presetCorridor: 'U-Engel & Daire',
+      kmlImportLabel: 'KML Poligon Yükle (.kml)',
+      secParams: 'Tarama Parametreleri',
+      lblAngle: 'Hat Açısı (Grid Angle)',
+      lblSpacing: 'Hat Aralığı (Spacing)',
+      lblClearance: 'Engel Güvenlik Payı (Clearance)',
+      lblTurnaround: 'Dönüş Payı (Turnaround)',
+      lblAltitude: 'Uçuş İrtifası (KML / Plan)',
+      lblEntry: 'Giriş Köşesi',
+      btnRotateEntry: 'Köşeyi Döndür ↻',
+      entryTL: 'Sol Üst',
+      entryTR: 'Sağ Üst',
+      entryBL: 'Sol Alt',
+      entryBR: 'Sağ Alt',
+      secAdvanced: 'Gelişmiş Algoritma & Görünüm',
+      opt2Opt: '2-Opt Rota Kısaltma',
+      optRefly: '90° Çapraz İkinci Tarama (Refly)',
+      optAlternate: 'Atlamalı Hatlar (Alternate Transects)',
+      optApproach: 'Home → Giriş Engel Kaçınma',
+      optReturn: 'Çıkış → Home (RTL) Engel Kaçınma',
+      optHover: 'Hover & Capture Modu',
+      lblTrigger: 'Tetik Aralığı (m)',
+      lblSpeed: 'Hız (m/s)',
+      optShowClearance: 'Genişletilmiş Engel Halesini Göster',
+      optShowWp: 'Waypoint Numaralarını Göster',
+      secObstacles: 'Engeller',
+      obstacleEmpty: 'Haritadaki araç çubuğundan Poligon veya Daire engel ekleyebilirsiniz.',
+      secExport: 'Rotayı İndir',
+      lblMissionName: 'Görev / Dosya Adı',
+      defaultMissionName: 'survey-rotasi',
+      btnExportKml: 'KML İndir (.kml)',
+      btnExportPlan: 'QGC .plan',
+      btnExportGeojson: 'GeoJSON',
+      // Dynamic formatters
+      drawSurveyStart: 'Tarama Alanı: Haritada köşe noktalarına tıklayın (en az 3 nokta).',
+      drawSurveyProgress: (n) => `Tarama Alanı: ${n} köşe — Çift tıkla, ilk noktaya tıkla veya Enter ile bitir.`,
+      drawObsStart: 'Poligon Engel: Engel köşelerini işaretleyin (en az 3 nokta).',
+      drawObsProgress: (n) => `Poligon Engel: ${n} köşe — Bitirmek için çift tıkla veya Enter.`,
+      drawCircleStart: 'Daire Engel: Önce merkez noktasına tıklayın.',
+      drawCircleProgress: (r) => `Daire Engel: Yarıçapı belirlemek için ikinci kez tıklayın (~${r} m).`,
+      drawHomePrompt: 'Home / RTL Noktası: Kalkış ve eve dönüş noktası için haritaya tıklayın.',
+      statCountsVal: (t, w) => `${t} hat · ${w} WP`,
+      durationMinSec: (m, s) => `${m} dk ${s} sn`,
+      durationSec: (s) => `${s} sn`,
+      optSavings: (distStr, pct) => `2-Opt Kazancı: -${distStr} (%${pct} daha kısa rota)`,
+      verticesCount: (n) => `${n} köşe`,
+      deleteBtn: 'Sil',
+      deleteObsAria: (name) => `${name} engelini sil`,
+      radiusLabel: 'Yarıçap',
+      radiusAria: (name) => `${name} yarıçapı metre`,
+      midpointTooltip: 'Köşe eklemek için tıkla',
+      circleMoveTooltip: (name) => `${name} — Taşımak için sürükle`,
+      circleRadiusTooltip: (r) => `Yarıçap: ${r} m (sürükleyerek değiştir)`,
+      homeTooltip: 'Home / RTL (taşımak için sürükle, kaldırmak için sağ tıkla)',
+      newPolyObstacle: (n) => `Poligon Engel #${n}`,
+      newCircleObstacle: (n) => `Daire Engel #${n}`,
+      kmlObstacleName: (n) => `KML Engel #${n}`,
+      presetNames: {
+        barn: 'Depo / Yapı',
+        trees: 'Ağaç Kümesi',
+        barrier: 'Uzun Bariyer',
+        uShape: 'U-Şekilli Yapı',
+        tower: 'Yüksek Direk',
+      },
+      annSurveyCreated: (n) => `Tarama alanı ${n} köşe ile oluşturuldu.`,
+      annPolyAdded: 'Poligon engel eklendi.',
+      annCircleAdded: (r) => `Daire engel (${r} m) eklendi.`,
+      annHomeUpdated: 'Home noktası güncellendi.',
+      annObsDeleted: (name) => `${name} silindi.`,
+      annCleared: 'Harita temizlendi. Yeni tarama alanı çizebilirsiniz.',
+      annPresetLoaded: 'Hazır senaryo yüklendi.',
+      annKmlNoPoly: 'Seçilen KML dosyasında geçerli bir <Polygon> bulunamadı.',
+      annKmlLoaded: (n) => `KML yüklendi: 1 tarama alanı, ${n} engel.`,
+      annKmlReadError: 'KML dosyası okunurken bir hata oluştu.',
+      annDownloaded: (file) => `${file} indirildi.`,
+    },
+  };
+
+  function detectInitialLang() {
+    try {
+      const saved = localStorage.getItem('survey-obstacle-lang');
+      if (saved === 'en' || saved === 'tr') return saved;
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
+    const nav = (navigator.language || '').toLowerCase();
+    return nav.startsWith('tr') ? 'tr' : 'en';
+  }
+
+  // =========================================================================
   // Application State
   // =========================================================================
 
   let nextObsId = 1;
   const state = {
+    lang: detectInitialLang(),
     mode: 'select', // 'select' | 'survey' | 'obstacle-poly' | 'obstacle-circle' | 'home'
     surveyPolygon: [],
-    obstacles: [], // { id, type:'polygon'|'circle', name, vertices?, center?, radius?, inclusion:false }
+    obstacles: [], // { id, type:'polygon'|'circle', name, presetKey?, vertices?, center?, radius?, inclusion:false }
     homePosition: null,
     draftPoints: [],
     draftCircleCenter: null,
@@ -39,13 +318,24 @@
     },
   };
 
+  function t() {
+    return I18N[state.lang] || I18N.en;
+  }
+
+  function obstacleDisplayName(obs) {
+    if (obs.presetKey && t().presetNames[obs.presetKey]) {
+      return t().presetNames[obs.presetKey];
+    }
+    return obs.name;
+  }
+
   // =========================================================================
   // Built-in Demo Presets
   // =========================================================================
 
   function buildPreset(name) {
+    const names = t().presetNames;
     if (name === 'barrier') {
-      // Exact QGC SurveyComplexItemObstacleTest long-barrier 2-opt benchmark
       const origin = { lat: 37.8746, lon: 32.4932 };
       const p0 = origin;
       const p1 = P.geoAtDistanceAndAzimuth(p0, 100, 90);
@@ -60,14 +350,13 @@
       ].map(([x, y]) => proj.toGeo({ x, y }));
       return {
         surveyPolygon: [p0, p1, p2, p3],
-        obstacles: [{ id: nextObsId++, type: 'polygon', name: 'Uzun Bariyer', vertices: barrier, inclusion: false }],
+        obstacles: [{ id: nextObsId++, type: 'polygon', presetKey: 'barrier', name: names.barrier, vertices: barrier, inclusion: false }],
         homePosition: proj.toGeo({ x: -35, y: -50 }),
         options: { gridAngle: 0, spacing: 10, turnaroundDistance: 0, clearance: 2.0, entryPoint: 0, refly90Degrees: false },
       };
     }
 
     if (name === 'corridor') {
-      // Concave U-obstacle + circular obstacle stress test
       const origin = { lat: 39.8915, lon: 32.7842 };
       const proj = P.makeLocalProjection(origin);
       const surveyPolygon = [
@@ -89,15 +378,14 @@
       return {
         surveyPolygon,
         obstacles: [
-          { id: nextObsId++, type: 'polygon', name: 'U-Şekilli Yapı', vertices: uObstacle, inclusion: false },
-          { id: nextObsId++, type: 'circle', name: 'Yüksek Direk', center: proj.toGeo({ x: 165, y: -78 }), radius: 18, inclusion: false },
+          { id: nextObsId++, type: 'polygon', presetKey: 'uShape', name: names.uShape, vertices: uObstacle, inclusion: false },
+          { id: nextObsId++, type: 'circle', presetKey: 'tower', name: names.tower, center: proj.toGeo({ x: 165, y: -78 }), radius: 18, inclusion: false },
         ],
         homePosition: proj.toGeo({ x: -38, y: -70 }),
         options: { gridAngle: 15, spacing: 16, turnaroundDistance: 6, clearance: 2.0, entryPoint: 0, refly90Degrees: false },
       };
     }
 
-    // Default: realistic agricultural field near Konya plain with polygon building + circular trees
     const origin = { lat: 37.9512, lon: 32.5648 };
     const proj = P.makeLocalProjection(origin);
     const surveyPolygon = [
@@ -116,8 +404,8 @@
     return {
       surveyPolygon,
       obstacles: [
-        { id: nextObsId++, type: 'polygon', name: 'Depo / Yapı', vertices: barn, inclusion: false },
-        { id: nextObsId++, type: 'circle', name: 'Ağaç Kümesi', center: proj.toGeo({ x: 178, y: -96 }), radius: 22, inclusion: false },
+        { id: nextObsId++, type: 'polygon', presetKey: 'barn', name: names.barn, vertices: barn, inclusion: false },
+        { id: nextObsId++, type: 'circle', presetKey: 'trees', name: names.trees, center: proj.toGeo({ x: 178, y: -96 }), radius: 22, inclusion: false },
       ],
       homePosition: proj.toGeo({ x: -45, y: -25 }),
       options: { gridAngle: 5, spacing: 18, turnaroundDistance: 5, clearance: 2.0, entryPoint: 0, refly90Degrees: false },
@@ -146,7 +434,7 @@
       maxNativeZoom: 19,
       attribution: '&copy; OpenStreetMap',
     }),
-    grid: L.layerGroup(), // Empty layer shows clean dark coordinate grid backdrop
+    grid: L.layerGroup(),
   };
   let activeBasemap = 'satellite';
   baseLayers.satellite.addTo(map);
@@ -169,6 +457,7 @@
     mapContainer: document.getElementById('map'),
     toolbar: document.getElementById('draw-toolbar'),
     toolButtons: Array.from(document.querySelectorAll('#draw-toolbar [data-mode]')),
+    langButtons: Array.from(document.querySelectorAll('.lang-switcher [data-lang]')),
     drawBanner: document.getElementById('draw-banner'),
     drawBannerText: document.getElementById('draw-banner-text'),
     btnDrawUndo: document.getElementById('btn-draw-undo'),
@@ -228,6 +517,73 @@
   }
 
   // =========================================================================
+  // Apply Language to DOM
+  // =========================================================================
+
+  function applyLanguage(newLang, persist = true) {
+    const prevDefaultName = t().defaultMissionName;
+    state.lang = newLang === 'tr' ? 'tr' : 'en';
+    const dict = t();
+
+    if (persist) {
+      try {
+        localStorage.setItem('survey-obstacle-lang', state.lang);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    document.documentElement.lang = state.lang;
+    document.title = dict.pageTitle;
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) metaDesc.setAttribute('content', dict.pageDescription);
+
+    document.querySelectorAll('[data-i18n]').forEach((node) => {
+      const key = node.dataset.i18n;
+      if (typeof dict[key] === 'string') {
+        node.textContent = dict[key];
+      }
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach((node) => {
+      const key = node.dataset.i18nTitle;
+      if (typeof dict[key] === 'string') {
+        node.setAttribute('title', dict[key]);
+      }
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach((node) => {
+      const key = node.dataset.i18nAria;
+      if (typeof dict[key] === 'string') {
+        node.setAttribute('aria-label', dict[key]);
+      }
+    });
+
+    el.langButtons.forEach((btn) => {
+      btn.setAttribute('aria-pressed', btn.dataset.lang === state.lang ? 'true' : 'false');
+    });
+
+    // Update default mission filename only if user hasn't customized it
+    if (!el.inputMissionName.value || el.inputMissionName.value === prevDefaultName) {
+      el.inputMissionName.value = dict.defaultMissionName;
+    }
+
+    // Update preset obstacle display names
+    state.obstacles.forEach((obs) => {
+      if (obs.presetKey && dict.presetNames[obs.presetKey]) {
+        obs.name = dict.presetNames[obs.presetKey];
+      }
+    });
+
+    updateDrawBanner();
+    if (state.surveyPolygon.length > 0 || state.lastResult) {
+      recomputeAndRender();
+    }
+  }
+
+  el.langButtons.forEach((btn) => {
+    btn.addEventListener('click', () => applyLanguage(btn.dataset.lang, true));
+  });
+
+  // =========================================================================
   // Toolbar Keyboard Navigation Fallback (when focusgroup unsupported)
   // =========================================================================
 
@@ -279,6 +635,7 @@
       el.drawBanner.hidden = true;
       return;
     }
+    const dict = t();
     el.drawBanner.hidden = false;
     el.btnDrawUndo.hidden = state.mode === 'home' || state.mode === 'obstacle-circle';
     el.btnDrawFinish.hidden = state.mode === 'home' || state.mode === 'obstacle-circle';
@@ -286,38 +643,39 @@
     if (state.mode === 'survey') {
       el.drawBannerText.textContent =
         state.draftPoints.length === 0
-          ? 'Tarama Alanı: Haritada köşe noktalarına tıklayın (en az 3 nokta).'
-          : `Tarama Alanı: ${state.draftPoints.length} köşe — Çift tıkla, ilk noktaya tıkla veya Enter ile bitir.`;
+          ? dict.drawSurveyStart
+          : dict.drawSurveyProgress(state.draftPoints.length);
       el.btnDrawFinish.setAttribute('aria-disabled', state.draftPoints.length < 3 ? 'true' : 'false');
     } else if (state.mode === 'obstacle-poly') {
       el.drawBannerText.textContent =
         state.draftPoints.length === 0
-          ? 'Poligon Engel: Engel köşelerini işaretleyin (en az 3 nokta).'
-          : `Poligon Engel: ${state.draftPoints.length} köşe — Bitirmek için çift tıkla veya Enter.`;
+          ? dict.drawObsStart
+          : dict.drawObsProgress(state.draftPoints.length);
       el.btnDrawFinish.setAttribute('aria-disabled', state.draftPoints.length < 3 ? 'true' : 'false');
     } else if (state.mode === 'obstacle-circle') {
       el.drawBannerText.textContent = !state.draftCircleCenter
-        ? 'Daire Engel: Önce merkez noktasına tıklayın.'
-        : `Daire Engel: Yarıçapı belirlemek için ikinci kez tıklayın (~${Math.max(3, Math.round(state.draftCirclePreviewRadius))} m).`;
+        ? dict.drawCircleStart
+        : dict.drawCircleProgress(Math.max(3, Math.round(state.draftCirclePreviewRadius)));
     } else if (state.mode === 'home') {
-      el.drawBannerText.textContent = 'Home / RTL Noktası: Kalkış ve eve dönüş noktası için haritaya tıklayın.';
+      el.drawBannerText.textContent = dict.drawHomePrompt;
     }
   }
 
   function finishDraftPolygon() {
     if (state.draftPoints.length < 3) return;
+    const dict = t();
     if (state.mode === 'survey') {
       state.surveyPolygon = state.draftPoints.map((p) => ({ lat: p.lat, lon: p.lon }));
-      announce(`Tarama alanı ${state.surveyPolygon.length} köşe ile oluşturuldu.`);
+      announce(dict.annSurveyCreated(state.surveyPolygon.length));
     } else if (state.mode === 'obstacle-poly') {
       state.obstacles.push({
         id: nextObsId++,
         type: 'polygon',
-        name: `Poligon Engel #${state.obstacles.length + 1}`,
+        name: dict.newPolyObstacle(state.obstacles.length + 1),
         vertices: state.draftPoints.map((p) => ({ lat: p.lat, lon: p.lon })),
         inclusion: false,
       });
-      announce('Poligon engel eklendi.');
+      announce(dict.annPolyAdded);
     }
     setMode('select');
     recomputeAndRender();
@@ -373,11 +731,9 @@
     }
   }
 
-  // Map interaction events
   map.on('click', (e) => {
     const coord = { lat: e.latlng.lat, lon: e.latlng.lng };
     if (state.mode === 'survey' || state.mode === 'obstacle-poly') {
-      // If clicking near first point with >=3 vertices, close polygon
       if (state.draftPoints.length >= 3) {
         const firstPx = map.latLngToContainerPoint([state.draftPoints[0].lat, state.draftPoints[0].lon]);
         const currPx = map.latLngToContainerPoint(e.latlng);
@@ -400,18 +756,18 @@
         state.obstacles.push({
           id: nextObsId++,
           type: 'circle',
-          name: `Daire Engel #${state.obstacles.length + 1}`,
+          name: t().newCircleObstacle(state.obstacles.length + 1),
           center: state.draftCircleCenter,
           radius,
           inclusion: false,
         });
-        announce(`Daire engel (${radius} m) eklendi.`);
+        announce(t().annCircleAdded(radius));
         setMode('select');
         recomputeAndRender();
       }
     } else if (state.mode === 'home') {
       state.homePosition = coord;
-      announce('Home noktası güncellendi.');
+      announce(t().annHomeUpdated);
       setMode('select');
       recomputeAndRender();
     }
@@ -433,7 +789,6 @@
   map.on('dblclick', (e) => {
     if (state.mode === 'survey' || state.mode === 'obstacle-poly') {
       L.DomEvent.stopPropagation(e);
-      // Avoid double-adding the last click point if almost identical
       if (state.draftPoints.length > 3) {
         const a = state.draftPoints[state.draftPoints.length - 1];
         const b = state.draftPoints[state.draftPoints.length - 2];
@@ -464,6 +819,7 @@
   function recomputeAndRender() {
     const planOptions = {
       ...state.options,
+      lang: state.lang,
       homePosition: state.homePosition,
     };
     const result = P.planSurvey({
@@ -486,7 +842,6 @@
     layers.route.clearLayers();
     layers.waypoints.clearLayers();
 
-    // 1. Survey Polygon
     if (state.surveyPolygon.length >= 3) {
       L.polygon(
         state.surveyPolygon.map((c) => [c.lat, c.lon]),
@@ -499,7 +854,6 @@
       ).addTo(layers.survey);
     }
 
-    // 2. Expanded Obstacle Clearance Halos (from exact Clipper union + circumscribed octagons)
     if (state.options.showClearance && result.expandedObstacleRingsGeo) {
       for (const ring of result.expandedObstacleRingsGeo) {
         if (ring.length < 3) continue;
@@ -517,8 +871,8 @@
       }
     }
 
-    // 3. Obstacles
     for (const obs of state.obstacles) {
+      const label = obstacleDisplayName(obs);
       if (obs.type === 'polygon' && obs.vertices.length >= 3) {
         L.polygon(
           obs.vertices.map((c) => [c.lat, c.lon]),
@@ -529,7 +883,7 @@
             fillOpacity: obs.inclusion ? 0.1 : 0.34,
           }
         )
-          .bindTooltip(obs.name, { sticky: true })
+          .bindTooltip(label, { sticky: true })
           .addTo(layers.obstacles);
       } else if (obs.type === 'circle' && obs.center && obs.radius > 0) {
         L.circle([obs.center.lat, obs.center.lon], {
@@ -539,14 +893,12 @@
           fillColor: obs.inclusion ? '#22c55e' : '#ef4444',
           fillOpacity: obs.inclusion ? 0.1 : 0.34,
         })
-          .bindTooltip(`${obs.name} (r=${obs.radius} m)`, { sticky: true })
+          .bindTooltip(`${label} (r=${obs.radius} m)`, { sticky: true })
           .addTo(layers.obstacles);
       }
     }
 
-    // 4. Route lines: approach, departure, transit/detour (cyan dashed), coverage transects (yellow solid)
     if (result.ok && result.waypoints.length >= 2) {
-      // Approach leg from Home to first waypoint
       if (state.homePosition && state.options.routeApproach && result.approachPoints.length >= 2) {
         L.polyline(
           result.approachPoints.map((c) => [c.lat, c.lon]),
@@ -554,7 +906,6 @@
         ).addTo(layers.route);
       }
 
-      // Transit / detour legs
       for (const seg of result.transitSegments) {
         L.polyline(
           [
@@ -565,7 +916,6 @@
         ).addTo(layers.route);
       }
 
-      // Active coverage transects (yellow like QGC 68ce0baf2!)
       for (const seg of result.coverageSegments) {
         L.polyline(
           [
@@ -576,7 +926,6 @@
         ).addTo(layers.route);
       }
 
-      // Departure leg back to Home (RTL)
       if (state.homePosition && state.options.routeReturn && result.departurePoints.length >= 2) {
         L.polyline(
           result.departurePoints.map((c) => [c.lat, c.lon]),
@@ -584,9 +933,7 @@
         ).addTo(layers.route);
       }
 
-      // 5. Numbered Waypoint Markers (like QGC a45903c8b)
       if (state.options.showWaypoints) {
-        // Avoid overwhelming DOM on extremely dense grids (> 250 waypoints)
         const step = result.waypoints.length > 260 ? Math.ceil(result.waypoints.length / 260) : 1;
         for (let i = 0; i < result.waypoints.length; i += step) {
           const wp = result.waypoints[i];
@@ -603,7 +950,7 @@
             iconAnchor: [11, 11],
           });
           L.marker([wp.coord.lat, wp.coord.lon], { icon, interactive: true })
-            .bindTooltip(`WP ${wp.seq} — ${P.coordTypeLabel(wp.coordType)}`)
+            .bindTooltip(`WP ${wp.seq} — ${P.coordTypeLabel(wp.coordType, state.lang)}`)
             .addTo(layers.waypoints);
         }
       }
@@ -612,15 +959,14 @@
     renderHandles();
   }
 
-  // Interactive draggable vertices, midpoints, circle handles, and Home pin
   function renderHandles() {
     layers.handles.clearLayers();
     if (state.mode !== 'select') return;
+    const dict = t();
 
     const makeIcon = (cls, size = 12) =>
       L.divIcon({ className: '', html: `<div class="${cls}"></div>`, iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
 
-    // Survey polygon editable vertices + midpoints
     if (state.surveyPolygon.length >= 3) {
       const poly = state.surveyPolygon;
       for (let i = 0; i < poly.length; ++i) {
@@ -644,14 +990,13 @@
           }
         });
 
-        // Midpoint handle to insert new vertex
         const next = poly[(i + 1) % poly.length];
         const mid = { lat: (poly[i].lat + next.lat) * 0.5, lon: (poly[i].lon + next.lon) * 0.5 };
         const midMarker = L.marker([mid.lat, mid.lon], {
           icon: makeIcon('vertex-handle vertex-midpoint', 9),
           zIndexOffset: 400,
         })
-          .bindTooltip('Köşe eklemek için tıkla')
+          .bindTooltip(dict.midpointTooltip)
           .addTo(layers.handles);
         midMarker.on('click', (e) => {
           L.DomEvent.stopPropagation(e);
@@ -661,8 +1006,8 @@
       }
     }
 
-    // Obstacle handles
     for (const obs of state.obstacles) {
+      const label = obstacleDisplayName(obs);
       if (obs.type === 'polygon') {
         for (let i = 0; i < obs.vertices.length; ++i) {
           const m = L.marker([obs.vertices[i].lat, obs.vertices[i].lon], {
@@ -690,7 +1035,7 @@
           icon: makeIcon('circle-center-handle', 14),
           zIndexOffset: 650,
         })
-          .bindTooltip(`${obs.name} — Taşımak için sürükle`)
+          .bindTooltip(dict.circleMoveTooltip(label))
           .addTo(layers.handles);
         centerMarker.on('drag', (e) => {
           const ll = e.target.getLatLng();
@@ -705,7 +1050,7 @@
           icon: makeIcon('circle-radius-handle', 12),
           zIndexOffset: 660,
         })
-          .bindTooltip(`Yarıçap: ${obs.radius} m (sürükleyerek değiştir)`)
+          .bindTooltip(dict.circleRadiusTooltip(obs.radius))
           .addTo(layers.handles);
         radiusMarker.on('drag', (e) => {
           const ll = e.target.getLatLng();
@@ -716,7 +1061,6 @@
       }
     }
 
-    // Draggable Home marker
     if (state.homePosition) {
       const homeIcon = L.divIcon({
         className: '',
@@ -729,7 +1073,7 @@
         icon: homeIcon,
         zIndexOffset: 700,
       })
-        .bindTooltip('Home / RTL (taşımak için sürükle, kaldırmak için sağ tıkla)')
+        .bindTooltip(dict.homeTooltip)
         .addTo(layers.handles);
       hm.on('drag', (e) => {
         const ll = e.target.getLatLng();
@@ -745,7 +1089,6 @@
     }
   }
 
-  // Live feedback while dragging without destroying active drag handles
   let rafPending = false;
   function recomputeAndRenderLight() {
     if (rafPending) return;
@@ -755,11 +1098,10 @@
       const result = P.planSurvey({
         surveyPolygon: state.surveyPolygon,
         obstacles: state.obstacles,
-        options: { ...state.options, homePosition: state.homePosition },
+        options: { ...state.options, lang: state.lang, homePosition: state.homePosition },
       });
       state.lastResult = result;
 
-      // Redraw non-handle layers only
       layers.survey.clearLayers();
       layers.clearance.clearLayers();
       layers.obstacles.clearLayers();
@@ -849,7 +1191,7 @@
     if (!Number.isFinite(sec)) return '—';
     const mins = Math.floor(sec / 60);
     const rem = Math.round(sec % 60);
-    return mins > 0 ? `${mins} dk ${rem} sn` : `${rem} sn`;
+    return mins > 0 ? t().durationMinSec(mins, rem) : t().durationSec(rem);
   }
 
   function formatArea(sqM) {
@@ -869,27 +1211,30 @@
       return;
     }
 
+    const dict = t();
     el.errorBox.hidden = true;
     const s = result.stats;
     el.statTotalDist.textContent = formatDist(s.totalDistance);
     el.statSplitDist.textContent = `${formatDist(s.coverageDistance)} / ${formatDist(s.transitDistance)}`;
-    el.statCounts.textContent = `${s.transectCount} hat · ${s.waypointCount} WP`;
+    el.statCounts.textContent = dict.statCountsVal(s.transectCount, s.waypointCount);
     el.statAreaTime.textContent = `${formatArea(s.effectiveAreaSqM)} · ${formatDuration(s.estimatedTimeSeconds)}`;
 
     if (s.savedBy2Opt > 1) {
       el.statOptBadge.hidden = false;
-      el.statOptBadge.textContent = `2-Opt Kazancı: -${formatDist(s.savedBy2Opt)} (%${s.savedBy2OptPercent.toFixed(1)} daha kısa rota)`;
+      el.statOptBadge.textContent = dict.optSavings(formatDist(s.savedBy2Opt), s.savedBy2OptPercent.toFixed(1));
     } else {
       el.statOptBadge.hidden = true;
     }
   }
 
   function renderObstacleList() {
+    const dict = t();
     el.obstacleCount.textContent = String(state.obstacles.length);
     el.obstacleEmpty.hidden = state.obstacles.length > 0;
     el.obstacleList.innerHTML = '';
 
     state.obstacles.forEach((obs) => {
+      const label = obstacleDisplayName(obs);
       const li = document.createElement('li');
       li.className = 'obstacle-item';
 
@@ -902,7 +1247,7 @@
       dot.className = 'obs-dot';
       const nameText = document.createElement('span');
       nameText.textContent =
-        obs.type === 'circle' ? `${obs.name} (${obs.radius} m)` : `${obs.name} (${obs.vertices.length} köşe)`;
+        obs.type === 'circle' ? `${label} (${obs.radius} m)` : `${label} (${dict.verticesCount(obs.vertices.length)})`;
       title.append(dot, nameText);
 
       const actions = document.createElement('div');
@@ -911,11 +1256,11 @@
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'tiny-btn';
-      delBtn.textContent = 'Sil';
-      delBtn.setAttribute('aria-label', `${obs.name} engelini sil`);
+      delBtn.textContent = dict.deleteBtn;
+      delBtn.setAttribute('aria-label', dict.deleteObsAria(label));
       delBtn.addEventListener('click', () => {
         state.obstacles = state.obstacles.filter((o) => o.id !== obs.id);
-        announce(`${obs.name} silindi.`);
+        announce(dict.annObsDeleted(label));
         recomputeAndRender();
       });
       actions.append(delBtn);
@@ -927,21 +1272,21 @@
         const radiusRow = document.createElement('div');
         radiusRow.className = 'obstacle-radius-row';
         const lbl = document.createElement('label');
-        lbl.textContent = 'Yarıçap';
+        lbl.textContent = dict.radiusLabel;
         const slider = document.createElement('input');
         slider.type = 'range';
         slider.min = '2';
         slider.max = '100';
         slider.step = '1';
         slider.value = String(obs.radius);
-        slider.setAttribute('aria-label', `${obs.name} yarıçapı metre`);
+        slider.setAttribute('aria-label', dict.radiusAria(label));
         const valSpan = document.createElement('span');
         valSpan.textContent = `${obs.radius} m`;
 
         slider.addEventListener('input', () => {
           obs.radius = Number(slider.value);
           valSpan.textContent = `${obs.radius} m`;
-          nameText.textContent = `${obs.name} (${obs.radius} m)`;
+          nameText.textContent = `${label} (${obs.radius} m)`;
           recomputeAndRenderLight();
         });
         slider.addEventListener('change', () => recomputeAndRender());
@@ -985,12 +1330,12 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function sanitizeFilename(raw, fallback = 'survey-rotasi') {
+  function sanitizeFilename(raw) {
     const clean = String(raw || '')
       .trim()
       .replace(/[^a-zA-Z0-9_\-ğüşıöçĞÜŞİÖÇ ]+/g, '')
       .replace(/\s+/g, '-');
-    return clean || fallback;
+    return clean || t().defaultMissionName;
   }
 
   // =========================================================================
@@ -1082,7 +1427,7 @@
     state.homePosition = null;
     setMode('survey');
     recomputeAndRender();
-    announce('Harita temizlendi. Yeni tarama alanı çizebilirsiniz.');
+    announce(t().annCleared);
   });
 
   el.basemapBtns.forEach((btn) => {
@@ -1119,7 +1464,7 @@
     setMode('select');
     recomputeAndRender();
     fitToMission();
-    announce('Hazır senaryo yüklendi.');
+    announce(t().annPresetLoaded);
   }
 
   el.presetBtns.forEach((btn) => {
@@ -1129,20 +1474,21 @@
   el.kmlImport.addEventListener('change', async () => {
     const file = el.kmlImport.files && el.kmlImport.files[0];
     if (!file) return;
+    const dict = t();
     try {
       const text = await file.text();
       const polygons = P.parseKMLPolygons(text);
       if (polygons.length === 0) {
-        announce('KML dosyasında geçerli bir poligon bulunamadı.');
+        announce(dict.annKmlNoPoly);
         el.errorBox.hidden = false;
-        el.errorBox.textContent = 'Seçilen KML dosyasında geçerli bir <Polygon> bulunamadı.';
+        el.errorBox.textContent = dict.annKmlNoPoly;
         return;
       }
       state.surveyPolygon = polygons[0];
       state.obstacles = polygons.slice(1).map((verts, i) => ({
         id: nextObsId++,
         type: 'polygon',
-        name: `KML Engel #${i + 1}`,
+        name: dict.kmlObstacleName(i + 1),
         vertices: verts,
         inclusion: false,
       }));
@@ -1150,10 +1496,10 @@
       setMode('select');
       recomputeAndRender();
       fitToMission();
-      announce(`KML yüklendi: 1 tarama alanı, ${state.obstacles.length} engel.`);
+      announce(dict.annKmlLoaded(state.obstacles.length));
     } catch {
       el.errorBox.hidden = false;
-      el.errorBox.textContent = 'KML dosyası okunurken bir hata oluştu.';
+      el.errorBox.textContent = dict.annKmlReadError;
     } finally {
       el.kmlImport.value = '';
     }
@@ -1163,14 +1509,14 @@
     if (el.btnExportKml.getAttribute('aria-disabled') === 'true') return;
     const baseName = sanitizeFilename(el.inputMissionName.value);
     const kml = P.exportToKML({
-      name: el.inputMissionName.value || 'Survey Rotası',
+      name: el.inputMissionName.value || t().appTitle,
       surveyPolygon: state.surveyPolygon,
       obstacles: state.obstacles,
-      options: { ...state.options, homePosition: state.homePosition },
+      options: { ...state.options, lang: state.lang, homePosition: state.homePosition },
       result: state.lastResult,
     });
     downloadBlob(kml, `${baseName}.kml`, 'application/vnd.google-earth.kml+xml;charset=utf-8');
-    announce(`${baseName}.kml indirildi.`);
+    announce(t().annDownloaded(`${baseName}.kml`));
   });
 
   el.btnExportPlan.addEventListener('click', () => {
@@ -1179,11 +1525,11 @@
     const planJson = P.exportToQGCPlan({
       surveyPolygon: state.surveyPolygon,
       obstacles: state.obstacles,
-      options: { ...state.options, homePosition: state.homePosition },
+      options: { ...state.options, lang: state.lang, homePosition: state.homePosition },
       result: state.lastResult,
     });
     downloadBlob(planJson, `${baseName}.plan`, 'application/json;charset=utf-8');
-    announce(`${baseName}.plan indirildi.`);
+    announce(t().annDownloaded(`${baseName}.plan`));
   });
 
   el.btnExportGeojson.addEventListener('click', () => {
@@ -1192,11 +1538,11 @@
     const geojson = P.exportToGeoJSON({
       surveyPolygon: state.surveyPolygon,
       obstacles: state.obstacles,
-      options: { ...state.options, homePosition: state.homePosition },
+      options: { ...state.options, lang: state.lang, homePosition: state.homePosition },
       result: state.lastResult,
     });
     downloadBlob(geojson, `${baseName}.geojson`, 'application/geo+json;charset=utf-8');
-    announce(`${baseName}.geojson indirildi.`);
+    announce(t().annDownloaded(`${baseName}.geojson`));
   });
 
   el.btnToggleSidebar.addEventListener('click', () => {
@@ -1206,6 +1552,7 @@
     setTimeout(() => map.invalidateSize(), 60);
   });
 
-  // Boot with realistic default scenario so user immediately sees the algorithm working
+  // Boot with detected language + realistic default scenario
+  applyLanguage(state.lang, false);
   loadPreset('field');
 })();
