@@ -8,7 +8,7 @@ body:
       value: |
         Thank you for helping make **Survey Obstacle Planner** accessible worldwide!
         Currently supported languages: English (`en`), Turkish (`tr`), Spanish (`es`), French (`fr`), Azerbaijani (`az`), and German (`de`).
-        You can also contribute translations directly via JSON Pull Request, Crowdin, or Weblate — see [TRANSLATING.md](https://github.com/flavves/survey-obstacle-web/blob/main/TRANSLATING.md).
+        You can translate directly in your browser on [Crowdin](https://crowdin.com/project/survey-obstacle-planner) or submit a JSON Pull Request — see [TRANSLATING.md](https://github.com/flavves/survey-obstacle-web/blob/main/TRANSLATING.md).
 
   - type: dropdown
     id: request_type

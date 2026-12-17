@@ -15,13 +15,15 @@ All translations for both the **Web App** and the **Python Library / CLI** live 
 | `az` | Azərbaycanca | [`locales/az.json`](locales/az.json) |
 | `de` | Deutsch | [`locales/de.json`](locales/de.json) |
 
-## Option 1 — Translate via Crowdin or Weblate (Browser UI)
+## Option 1 — Translate in Your Browser on Crowdin (Recommended)
 
-This repository includes ready-to-use configuration for:
-- **Crowdin** ([`crowdin.yml`](crowdin.yml) + [`.github/workflows/crowdin.yml`](.github/workflows/crowdin.yml)) — maps `locales/en.json` → `locales/%two_letters_code%.json`, syncs bundles with `npm run sync-locales`, and opens Pull Requests automatically.
-- **Hosted Weblate** ([`.weblate`](.weblate)) — Nested JSON file mask `locales/*.json` with base `locales/en.json`.
+Translate directly in your browser without touching Git or JSON files:
 
-Once connected, translators can suggest or approve strings directly in the browser without touching Git or JSON files; the platform opens Pull Requests automatically and CI checks all placeholders.
+- **Crowdin Project:** [crowdin.com/project/survey-obstacle-planner](https://crowdin.com/project/survey-obstacle-planner)
+
+This repository automatically synchronizes with Crowdin via [`crowdin.yml`](crowdin.yml) and [`.github/workflows/crowdin.yml`](.github/workflows/crowdin.yml) (mapping `locales/en.json` → `locales/%two_letters_code%.json`, regenerating browser & Python bundles with `npm run sync-locales`, and verifying all `{placeholder}` tokens in CI).
+
+*(Hosted Weblate configuration is also included in [`.weblate`](.weblate) for forks or mirrors.)*
 
 ## Option 2 — Add or Improve a Language via GitHub Pull Request
 
