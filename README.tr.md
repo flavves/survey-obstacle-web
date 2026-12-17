@@ -1,18 +1,34 @@
 # Survey Engel Planlayıcı
 
-[English](README.md) | **Türkçe**
+[![PyPI sürümü](https://img.shields.io/pypi/v/survey-obstacle-planner.svg)](https://pypi.org/project/survey-obstacle-planner/)
+[![Python sürümleri](https://img.shields.io/pypi/pyversions/survey-obstacle-planner.svg)](https://pypi.org/project/survey-obstacle-planner/)
+[![Canlı Web Uygulaması](https://img.shields.io/badge/Canl%C4%B1%20Uygulama-GitHub%20Pages-22c55e)](https://flavves.github.io/survey-obstacle-web/)
+[![Testler](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml/badge.svg)](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml)
+[![Lisans: MIT](https://img.shields.io/badge/License-MIT-facc15.svg)](LICENSE)
 
-Hem **tarayıcı tabanlı web uygulaması** ([Canlı Uygulama](https://flavves.github.io/survey-obstacle-web/)) hem de **Python kütüphanesi & CLI** (`survey-obstacle-planner`) olarak kullanılabilen, İHA tarama (survey) alanlarındaki engellerin etrafından güvenli ve optimize uçuş rotası üreten planlayıcı.
+[English](README.md) | **Türkçe** | [Canlı Web Uygulaması](https://flavves.github.io/survey-obstacle-web/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [LLM Referansı (`llms.txt`)](https://flavves.github.io/survey-obstacle-web/llms.txt)
 
-Tarama alanınızı ve engellerinizi dünyanın kabul ettiği standart formatlarda (QGroundControl `.plan`, KML, GeoJSON, MAVLink WPL 110) hazırlayın; API veya komut satırıyla engelden kaçınan rotayı hesaplayın ve otopilotunuzun ya da CBS aracınızın istediği standart formatta geri alın.
+![Survey Engel Planlayıcı — engelden kaçınan İHA tarama hatları, güvenlik payları ve kaçınma bacakları](https://flavves.github.io/survey-obstacle-web/og-preview.png)
+
+Hem **tarayıcı tabanlı web uygulaması** ([flavves.github.io/survey-obstacle-web](https://flavves.github.io/survey-obstacle-web/)) hem de **Python kütüphanesi & CLI** (`survey-obstacle-planner`) olarak kullanılabilen, İHA tarama (survey) alanlarındaki poligon ve dairesel engellerin etrafından güvenli ve en kısa uçuş rotası üreten açık kaynak planlayıcı.
+
+Tarama alanınızı ve engellerinizi dünyanın kabul ettiği standart formatlarda (**QGroundControl `.plan`**, **KML 2.2**, **GeoJSON**, **MAVLink WPL 110**) hazırlayın; API, CLI veya tarayıcı üzerinden engelden kaçınan rotayı otomatik en uygun açıyla hesaplayın ve **PX4**, **ArduPilot**, **QGroundControl**, **Mission Planner**, **QGIS**, **Google Earth** ya da **DJI** iş akışlarınıza uygun formatta dışa aktarın.
+
+## Neden Survey Engel Planlayıcı?
+
+- **Otomatik GeoFence Engel Kaçınma:** İçbükey/dışbükey poligon engeller ve dairesel yasaklı bölgeler etrafında ayarlanabilir güvenlik payıyla tarama hatlarını kırpar, geçişleri engellerin içinden değil güvenli kenarlarından dolaştırır.
+- **Otomatik En Uygun Açı & 2-Opt Kısaltma:** Poligon ve engel kenar açılarını `1°` ince aramayla tarar, sınırlı `2-Opt` sıralamasıyla toplam uçuş mesafesini ve batarya tüketimini en aza indirir.
+- **Alan Küçültme & Köşe Bazlı Kontrol:** Dış tarama sınırını eşit miktarda içeri daraltın, istediğiniz köşeyi ayrı küçültüp büyütün, başlangıç köşesini seçin veya tek tıkla kaldırın.
+- **Otopilot Uyumlu Kamera Tetikleri:** Tarama girişinde (`SURVEY_ENTRY`) `MAV_CMD_DO_SET_CAM_TRIGG_DIST` (`206`) açar, çıkışta (`SURVEY_EXIT`) ve engel dolaşma bacaklarında kapatır.
+- **Hafif ve Deterministik:** Tarayıcıdaki JavaScript motoru (`planner.js`) ile Python kütüphanesi (`shapely>=2.0` tek bağımlılık; `pyproj`/GDAL/Qt gerektirmez) birebir aynı sonucu üretir.
 
 ## Desteklenen Formatlar
 
 | Format | Format Adı | Uzantı | Girdi | Çıktı |
 | --- | --- | --- | :---: | :---: |
 | **QGroundControl Görevi** | `plan`, `qgc` | `.plan` | Evet | Evet |
-| **KML 2.2** (Google Earth / QGIS / DJI) | `kml` | `.kml` | Evet | Evet |
-| **GeoJSON** (RFC 7946) | `geojson`, `json` | `.geojson` | Evet | Evet |
+| **KML 2.2** (Google Earth / QGIS / DJI) | `kml` | `.kml` | Evet (delikli poligon dahil) | Evet |
+| **GeoJSON** (RFC 7946) | `geojson`, `json` | `.geojson` | Evet (delikli poligon dahil) | Evet |
 | **MAVLink Waypoints** (`QGC WPL 110`) | `waypoints`, `wpl`, `mavlink` | `.waypoints` | Evet | Evet |
 | **GPX 1.1** | `gpx` | `.gpx` | — | Evet |
 | **CSV** | `csv` | `.csv` | — | Evet |
@@ -26,8 +42,6 @@ pip install survey-obstacle-planner
 ```
 
 ### Hızlı Başlangıç — Standart Görev Dosyasını Düzenleme ve Format Dönüştürme
-
-QGroundControl `.plan`, `.kml`, `.geojson` veya `.waypoints` dosyasını verip engelden kaçınan rotayı istediğiniz formatta alın:
 
 ```python
 from survey_obstacle_planner import route_mission, convert_mission
@@ -141,39 +155,51 @@ Kurulum veya sunucu gerektirmeden doğrudan tarayıcınızdan **[flavves.github.
 - **Tek Tıkla En Optimize Rota:** **En Optimize Rotayı Oluştur** butonuna bastığınızda algoritma en kısa toplam uçuş mesafesini veren hat açısını ve giriş köşesini otomatik bulup uygular; herhangi bir parametreyi değiştirdiğinizde pasife düşer ve tekrar bastığınızda yeniden en optimize rotayı oluşturur.
 - **Alan Küçültme, Köşe Payı ve Başlangıç Köşesi:** Dış tarama alanını tüm kenarlardan eşit miktarda içeri küçültün, herhangi bir köşeye tıklayıp yalnızca o köşeyi ek küçültün/büyütün, sürüşü doğrudan o köşeden başlatın veya tek tıkla başlangıç seçimini kaldırın.
 - **Canlı Sürüş / Uçuş Simülasyonu:** Aracın hangi noktaya hangi açıyla ve hangi fazda (Tarama, Engel Kaçınma, Dönüş, Yaklaşma, RTL, Hover & Capture) gittiğini canlı izleyin; `1×–10×` hız seçimi, nokta nokta ileri/geri adım, zaman çizelgesi kaydırma çubuğu ve aracı takip etme modu içerir.
-- **Canlı Görev Kontrolleri:** Hat açısı, hat aralığı, engel güvenlik payı, dönüş payı, uçuş irtifası, giriş köşesi, 90° çapraz ikinci tarama, atlamalı hatlar, `Hover & Capture` modu ve `2-Opt` rota kısaltmasını anlık görsel geri bildirimle ayarlayın.
 - **İçe ve Dışa Aktarma:** KML 2.2 (`.kml`), QGroundControl (`.plan`) veya GeoJSON (`.geojson`) indirin; mevcut `.kml` poligonlarını doğrudan haritaya yükleyin.
 - **Çift Dil Desteği (`EN` / `TR`)** ve **Harita Katmanları** (Uydu, OpenStreetMap, Çevrimdışı Koyu Izgara).
 
-## Algoritma Özeti
+## Algoritma Özeti & Karşılaştırma Ölçümleri
 
 Hem tarayıcı motoru (`planner.js`) hem de Python kütüphanesi (`survey_obstacle_planner`) birebir aynı deterministik algoritmayı çalıştırır:
 
-1. **WGS84 → Yerel NED Projeksiyonu:** Coğrafi koordinatlar yerel metrik düzleme taşınır.
+1. **WGS84 → Yerel NED Projeksiyonu:** Coğrafi koordinatlar elipsoidal yerel metrik düzleme taşınır.
 2. **2D CSG Engel Genişletme:** Poligon engeller miter birleşimle (`clearance + 0.1 m`) dışa genişletilir; daire engeller uçuş açısına hizalı çevrel sekizgen (`8` kenar) olarak modellenir ve örtüşen tüm engeller tek bir bölgede birleştirilir (JS tarafında `ClipperLib`, Python tarafında `Shapely`).
 3. **Alan Küçültme ve Köşe Bazlı Pay:** Dış poligonun tüm kenarlarını eşit içeri alma veya tekil köşeleri açıortay normali boyunca küçültme/büyütme (kendini kesen ters düğüm korumalı).
 4. **Parametrik Kırpma (`SurveyPathPlanner.clip`):** Tarama hatları `surveyArea \ obstacles` alanına, dönüş uzantıları `flightArea \ obstacles` alanına göre kırpılır.
 5. **Görünürlük Grafı + Dijkstra (`shortest_path`):** Serbest uçuş alanının köşeleri üzerinde tembel (lazy) kurulan görünürlük grafı ile ardışık segmentler arasında garantili en kısa engelsiz geçiş yolu bulunur.
 6. **Sınırlı 2-Opt Optimizasyonu (`optimize_order`):** Mesafe önbelleği ve Öklid alt-sınır budamasıyla kırpılmış segmentleri yeniden sıralayarak gereksiz engel dolaşmalarını azaltır.
-7. **Yaklaşma & Eve Dönüş (RTL) Yönlendirmesi:** Home noktası ile tarama giriş/çıkışı arasındaki geçişler de aynı görünürlük planlayıcısı ile engellerin etrafından dolaştırılır.
+7. **Otomatik Açı Optimizasyonu & Home/RTL Yönlendirmesi:** Kenar doğrultuları ve `1°` ince aramayla en kısa uçuş açısını bulur; Home giriş/çıkış bacaklarını aynı görünürlük grafıyla engellerden dolaştırır.
+
+| Kıyaslama Senaryosu | JavaScript (`planner.js`) | Python (`survey_obstacle_planner`) |
+| --- | --- | --- |
+| 100×100 m kare + 80×20 m merkez bariyer (`spacing=10 m`, `clearance=2 m`, 2-Opt) | `1092.5 m` toplam · `806.4 m` tarama · **-%24.3** tasarruf (`40 WP`) | `1092.5 m` toplam · `806.4 m` tarama · **-%24.3** tasarruf (`40 WP`) |
+| 250×180 m tarla + depo + 22 m ağaç dairesi + Home (`auto_optimize=True`) | `84°` en uygun · `2485.1 m` (**-697.8 m / -%21.9**, ~`105 ms`) | `84°` en uygun · `2485.1 m` (**-697.8 m / -%21.9**, `38` aday) |
+
+## Sık Sorulan Sorular
+
+**QGroundControl `.plan` dışa aktarımı engel kaçınma rotalarını nasıl korur?**
+Üretilen `.plan` dosyaları açık `SimpleItem` `MAV_CMD_NAV_WAYPOINT` (`16`) komutları ve `MAV_CMD_DO_SET_CAM_TRIGG_DIST` (`206`) tetikleri içerir ve tüm `geoFence` verilerini korur; böylece QGC/PX4/ArduPilot düz tarama hattı üretmek yerine birebir engel kaçınma rotasını uçar.
+
+**İçinde delik (hole) bulunan KML veya GeoJSON poligonları destekleniyor mu?**
+Evet. Hem `load_kml` (`<innerBoundaryIs>`) hem `load_geojson` (iç halkalar) delikleri otomatik olarak engel (exclusion obstacle) olarak içe aktarır.
+
+**İnternet bağlantısı veya harici CBS kütüphaneleri olmadan çalışır mı?**
+Evet. Web uygulaması Leaflet ve ClipperLib'i yerel olarak içerir (çevrimdışı ızgara harita katmanıyla); Python kütüphanesi ise yalnızca `shapely>=2.0` bağımlılığıyla tamamen çevrimdışı çalışır.
+
+## AI Ajanları, Dokümantasyon ve Atıf
+
+- **LLM uyumlu dokümantasyon:** Yapay zeka araçları ve ajanlar için özet ve tam API referansı [`llms.txt`](https://flavves.github.io/survey-obstacle-web/llms.txt) ile [`llms-full.txt`](https://flavves.github.io/survey-obstacle-web/llms-full.txt) adreslerinde sunulur.
+- **Akademik atıf:** [`CITATION.cff`](CITATION.cff) dosyasını veya GitHub üzerindeki **Cite this repository** butonunu kullanabilirsiniz.
+- **Değişiklik günlüğü:** [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Yerel Geliştirme ve Testler
 
-Web uygulamasını yerel olarak sunmak için:
-
 ```bash
+# Web uygulamasını yerelde sun ve JavaScript testlerini çalıştır (Node.js 18+)
 npm run serve
-```
-
-JavaScript test paketi (Node.js 18+):
-
-```bash
 npm test
-```
 
-Python kütüphanesi testleri ve kod denetimi:
-
-```bash
+# Python kütüphanesini geliştirme modunda kur ve test / kod denetimi çalıştır
 pip install -e ".[dev]"
 pytest -v
 ruff check python

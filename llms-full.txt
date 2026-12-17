@@ -1,0 +1,159 @@
+# Survey Obstacle Planner — Complete LLM & Developer Reference
+
+> Self-contained technical reference for `survey-obstacle-planner` (PyPI / Python 3.9+ / CLI) and the standalone web app (`https://flavves.github.io/survey-obstacle-web/`).
+
+- **Package Name (PyPI):** `survey-obstacle-planner` (`pip install survey-obstacle-planner`)
+- **Import Module:** `survey_obstacle_planner`
+- **CLI Entrypoint:** `survey-obstacle-planner`
+- **Live Web App:** `https://flavves.github.io/survey-obstacle-web/`
+- **Repository:** `https://github.com/flavves/survey-obstacle-web`
+- **License:** MIT
+- **Runtime Dependencies:** `shapely>=2.0` (zero `pyproj`/GDAL/Qt requirement; built-in WGS84 ECEF ↔ Local NED projection).
+
+---
+
+## 1. Problem Solved & Architectural Guarantees
+
+Standard UAV survey grid generators (including default lawnmower planners) either fly straight through exclusion GeoFences or fail on concave obstacles, multiple adjacent obstacles, and Home/RTL transitions.
+
+`survey-obstacle-planner` provides a deterministic geometric pipeline with bit-for-bit parity between JavaScript (`planner.js`) and Python (`survey_obstacle_planner`):
+
+1. **WGS84 → Local NED Projection (`LocalProjection`):** Exact ellipsoidal ECEF ↔ East/North tangent plane matching QGroundControl `convertGeoToNed` / `convertNedToGeo`.
+2. **2D CSG Obstacle Expansion:** Polygon obstacles are expanded outward with miter joins by `clearance + 0.1 m` (`ROUTING_TOLERANCE`); circular obstacles are approximated with grid-aligned circumscribed octagons (`8` sides); all exclusion obstacles are unioned into one clean polygonal region. Inclusion fences and invalid obstacles are ignored.
+3. **Boundary Inset & Per-Corner Offsets:** Supports uniform inward boundary shrinking (`boundary_inset`) and per-vertex shrink (`+m`) / expand (`-m`) along interior edge-normal bisectors, with winding-number self-intersection protection that discards inverted bowtie ears.
+4. **Parametric Clipping (`SurveyPathPlanner.clip`):** Clips active survey coverage transects against `surveyArea \ obstacles` and turnaround extensions against `flightArea \ obstacles`.
+5. **Visibility Graph + Dijkstra (`shortest_path`):** Lazily builds a visibility graph over the vertices of the free flight region and finds the guaranteed shortest collision-free detour between consecutive segments.
+6. **Bounded 2-Opt Reordering (`optimize_order`):** Reorders clipped segments using cached visibility-graph costs and Euclidean lower-bound pruning to eliminate repeated obstacle crossings while preserving full coverage.
+7. **Automatic Optimal Angle Search (`optimize_survey` / `findOptimalSurveyPlan`):** Evaluates a `15°` coarse grid + all survey/obstacle edge orientations (parallel & perpendicular), performs a `1°` fine sweep around the top 2 valleys, and refines entry corners (`0..3`) when `start_vertex_index` is not pinned.
+8. **Approach & RTL Routing:** Routes `Home → Entry` and `Exit → Home` through the same visibility planner.
+9. **Autopilot-Safe Export:** QGC `.plan` and MAVLink `QGC WPL 110` emit explicit `MAV_CMD_NAV_WAYPOINT` (`16`) legs and `MAV_CMD_DO_SET_CAM_TRIGG_DIST` (`206`) triggers (ON at `SURVEY_ENTRY`, OFF at `SURVEY_EXIT` and during obstacle detours) so autopilots execute the exact detour route without regenerating straight transects.
+
+---
+
+## 2. Supported Mission Formats
+
+| Format | Identifier Aliases | Extension | Read (`load_*`) | Write (`export_*`) |
+| --- | --- | --- | :---: | :---: |
+| QGroundControl Mission | `plan`, `qgc`, `qgc_plan`, `qgc-plan` | `.plan` | Yes (Survey ComplexItem v3/v4/v5 + GeoFence polygons/circles + Home + RTL) | Yes (SimpleItem waypoints + Camera Trigger 206 + RTL 20 + GeoFence) |
+| KML 2.2 | `kml` | `.kml` | Yes (outer polygon + additional polygons + `<innerBoundaryIs>` holes + Home point) | Yes (Full Flight Path, Coverage, Transit/Detour, Waypoints, Survey Area, Obstacles folders) |
+| GeoJSON (RFC 7946) | `geojson`, `json` | `.geojson`, `.json` | Yes (FeatureCollection, Feature, Polygon with holes, MultiPolygon, circle obstacle properties) | Yes (FeatureCollection with roles: `surveyArea`, `effectiveSurveyArea`, `obstacle`, `home`, `flightPath`, `waypoint`) |
+| MAVLink Waypoints | `waypoints`, `wpl`, `mavlink` | `.waypoints`, `.wpl` | Yes (`QGC WPL 110`) | Yes (`QGC WPL 110` with Home seq 0, NAV 16, CAM_TRIGG_DIST 206, RTL 20) |
+| GPX 1.1 | `gpx` | `.gpx` | No | Yes (`<wpt>` + `<rte>`/`<rtept>`) |
+| CSV | `csv` | `.csv` | No | Yes (`seq,lat,lon,altitude_m,coord_type,transect_index`) |
+
+---
+
+## 3. Python API Reference
+
+### High-Level Mission Routing & Format Conversion
+
+```python
+from survey_obstacle_planner import (
+    route_mission,
+    convert_mission,
+    load_mission,
+    export_mission,
+    RoutedMission,
+)
+```
+
+- `route_mission(source, *, input_format=None, output_format=None, output_path=None, auto_optimize=None, clear_start_vertex=False, optimize_entry=True, **option_overrides) -> RoutedMission`
+  - `source`: file path (`str | Path`), raw mission text (`str`), parsed `dict`, or `MissionInput`.
+  - Any `SurveyOptions` field can be passed via `**option_overrides` (`grid_angle`, `spacing`, `clearance`, `boundary_inset`, `vertex_offsets`, `start_vertex_index`, `entry_point`, `turnaround_distance`, `altitude`, `speed`, `optimize_order`, `refly_90_degrees`, `fly_alternate_transects`, `hover_and_capture`, `trigger_distance`, `home_position`, `route_approach`, `route_return`, `lang`).
+- `convert_mission(source, *, to_format, input_format=None, output_path=None, reroute=True, auto_optimize=None, clear_start_vertex=False, optimize_entry=True, **option_overrides) -> str`
+  - Converts between formats. When `reroute=True` (default), applies obstacle avoidance before export. When `reroute=False`, skips obstacle avoidance while preserving fence metadata.
+- `RoutedMission` properties & fluent methods:
+  - Properties: `.ok`, `.stats`, `.waypoints`, `.mission`, `.result`, `.output_format`, `.content`, `.auto_optimized`, `.optimal_angle`, `.optimization`.
+  - `.with_options(**overrides) -> RoutedMission`: Updates options and replans (sets `auto_optimize=False` unless explicitly passed `auto_optimize=True`).
+  - `.optimize(*, clear_start_vertex=False, optimize_entry=True) -> RoutedMission`: Re-runs automatic optimal angle/entry search and returns `auto_optimized=True`.
+  - `.set_start_vertex(index: int) -> RoutedMission`
+  - `.clear_start_vertex() -> RoutedMission`
+  - `.set_vertex_offset(index: int, meters: float) -> RoutedMission` (positive = inward shrink, negative = outward expand)
+  - `.reset_vertex_offsets() -> RoutedMission`
+  - `.export(fmt: str) -> str`
+  - `.save(path: str | Path, fmt: str | None = None) -> Path`
+
+### Programmatic Planning & Optimization
+
+```python
+from survey_obstacle_planner import (
+    GeoPoint,
+    PolygonObstacle,
+    CircleObstacle,
+    EntryLocation,
+    CoordType,
+    SurveyOptions,
+    MissionInput,
+    plan_survey,
+    optimize_survey,
+    build_simulation_track,
+    sample_simulation_track,
+)
+```
+
+- `plan_survey(mission=None, *, survey_polygon=None, obstacles=None, options=None) -> PlanResult`
+  - Accepts either `MissionInput` or keyword arguments (`survey_polygon` accepts `GeoPoint`, `(lat, lon)` tuples, or `{"lat": ..., "lon": ...}` dicts).
+  - If `options.auto_optimize=True`, automatically delegates to `optimize_survey(...)`.
+- `optimize_survey(mission=None, *, survey_polygon=None, obstacles=None, options=None, coarse_step=15, fine_radius=7, fine_step=1, optimize_entry=True, clear_start_vertex=False) -> OptimizationResult`
+  - Returns `OptimizationResult(ok, result, best_angle, best_entry_point, best_options, baseline_distance, improvement_meters, improvement_percent, evaluated_candidates)`.
+- `build_simulation_track(result: PlanResult, options: SurveyOptions | None = None) -> SimulationTrack | None`
+- `sample_simulation_track(track: SimulationTrack, elapsed_seconds: float) -> SimulationSample | None`
+
+### `SurveyOptions` Fields & Defaults
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `grid_angle` | `float` | `0.0` | Transect azimuth in degrees (`-180..180`, normalized internally to `[-90, 90]`) |
+| `spacing` | `float` | `20.0` | Distance between parallel transects in meters |
+| `turnaround_distance` | `float` | `0.0` | Overshoot extension beyond survey boundary for turns (m) |
+| `clearance` | `float` | `2.0` | Safety buffer outside exclusion obstacles (m) |
+| `boundary_inset` | `float` | `0.0` | Uniform inward margin shrinking the outer survey polygon (m) |
+| `vertex_offsets` | `list[float]` | `[]` | Per-corner additional shrink (`+m`) or expand (`-m`) offsets |
+| `start_vertex_index` | `int \| None` | `None` | 0-based polygon corner index to start the survey from |
+| `entry_point` | `EntryLocation` | `TOP_LEFT (0)` | Grid corner (`0=TOP_LEFT`, `1=TOP_RIGHT`, `2=BOTTOM_LEFT`, `3=BOTTOM_RIGHT`) |
+| `refly_90_degrees` | `bool` | `False` | Add perpendicular cross-grid pass |
+| `fly_alternate_transects` | `bool` | `False` | Fly odd transects then even transects |
+| `optimize_order` | `bool` | `True` | Enable bounded 2-Opt segment reordering |
+| `hover_and_capture` | `bool` | `False` | Insert hover stops every `trigger_distance` meters |
+| `trigger_distance` | `float` | `15.0` | Camera trigger interval in meters |
+| `altitude` | `float` | `30.0` | Mission relative altitude in meters |
+| `speed` | `float` | `5.0` | Cruise speed (m/s) for duration estimation and simulation |
+| `home_position` | `GeoPoint \| None` | `None` | Optional Home / RTL launch coordinate |
+| `route_approach` | `bool` | `False` | Route `Home → Survey Entry` around obstacles |
+| `route_return` | `bool` | `False` | Route `Survey Exit → Home` around obstacles |
+| `auto_optimize` | `bool` | `False` | Automatically search for shortest-distance angle and entry |
+| `lang` | `str` | `"en"` | Error & KML label language (`"en"` or `"tr"`) |
+
+---
+
+## 4. Command-Line Interface
+
+```bash
+survey-obstacle-planner route INPUT [-o OUTPUT] [--from FMT] [--to FMT] \
+  [--angle DEG] [--spacing M] [--clearance M] [--inset M] \
+  [--vertex-offsets M1,M2,...] [--turnaround M] [--altitude M] \
+  [--entry {0,1,2,3}] [--start-vertex IDX] [--clear-start-vertex] \
+  [--auto-optimize] [--refly90] [--no-2opt] [--lang {en,tr}]
+
+survey-obstacle-planner convert INPUT [-o OUTPUT] [--from FMT] [--to FMT] \
+  [--no-reroute] [--auto-optimize] [...same option flags...]
+```
+
+---
+
+## 5. JavaScript / Browser Engine (`planner.js`)
+
+`planner.js` is a zero-build UMD module exposing `window.SurveyObstaclePlanner` in browsers and `module.exports` in Node.js:
+- `planSurvey({ surveyPolygon, obstacles, options })`
+- `findOptimalSurveyPlan({ surveyPolygon, obstacles, options, clearStartVertex, optimizeEntry })`
+- `buildSimulationTrack(result, options)` / `sampleSimulationTrack(track, elapsedSeconds)`
+- `exportToKML(...)`, `exportToQGCPlan(...)`, `exportToGeoJSON(...)`, `parseKMLPolygons(xmlText)`
+
+---
+
+## 6. Verified Benchmarks (Cross-Language Parity)
+
+| Scenario | Metric | QGC C++ | JavaScript (`planner.js`) | Python (`survey_obstacle_planner`) |
+| --- | --- | --- | --- | --- |
+| 100×100 m square + 80×20 m central barrier (`spacing=10 m`, `clearance=2 m`, 2-Opt ON) | Total / Coverage / 2-Opt Savings | `1092.6 m` / `806.4 m` / `-24.3%` | `1092.5 m` / `806.4 m` / `-24.3%` (`40 WP`) | `1092.5 m` / `806.4 m` / `-24.3%` (`40 WP`) |
+| 5-vertex 250×180 m field + barn + 22 m tree circle + Home (`auto_optimize=True`) | Optimal Angle / Distance / Savings | — | `84°` / `2485.1 m` / `-697.8 m` (`-21.9%`, `105 ms`) | `84°` / `2485.1 m` / `-697.8 m` (`-21.9%`, `38` evals) |

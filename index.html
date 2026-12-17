@@ -4,9 +4,138 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="Standalone browser-based UAV survey mission planner with polygon and circular obstacle avoidance (Visibility Graph + Dijkstra + 2-Opt) and KML, QGC .plan, and GeoJSON export.">
+  <meta name="theme-color" content="#0b111b">
+  <title>Survey Obstacle Planner — UAV Survey Route Planner with Obstacle Avoidance (Web &amp; Python)</title>
+  <meta name="description" content="Free open-source UAV/drone survey mission planner and Python library (survey-obstacle-planner) with Visibility Graph + Dijkstra + 2-Opt obstacle avoidance, auto-optimal grid angle, and QGroundControl .plan, KML, GeoJSON, MAVLink WPL 110, GPX, and CSV export.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://flavves.github.io/survey-obstacle-web/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <title>Obstacle-Avoiding Survey Route Planner</title>
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="alternate" type="text/plain" title="LLM Documentation" href="https://flavves.github.io/survey-obstacle-web/llms.txt">
+
+  <!-- Open Graph / Social Preview -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Survey Obstacle Planner">
+  <meta property="og:url" content="https://flavves.github.io/survey-obstacle-web/">
+  <meta property="og:title" content="Survey Obstacle Planner — Obstacle-Avoiding UAV Survey Mission Planner">
+  <meta property="og:description" content="Route drone survey transects around polygon and circular obstacles with Visibility Graph + Dijkstra + 2-Opt and auto-optimal grid angle. Runs in browser or via pip install survey-obstacle-planner.">
+  <meta property="og:image" content="https://flavves.github.io/survey-obstacle-web/og-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Survey Obstacle Planner showing clipped yellow UAV survey transects and cyan detour legs avoiding polygon and circular obstacles">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="tr_TR">
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Survey Obstacle Planner — UAV Survey Mission Planner (Web &amp; Python)">
+  <meta name="twitter:description" content="Automatic obstacle-avoiding UAV survey route planning (Visibility Graph + Dijkstra + 2-Opt) with QGC .plan, KML, GeoJSON, MAVLink WPL 110, GPX, and CSV conversion.">
+  <meta name="twitter:image" content="https://flavves.github.io/survey-obstacle-web/og-preview.png">
+  <meta name="twitter:image:alt" content="Survey Obstacle Planner interactive mission map with obstacle avoidance detours">
+
+  <!-- Structured Data (Schema.org JSON-LD for Google Search & AI Engines) -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebApplication",
+          "@id": "https://flavves.github.io/survey-obstacle-web/#webapp",
+          "name": "Survey Obstacle Planner",
+          "alternateName": "survey-obstacle-planner",
+          "url": "https://flavves.github.io/survey-obstacle-web/",
+          "image": "https://flavves.github.io/survey-obstacle-web/og-preview.png",
+          "description": "Standalone browser-based UAV/drone survey mission planner that routes grid transects around polygon and circular exclusion obstacles using 2D CSG, Visibility Graph, Dijkstra shortest paths, 2-Opt optimization, and automatic optimal grid-angle search.",
+          "applicationCategory": "UtilitiesApplication",
+          "operatingSystem": "Any",
+          "browserRequirements": "Requires a modern JavaScript-enabled web browser.",
+          "isAccessibleForFree": true,
+          "inLanguage": ["en", "tr"],
+          "license": "https://opensource.org/licenses/MIT",
+          "softwareVersion": "0.1.1",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          },
+          "featureList": [
+            "Polygon and circular exclusion obstacle avoidance with configurable safety clearance",
+            "Visibility Graph + Dijkstra shortest collision-free detour routing",
+            "Bounded 2-Opt segment reordering to minimize obstacle crossings",
+            "Automatic optimal grid angle finder for shortest total flight distance",
+            "Uniform inward boundary inset, per-corner shrink/expand, and click-to-start corner selection",
+            "Real-time interactive route playback simulation",
+            "QGroundControl .plan, KML 2.2, GeoJSON, MAVLink QGC WPL 110, GPX 1.1, and CSV support"
+          ],
+          "sameAs": [
+            "https://github.com/flavves/survey-obstacle-web",
+            "https://pypi.org/project/survey-obstacle-planner/"
+          ]
+        },
+        {
+          "@type": "SoftwareSourceCode",
+          "@id": "https://flavves.github.io/survey-obstacle-web/#python-package",
+          "name": "survey-obstacle-planner",
+          "description": "Python library and CLI for obstacle-avoiding UAV survey mission planning and multi-format mission conversion (QGroundControl .plan, KML, GeoJSON, MAVLink WPL 110, GPX, CSV).",
+          "codeRepository": "https://github.com/flavves/survey-obstacle-web",
+          "downloadUrl": "https://pypi.org/project/survey-obstacle-planner/",
+          "programmingLanguage": ["Python", "JavaScript"],
+          "runtimePlatform": "Python >= 3.9",
+          "license": "https://opensource.org/licenses/MIT",
+          "version": "0.1.1",
+          "keywords": [
+            "UAV survey planner",
+            "drone obstacle avoidance",
+            "QGroundControl plan",
+            "MAVLink WPL 110",
+            "KML mission converter",
+            "coverage path planning",
+            "visibility graph",
+            "2-opt"
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "https://flavves.github.io/survey-obstacle-web/#faq",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "How can I route a QGroundControl survey mission around exclusion obstacles automatically?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Use Survey Obstacle Planner in the browser or install the Python library via pip install survey-obstacle-planner and call route_mission('field.plan', output_path='safe.plan', clearance=2.5, auto_optimize=True). It parses Survey ComplexItem polygons and GeoFence exclusion polygons or circles, clips transects around expanded obstacle halos, and computes shortest collision-free detours using a Visibility Graph, Dijkstra, and 2-Opt."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Which drone mission and GIS file formats are supported?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "The Python library and CLI read QGroundControl .plan, KML 2.2 (including polygon holes), GeoJSON, and MAVLink QGC WPL 110 (.waypoints), and export routed missions to QGroundControl .plan, KML 2.2, GeoJSON, MAVLink QGC WPL 110, GPX 1.1, and CSV. The browser app supports KML import and KML, QGC .plan, and GeoJSON export."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can Survey Obstacle Planner automatically find the optimal grid angle for the shortest flight distance?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Click Create Optimal Route in the web app or pass auto_optimize=True in Python (or --auto-optimize in the CLI). The planner evaluates polygon and obstacle edge orientations with a coarse-to-fine 1-degree search and 2-Opt reordering to select the grid angle and entry corner with the shortest collision-free total flight distance."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does the planner work offline without a backend server?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Both the browser application and the Python package run completely locally with deterministic geometry math (ClipperLib in JavaScript, Shapely in Python) and require no cloud API or desktop GCS."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  </script>
+
   <link rel="stylesheet" href="vendor/leaflet.css">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -410,9 +539,38 @@
             <button type="button" id="btn-export-geojson" class="secondary-btn" data-i18n="btnExportGeojson">GeoJSON</button>
           </div>
         </section>
+
+        <nav class="panel-links" data-i18n-aria="projectLinksAria" aria-label="Project links">
+          <a href="https://pypi.org/project/survey-obstacle-planner/" target="_blank" rel="noopener noreferrer">PyPI (Python)</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://github.com/flavves/survey-obstacle-web" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <span aria-hidden="true">·</span>
+          <a href="llms.txt">llms.txt</a>
+        </nav>
       </div>
     </aside>
   </div>
+
+  <noscript>
+    <section class="noscript-summary">
+      <h2>Survey Obstacle Planner — UAV Survey Mission Planner (Web &amp; Python)</h2>
+      <p>
+        Survey Obstacle Planner routes UAV/drone survey grid transects around polygon and circular exclusion obstacles
+        using 2D CSG expansion, Visibility Graph + Dijkstra shortest paths, bounded 2-Opt optimization, and automatic
+        optimal grid-angle search.
+      </p>
+      <p>
+        Enable JavaScript to use the interactive map planner, or install the Python library and CLI via
+        <code>pip install survey-obstacle-planner</code> (supports QGroundControl <code>.plan</code>, KML 2.2, GeoJSON,
+        MAVLink WPL 110, GPX 1.1, and CSV).
+      </p>
+      <p>
+        <a href="https://pypi.org/project/survey-obstacle-planner/">PyPI Package</a> ·
+        <a href="https://github.com/flavves/survey-obstacle-web">GitHub Repository</a> ·
+        <a href="llms.txt">LLM Reference (llms.txt)</a>
+      </p>
+    </section>
+  </noscript>
 
   <!-- Screen reader live status region -->
   <p id="status-region" class="visually-hidden" role="status"></p>

@@ -1,0 +1,20 @@
+{
+  "name": "Survey Obstacle Planner",
+  "short_name": "Survey Planner",
+  "description": "Obstacle-avoiding UAV survey mission planner with Visibility Graph, Dijkstra, 2-Opt, and auto-angle optimization. Supports QGroundControl .plan, KML, GeoJSON, and MAVLink WPL 110.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b111b",
+  "theme_color": "#0b111b",
+  "lang": "en",
+  "categories": ["utilities", "navigation", "productivity"],
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
