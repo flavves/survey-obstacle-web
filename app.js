@@ -620,6 +620,7 @@
       state.selectedVertexIndex = null;
       state.options.startVertexIndex = null;
       announce(dict.annSurveyCreated(state.surveyPolygon.length));
+      trackEvent('map-created', 'Survey Map Created');
     } else if (state.mode === 'obstacle-poly') {
       state.obstacles.push({
         id: nextObsId++,
@@ -929,6 +930,7 @@
     updateAutoOptimizeUI();
     recomputeAndRender();
     announce(t().annAutoOptApplied(opt.bestAngle, formatDist(opt.result.stats.totalDistance)));
+    trackEvent('auto-optimize', 'Auto-Optimize Route');
   }
 
   function clearStartCorner() {
@@ -1718,6 +1720,21 @@
     return clean || t().defaultMissionName;
   }
 
+  // Anonymous, cookieless usage counter via GoatCounter (never sends coordinates, polygons, or user data).
+  function trackEvent(eventName, title) {
+    try {
+      if (window.goatcounter && typeof window.goatcounter.count === 'function') {
+        window.goatcounter.count({
+          path: eventName,
+          title: title || eventName,
+          event: true,
+        });
+      }
+    } catch {
+      // Fail silently when offline or when blocked by privacy extensions.
+    }
+  }
+
   // =========================================================================
   // Flight / Drive Simulation Controller
   // =========================================================================
@@ -2297,6 +2314,7 @@
       recomputeAndRender();
       fitToMission();
       announce(dict.annKmlLoaded(state.obstacles.length));
+      trackEvent('map-created', 'Survey Map Created (KML Import)');
     } catch {
       el.errorBox.hidden = false;
       el.errorBox.textContent = dict.annKmlReadError;
@@ -2317,6 +2335,7 @@
     });
     downloadBlob(kml, `${baseName}.kml`, 'application/vnd.google-earth.kml+xml;charset=utf-8');
     announce(t().annDownloaded(`${baseName}.kml`));
+    trackEvent('export-kml', 'Download KML (.kml)');
   });
 
   el.btnExportPlan.addEventListener('click', () => {
@@ -2330,6 +2349,7 @@
     });
     downloadBlob(planJson, `${baseName}.plan`, 'application/json;charset=utf-8');
     announce(t().annDownloaded(`${baseName}.plan`));
+    trackEvent('export-plan', 'Download QGC .plan');
   });
 
   el.btnExportGeojson.addEventListener('click', () => {
@@ -2343,6 +2363,7 @@
     });
     downloadBlob(geojson, `${baseName}.geojson`, 'application/geo+json;charset=utf-8');
     announce(t().annDownloaded(`${baseName}.geojson`));
+    trackEvent('export-geojson', 'Download GeoJSON');
   });
 
   el.btnToggleSidebar.addEventListener('click', () => {
