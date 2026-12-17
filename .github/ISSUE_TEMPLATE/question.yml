@@ -1,0 +1,32 @@
+name: Question / Help
+description: Ask a question about using the Web App, Python API, CLI, or mission formats.
+title: "question: "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Need help planning a survey mission or integrating `survey-obstacle-planner` into your workflow? Ask away!
+        You can also check the visual **How to Use** guide in the [Live Web App](https://flavves.github.io/survey-obstacle-web/) and the [README FAQ](https://github.com/flavves/survey-obstacle-web#frequently-asked-questions).
+
+  - type: dropdown
+    id: topic
+    attributes:
+      label: Topic
+      options:
+        - Web App Usage
+        - Python Library / API
+        - CLI Usage
+        - QGroundControl / PX4 / ArduPilot / GIS Format Workflow
+        - Contributing / Local Setup
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: question
+    attributes:
+      label: Your Question
+      description: Share what you are trying to accomplish and any code, CLI commands, or mission parameters you have tried.
+    validations:
+      required: true

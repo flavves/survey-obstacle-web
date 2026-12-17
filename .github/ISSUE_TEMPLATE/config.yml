@@ -1,0 +1,17 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Live Web App & Visual Guide
+    url: https://flavves.github.io/survey-obstacle-web/
+    about: Open the interactive planner in your browser or click "How to Use" for the visual walkthrough.
+  - name: Contributing Guide (Issues & Pull Requests)
+    url: https://github.com/flavves/survey-obstacle-web/blob/main/CONTRIBUTING.md
+    about: Read our global-standard guide for local setup, tests, Conventional Commits, and Pull Requests.
+  - name: Translation Guide (Crowdin / Weblate / JSON)
+    url: https://github.com/flavves/survey-obstacle-web/blob/main/TRANSLATING.md
+    about: Add a new language or improve translations for the Web App, Python library, and CLI.
+  - name: Support & Community
+    url: https://github.com/flavves/survey-obstacle-web/blob/main/SUPPORT.md
+    about: See FAQ resources and ways to get help or support the project.
+  - name: Security Vulnerability Report (Private)
+    url: https://github.com/flavves/survey-obstacle-web/security/advisories/new
+    about: Report security vulnerabilities privately instead of opening a public issue.

@@ -6,7 +6,7 @@
 [![Tests](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml/badge.svg)](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-facc15.svg)](https://github.com/flavves/survey-obstacle-web/blob/main/LICENSE)
 
-**English** | [Türkçe](https://github.com/flavves/survey-obstacle-web/blob/main/README.tr.md) | [Live Web App](https://flavves.github.io/survey-obstacle-web/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [Translate](https://github.com/flavves/survey-obstacle-web/blob/main/TRANSLATING.md) | [LLM Reference (`llms.txt`)](https://flavves.github.io/survey-obstacle-web/llms.txt)
+**English** | [Türkçe](https://github.com/flavves/survey-obstacle-web/blob/main/README.tr.md) | [Live Web App](https://flavves.github.io/survey-obstacle-web/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [Contribute](https://github.com/flavves/survey-obstacle-web/blob/main/CONTRIBUTING.md) | [Translate](https://github.com/flavves/survey-obstacle-web/blob/main/TRANSLATING.md) | [LLM Reference (`llms.txt`)](https://flavves.github.io/survey-obstacle-web/llms.txt)
 
 ![Survey Obstacle Planner — obstacle-avoiding UAV survey transects, clearance halos, and detour routing](https://flavves.github.io/survey-obstacle-web/og-preview.png)
 
@@ -229,6 +229,15 @@ pip install -e ".[dev]"
 pytest -v
 ruff check python
 ```
+
+## Contributing & Community
+
+Everyone is always welcome to support and contribute to **Survey Obstacle Planner** — bug reports, feature ideas, sample mission edge cases, translations, documentation, and Pull Requests of any size are greatly appreciated!
+
+- **Open an Issue:** Choose a structured template ([Bug Report](https://github.com/flavves/survey-obstacle-web/issues/new?template=bug_report.yml), [Feature Request](https://github.com/flavves/survey-obstacle-web/issues/new?template=feature_request.yml), [Translation Request](https://github.com/flavves/survey-obstacle-web/issues/new?template=translation_request.yml), or [Question / Help](https://github.com/flavves/survey-obstacle-web/issues/new?template=question.yml)) on the [New Issue page](https://github.com/flavves/survey-obstacle-web/issues/new/choose).
+- **Open a Pull Request:** Follow our global-standard workflow (fork, branch naming, local checks, JS/Python algorithm parity, and Conventional Commits) in [`CONTRIBUTING.md`](https://github.com/flavves/survey-obstacle-web/blob/main/CONTRIBUTING.md).
+- **Translate the App:** Add a new language or improve translations via JSON PR, Crowdin, or Hosted Weblate — see [`TRANSLATING.md`](https://github.com/flavves/survey-obstacle-web/blob/main/TRANSLATING.md).
+- **Support & Policies:** [`SUPPORT.md`](https://github.com/flavves/survey-obstacle-web/blob/main/SUPPORT.md) · [`CODE_OF_CONDUCT.md`](https://github.com/flavves/survey-obstacle-web/blob/main/CODE_OF_CONDUCT.md) · [`SECURITY.md`](https://github.com/flavves/survey-obstacle-web/blob/main/SECURITY.md).
 
 ## Third-Party Libraries
 

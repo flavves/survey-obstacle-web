@@ -1,0 +1,58 @@
+name: Feature Request
+description: Propose a new feature, autopilot/GIS format, algorithm improvement, or UI enhancement.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea that would make **Survey Obstacle Planner** even more useful? We'd love to hear it!
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Target Area
+      description: Where would this feature belong?
+      multiple: true
+      options:
+        - Web App (Browser UI / Simulation / Controls)
+        - Core Routing Algorithm (JS & Python)
+        - Python Library API
+        - Command-Line Interface (CLI)
+        - Mission File Format Import / Export
+        - Documentation / Examples
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement & Use Case
+      description: What workflow or problem does this feature solve?
+      placeholder: Example — When exporting missions for ArduPilot / DJI / QGIS, I need ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe how you envision the feature working (UI behavior, Python API signature, CLI flags, or file format details).
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered & Additional Context (Optional)
+      description: Any workarounds, links to format specs, or mockups/screenshots.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution Interest (Optional)
+      options:
+        - label: I would like to help implement this via a Pull Request (see CONTRIBUTING.md).
+          required: false

@@ -1,0 +1,83 @@
+name: Bug Report
+description: Report a bug in the Web App, Python library, CLI, or mission format converter.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug! Please fill in the details below so we can reproduce and fix it quickly.
+        If this is a security vulnerability, please report it privately via [Security Advisories](https://github.com/flavves/survey-obstacle-web/security/advisories/new) instead.
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Component
+      description: Which part of Survey Obstacle Planner is affected?
+      options:
+        - Web App (Browser UI / Map / Simulation)
+        - JavaScript Planner Engine (planner.js)
+        - Python Library (survey-obstacle-planner)
+        - Command-Line Interface (CLI)
+        - Mission Format Import / Export (.plan, .kml, .geojson, .waypoints, .gpx, .csv)
+        - Translations / i18n
+        - Documentation / Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What Happened?
+      description: Describe the bug clearly and concisely.
+      placeholder: Example — Exporting a concave obstacle .plan file throws an error or routes across the obstacle corner...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Provide step-by-step instructions or a minimal Python/CLI command.
+      placeholder: |
+        1. Load the sample polygon and obstacle below (or run `survey-obstacle-planner route ...`)
+        2. Set clearance=2.5, spacing=15, auto_optimize=True
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: sample_data
+    attributes:
+      label: Sample Mission File, Coordinates, or Error Traceback (Optional)
+      description: Paste anonymized coordinates, a minimal `.plan` / `.kml` / `.geojson` snippet, error logs, or drag-and-drop screenshots here. Do not include sensitive or private flight locations.
+      placeholder: Paste logs, parameters, or minimal mission snippet...
+    validations:
+      required: false
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser & OS (for Web App) or Python, `survey-obstacle-planner`, and `shapely` version (for Python/CLI).
+      placeholder: e.g. Chrome 134 on Ubuntu 24.04 / Python 3.12, survey-obstacle-planner 0.2.0, shapely 2.0.7
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues to make sure this bug has not already been reported.
+          required: true
+        - label: I agree to follow this project's Code of Conduct.
+          required: true

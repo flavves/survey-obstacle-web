@@ -6,7 +6,7 @@
 [![Testler](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml/badge.svg)](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml)
 [![Lisans: MIT](https://img.shields.io/badge/License-MIT-facc15.svg)](LICENSE)
 
-[English](README.md) | **Türkçe** | [Canlı Web Uygulaması](https://flavves.github.io/survey-obstacle-web/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [Çeviriye Katkıda Bulun](TRANSLATING.md) | [LLM Referansı (`llms.txt`)](https://flavves.github.io/survey-obstacle-web/llms.txt)
+[English](README.md) | **Türkçe** | [Canlı Web Uygulaması](https://flavves.github.io/survey-obstacle-web/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [Katkıda Bulun](CONTRIBUTING.md) | [Çeviriye Katkıda Bulun](TRANSLATING.md) | [LLM Referansı (`llms.txt`)](https://flavves.github.io/survey-obstacle-web/llms.txt)
 
 ![Survey Engel Planlayıcı — engelden kaçınan İHA tarama hatları, güvenlik payları ve kaçınma bacakları](https://flavves.github.io/survey-obstacle-web/og-preview.png)
 
@@ -226,6 +226,15 @@ pip install -e ".[dev]"
 pytest -v
 ruff check python
 ```
+
+## Katkıda Bulunma ve Destek
+
+**Survey Engel Planlayıcı** projesine destek vermek isteyen herkes her zaman katkıda bulunabilir — hata bildirimleri, yeni özellik fikirleri, gerçek saha görev örnekleri, yeni dil çevirileri, dokümantasyon iyileştirmeleri ve her ölçekte Pull Request memnuniyetle karşılanır.
+
+- **Issue Açma:** [Yeni Issue sayfasından](https://github.com/flavves/survey-obstacle-web/issues/new/choose) ihtiyacınıza uygun şablonu seçin: [Hata Bildirimi (Bug Report)](https://github.com/flavves/survey-obstacle-web/issues/new?template=bug_report.yml), [Özellik İsteği (Feature Request)](https://github.com/flavves/survey-obstacle-web/issues/new?template=feature_request.yml), [Çeviri / Dil İsteği](https://github.com/flavves/survey-obstacle-web/issues/new?template=translation_request.yml) veya [Soru / Yardım](https://github.com/flavves/survey-obstacle-web/issues/new?template=question.yml).
+- **Pull Request (PR) Açma:** Fork, dal adlandırma, yerel testler (`npm test`, `pytest -v`, `ruff check python`), JS↔Python algoritma eşliği ve Conventional Commits standartları için [`CONTRIBUTING.md`](CONTRIBUTING.md) rehberini izleyin.
+- **Çeviriye Katkıda Bulunma:** JSON PR, Crowdin veya Hosted Weblate ile yeni dil eklemek / çeviri düzeltmek için [`TRANSLATING.md`](TRANSLATING.md) dosyasına bakın.
+- **Destek ve Topluluk Politikaları:** [`SUPPORT.md`](SUPPORT.md) · [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) · [`SECURITY.md`](SECURITY.md).
 
 ## Üçüncü Parti Kütüphaneler
 

@@ -1,0 +1,47 @@
+name: Translation / Language Request
+description: Request a new interface language or report a translation improvement.
+title: "i18n: "
+labels: ["i18n"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping make **Survey Obstacle Planner** accessible worldwide!
+        Currently supported languages: English (`en`), Turkish (`tr`), Spanish (`es`), French (`fr`), Azerbaijani (`az`), and German (`de`).
+        You can also contribute translations directly via JSON Pull Request, Crowdin, or Weblate — see [TRANSLATING.md](https://github.com/flavves/survey-obstacle-web/blob/main/TRANSLATING.md).
+
+  - type: dropdown
+    id: request_type
+    attributes:
+      label: Request Type
+      options:
+        - Add a new language
+        - Fix or improve an existing translation
+        - Crowdin / Weblate integration question
+    validations:
+      required: true
+
+  - type: input
+    id: language
+    attributes:
+      label: Language Name & ISO 639-1 Code
+      description: Provide the English name, native name, and two-letter ISO 639-1 code.
+      placeholder: e.g. Portuguese / Português (pt)
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Details / Suggested Corrections
+      description: List specific strings, keys (from `locales/*.json`), or notes for translators.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: volunteer
+    attributes:
+      label: Translation Contribution (Optional)
+      options:
+        - label: I can help translate or review strings for this language via PR / Crowdin / Weblate.
+          required: false
