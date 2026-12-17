@@ -103,13 +103,15 @@ python -m build
 | `locales/` & `scripts/sync-locales.mjs` | Source JSON translation files (`locales/*.json`) and bundle sync script |
 | `python/survey_obstacle_planner/` | Typed Python library (`planner.py`, `formats.py`, `geo.py`, `models.py`, `cli.py`, `i18n.py`) |
 | `cpp/` | Pure C++20 Qt-free CMake library backed by Clipper2 (`include/`, `src/`, `tests/`, `examples/`) |
+| `rust/` | Pure safe Rust crate (`#![forbid(unsafe_code)]`) backed by `clipper2-rust` |
+| `csharp/` | Pure managed C# (`.NET Standard 2.0`) library backed by `Clipper2` (`src/`, `tests/`, `examples/`) |
 | `ros2/survey_obstacle_planner_ros/` | ROS 2 `ament_python` wrapper node, launch file, and ENU/MAVROS converters |
 | `tests/` | Node.js test suite (`planner.test.js`, `i18n.test.js`, `npm-package.test.mjs`) |
 | `python/tests/` | Pytest suite (`test_planner.py`, `test_formats.py`) |
 
 Please keep these core principles in mind:
 
-- **Cross-Language Algorithm Parity:** Changes to the core routing algorithm (`planner.js`, `python/survey_obstacle_planner/planner.py`, and `cpp/src/planner.cpp`) should preserve deterministic parity across all three engines and include matching unit tests.
+- **Cross-Language Algorithm Parity:** Changes to the core routing algorithm (`planner.js`, `python/survey_obstacle_planner/planner.py`, `cpp/src/planner.cpp`, `rust/src/planner.rs`, and `csharp/src/SurveyObstaclePlanner/SurveyPlanner.cs`) should preserve deterministic parity across all engines and include matching unit tests.
 - **Minimal Dependencies & Offline-First:** Keep the browser app static with no backend requirement, and keep the Python package runtime dependency limited to `shapely>=2.0` unless explicitly approved in an issue.
 - **Translations:** Edit only `locales/*.json` (and `locales/languages.json` when adding a language), then run `npm run sync-locales` to regenerate `locales/bundle.js` and `python/survey_obstacle_planner/locales.json`. Never hand-edit generated bundles. See [TRANSLATING.md](TRANSLATING.md).
 - **Code Style & Typing:**

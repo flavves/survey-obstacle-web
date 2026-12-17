@@ -4,6 +4,13 @@ All notable changes to **Survey Obstacle Planner** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-17
+
+### Added
+- **Pure Safe Rust Crate (`rust/` — `survey-obstacle-planner`):** 100% safe Rust (`#![forbid(unsafe_code)]`) port backed by `clipper2-rust` (zero C/C++ FFI; Linux/macOS/Windows/ARM/`wasm32` compatible) with exact deterministic parity across all routing, optimization, coverage guard, camera GSD, multi-battery split, simulation track, and KML/GeoJSON/QGC `.plan`/WPL 110 exporters.
+- **Pure C# / .NET Standard 2.0 Library (`csharp/` — `SurveyObstaclePlanner`):** 100% pure managed C# library backed by `Clipper2` NuGet (zero native DLLs; Mission Planner `.NET Framework 4.7.2+`, Unity, MAUI, and `.NET 6/8/9+` compatible) with xUnit parity tests and NuGet packaging metadata.
+- **README & Release Automation:** Added live `npm` version badges to `README.md` and `README.tr.md`, added Rust & C# CI test jobs in `test.yml`, synced `rust/Cargo.toml` and `SurveyObstaclePlanner.csproj` in `scripts/auto_version.py`, and added optional `crates.io` (`CARGO_REGISTRY_TOKEN`) and `NuGet.org` (`NUGET_API_KEY`) publish jobs.
+
 ## [0.4.0] - 2026-12-17
 
 ### Added

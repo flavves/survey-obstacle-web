@@ -97,6 +97,12 @@ def update_version_files(new_version: str, root: Path = ROOT) -> list[str]:
         ),
         ("package.json", r'(^\s*"version":\s*")[^"]+(")', rf"\g<1>{new_version}\g<2>"),
         ("cpp/CMakeLists.txt", r'(^\s*VERSION\s+)[0-9]+\.[0-9]+\.[0-9]+', rf"\g<1>{new_version}"),
+        ("rust/Cargo.toml", r'(^version\s*=\s*")[^"]+(")', rf"\g<1>{new_version}\g<2>"),
+        (
+            "csharp/src/SurveyObstaclePlanner/SurveyObstaclePlanner.csproj",
+            r'(<Version>)[^<]+(</Version>)',
+            rf"\g<1>{new_version}\g<2>",
+        ),
         (
             "ros2/survey_obstacle_planner_ros/package.xml",
             r'(<version>)[^<]+(</version>)',

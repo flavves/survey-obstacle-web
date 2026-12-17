@@ -1,17 +1,18 @@
 # Survey Obstacle Planner
 
 [![PyPI version](https://img.shields.io/pypi/v/survey-obstacle-planner.svg)](https://pypi.org/project/survey-obstacle-planner/)
+[![npm version](https://img.shields.io/npm/v/survey-obstacle-planner.svg)](https://www.npmjs.com/package/survey-obstacle-planner)
 [![Python versions](https://img.shields.io/pypi/pyversions/survey-obstacle-planner.svg)](https://pypi.org/project/survey-obstacle-planner/)
 [![Live Web App](https://img.shields.io/badge/Live%20Web%20App-planner.batuhanokmen.com-22c55e)](https://planner.batuhanokmen.com/)
 [![Tests](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml/badge.svg)](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml)
 [![Translate on Crowdin](https://img.shields.io/badge/Translate-Crowdin-2e3340?logo=crowdin)](https://crowdin.com/project/survey-obstacle-planner)
 [![License: MIT](https://img.shields.io/badge/License-MIT-facc15.svg)](https://github.com/flavves/survey-obstacle-web/blob/main/LICENSE)
 
-**English** | [Türkçe](https://github.com/flavves/survey-obstacle-web/blob/main/README.tr.md) | [Live Web App](https://planner.batuhanokmen.com/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [Contribute](https://github.com/flavves/survey-obstacle-web/blob/main/CONTRIBUTING.md) | [Translate on Crowdin](https://crowdin.com/project/survey-obstacle-planner)
+**English** | [Türkçe](https://github.com/flavves/survey-obstacle-web/blob/main/README.tr.md) | [Live Web App](https://planner.batuhanokmen.com/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [npm](https://www.npmjs.com/package/survey-obstacle-planner) | [Contribute](https://github.com/flavves/survey-obstacle-web/blob/main/CONTRIBUTING.md) | [Translate on Crowdin](https://crowdin.com/project/survey-obstacle-planner)
 
 ![Survey Obstacle Planner — obstacle-avoiding UAV survey transects, clearance halos, and detour routing](https://planner.batuhanokmen.com/og-preview.png)
 
-**Survey Obstacle Planner** (`survey-obstacle-planner`) is an open-source, deterministic **UAV / drone survey mission planner and multi-format flight-plan converter** that routes parallel survey transects around polygon and circular exclusion obstacles — available as a **zero-backend browser application** ([planner.batuhanokmen.com](https://planner.batuhanokmen.com/)), **Python library & CLI (`PyPI`)**, **JavaScript / TypeScript package (`npm`)**, **pure C++20 Qt-free library (`CMake`)**, and **ROS 2 wrapper node (`ament_python`)**.
+**Survey Obstacle Planner** (`survey-obstacle-planner`) is an open-source, deterministic **UAV / drone survey mission planner and multi-format flight-plan converter** that routes parallel survey transects around polygon and circular exclusion obstacles — available as a **zero-backend browser application** ([planner.batuhanokmen.com](https://planner.batuhanokmen.com/)), **Python library & CLI (`PyPI`)**, **JavaScript / TypeScript package (`npm`)**, **pure C++20 Qt-free library (`CMake`)**, **pure safe Rust crate (`rust/`)**, **pure C# / .NET Standard 2.0 library (`csharp/`)**, and **ROS 2 wrapper node (`ament_python`)**.
 
 Design your survey area and no-fly obstacles in any standard GCS or GIS tool (**QGroundControl `.plan`**, **KML 2.2**, **GeoJSON**, **MAVLink WPL 110**), automatically compute the shortest collision-free route (with Visibility Graph + Dijkstra + 2-Opt + automatic optimal grid-angle search), and export ready-to-fly missions for **PX4**, **ArduPilot**, **QGroundControl**, **Mission Planner**, **QGIS**, **Google Earth**, or **DJI** workflows.
 
@@ -21,7 +22,7 @@ Design your survey area and no-fly obstacles in any standard GCS or GIS tool (**
 - **Auto-Optimal Grid Angle & 2-Opt Route Shortening:** Searches polygon and obstacle edge orientations with 1° fine refinement and bounded 2-Opt segment reordering to minimize total flight distance and battery consumption.
 - **Boundary Inset & Per-Corner Control:** Shrink the entire survey boundary inward uniformly, adjust individual corners inward/outward, pin a starting corner, or clear the selection at any time.
 - **Autopilot-Ready Camera Triggers:** Emits `MAV_CMD_DO_SET_CAM_TRIGG_DIST` (`206`) ON at `SURVEY_ENTRY` and OFF at `SURVEY_EXIT` and during obstacle detours so cameras never waste frames while bypassing hazards.
-- **Lightweight & Deterministic:** Identical results across browser/Node.js JavaScript (`planner.js` + `ClipperLib`), Python (`shapely>=2.0`), and pure Qt-free C++20 (`Clipper2`) — no `pyproj`, GDAL, Qt, or cloud backend required.
+- **Lightweight & Deterministic:** Identical results across browser/Node.js JavaScript (`planner.js` + `ClipperLib`), Python (`shapely>=2.0`), pure Qt-free C++20 (`Clipper2`), pure safe Rust (`clipper2-rust`), and pure managed C# `.NET Standard 2.0` (`Clipper2`) — no `pyproj`, GDAL, Qt, or cloud backend required.
 
 ## Supported Formats
 
@@ -227,6 +228,61 @@ ros2 launch survey_obstacle_planner_ros planner.launch.py auto_optimize:=true fr
 
 See [`ros2/survey_obstacle_planner_ros/README.md`](https://github.com/flavves/survey-obstacle-web/blob/main/ros2/survey_obstacle_planner_ros/README.md) for topic definitions and launch parameters.
 
+## Pure Rust Crate (`rust/`)
+
+100% safe Rust (`#![forbid(unsafe_code)]`) implementation under [`rust/`](https://github.com/flavves/survey-obstacle-web/tree/main/rust) powered by **`clipper2-rust`** (zero C/C++ FFI; compiles cleanly on Linux, macOS, Windows, ARM, and `wasm32`):
+
+```bash
+cargo test --manifest-path rust/Cargo.toml
+cargo run --manifest-path rust/Cargo.toml --example basic_survey
+```
+
+```rust
+use survey_obstacle_planner::{
+    export_qgc_plan, optimize_mission, GeoPoint, MissionInput, Obstacle, OptimizeOptions, SurveyOptions,
+};
+
+let mission = MissionInput {
+    survey_polygon: vec![
+        GeoPoint::new(37.9512, 32.5648),
+        GeoPoint::new(37.9514, 32.5675),
+        GeoPoint::new(37.9498, 32.5677),
+        GeoPoint::new(37.9496, 32.5650),
+    ],
+    obstacles: vec![Obstacle::circle(GeoPoint::new(37.9505, 32.5663), 18.0, "Tower")],
+    options: SurveyOptions { spacing: 18.0, clearance: 2.0, ..SurveyOptions::default() },
+    ..MissionInput::default()
+};
+let opt = optimize_mission(&mission, &OptimizeOptions::default());
+let qgc_plan = export_qgc_plan(&opt.result, &mission);
+```
+
+See [`rust/README.md`](https://github.com/flavves/survey-obstacle-web/blob/main/rust/README.md) for full crate usage.
+
+## Pure C# / .NET Library (`csharp/`)
+
+100% pure managed C# (`.NET Standard 2.0`) implementation under [`csharp/`](https://github.com/flavves/survey-obstacle-web/tree/main/csharp) powered by **`Clipper2`** — zero native binaries, compatible with **Mission Planner** (.NET Framework 4.7.2/4.8), **Unity**, **MAUI**, **Avalonia/WPF**, and **.NET 6 / 8 / 9+**:
+
+```bash
+dotnet test csharp/tests/SurveyObstaclePlanner.Tests/SurveyObstaclePlanner.Tests.csproj -c Release
+dotnet run --project csharp/examples/BasicSurvey/BasicSurvey.csproj -c Release
+```
+
+```csharp
+using SurveyObstaclePlanner;
+
+var mission = new MissionInput
+{
+    SurveyPolygon = { new GeoPoint(37.9512, 32.5648), new GeoPoint(37.9514, 32.5675), new GeoPoint(37.9498, 32.5677), new GeoPoint(37.9496, 32.5650) },
+    Obstacles = { new CircleObstacle(new GeoPoint(37.9505, 32.5663), 18.0, "Tower") },
+    Options = new SurveyOptions { Spacing = 18.0, Clearance = 2.0 },
+};
+OptimizationResult opt = SurveyPlanner.OptimizeSurvey(mission);
+string qgcPlan = MissionExporter.ExportQgcPlan(opt.Result, mission);
+```
+
+See [`csharp/README.md`](https://github.com/flavves/survey-obstacle-web/blob/main/csharp/README.md) for NuGet packaging and integration.
+
 ## Web Application
 
 Open the interactive planner directly in your browser at **[planner.batuhanokmen.com](https://planner.batuhanokmen.com/)** — no installation or backend required (desktop & mobile friendly):
@@ -274,10 +330,10 @@ Both the browser engine (`planner.js`) and the Python library (`survey_obstacle_
 6. **Bounded 2-Opt Optimization (`optimize_order`):** Reorders clipped segments with cached visibility-graph costs and Euclidean lower-bound pruning to minimize repeated obstacle crossings while preserving coverage and entry/exit endpoints.
 7. **Automatic Optimal Angle Search & Home/RTL Routing:** Evaluates geometry-aligned edge angles and a coarse-to-fine `1°` sweep to minimize total flight distance, and routes `Home → Entry` / `Exit → Home` through the same visibility planner.
 
-| Benchmark Scenario | JavaScript / TS (`npm`) | Python (`PyPI`) | Pure C++20 (`cpp/`, Qt-Free) |
-| --- | --- | --- | --- |
-| 100×100 m square + 80×20 m central barrier (`spacing=10 m`, `clearance=2 m`, 2-Opt) | `1092.5 m` · `806.4 m` cov · **-24.3%** (`40 WP`) | `1092.5 m` · `806.4 m` cov · **-24.3%** (`40 WP`) | `1092.5 m` · `806.4 m` cov · **-24.3%** (`40 WP`) |
-| 250×180 m field + barn + 22 m tree circle + Home (`auto_optimize=True`) | `87°` · `3025.86 m` (**-241.5 m / -7.4%**) | `87°` · `3025.86 m` (**-241.5 m / -7.4%**) | `87°` · `3025.86 m` (**-241.5 m / -7.4%**) |
+| Benchmark Scenario | JS / TS (`npm`) | Python (`PyPI`) | Pure C++20 (`cpp/`) | Pure Rust (`rust/`) | Pure C# (`csharp/`) |
+| --- | --- | --- | --- | --- | --- |
+| 100×100 m + 80×20 m barrier (`s=10 m`, `c=2 m`, 2-Opt) | `1092.5 m` · `806.4 m` cov (**-24.3%**) | `1092.5 m` · `806.4 m` cov (**-24.3%**) | `1092.5 m` · `806.4 m` cov (**-24.3%**) | `1092.5 m` · `806.4 m` cov (**-24.3%**) | `1092.5 m` · `806.4 m` cov (**-24.3%**) |
+| 250×180 m field + barn + 22 m tree + Home (`auto_optimize`) | `87°` · `3025.86 m` (**-241.5 m**) | `87°` · `3025.86 m` (**-241.5 m**) | `87°` · `3025.86 m` (**-241.5 m**) | `87°` · `3025.86 m` (**-241.5 m**) | `87°` · `3025.86 m` (**-241.5 m**) |
 
 ## Frequently Asked Questions
 
@@ -311,6 +367,12 @@ ruff check python ros2/survey_obstacle_planner_ros
 cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release
 cmake --build cpp/build -j
 ctest --test-dir cpp/build --output-on-failure
+
+# Build and test the pure safe Rust crate
+cargo test --manifest-path rust/Cargo.toml
+
+# Build and test the pure C# / .NET Standard 2.0 library
+dotnet test csharp/tests/SurveyObstaclePlanner.Tests/SurveyObstaclePlanner.Tests.csproj -c Release
 ```
 
 ## Contributing & Community
@@ -325,7 +387,8 @@ Everyone is always welcome to support and contribute to **Survey Obstacle Planne
 ## Third-Party Libraries
 
 - [Shapely](https://shapely.readthedocs.io/) — BSD-3-Clause License (Python geometry backend)
-- [Clipper2](https://github.com/AngusJohnson/Clipper2) — Boost Software License 1.0 (pure C++20 geometry backend)
+- [Clipper2](https://github.com/AngusJohnson/Clipper2) — Boost Software License 1.0 (pure C++20 and C# geometry backend)
+- [clipper2-rust](https://crates.io/crates/clipper2-rust) — Boost Software License 1.0 (pure safe Rust geometry backend)
 - [Leaflet](https://leafletjs.com/) — BSD-2-Clause License (`vendor/leaflet.*`, web map)
 - [clipper-lib](https://sourceforge.net/projects/jsclipper/) — Boost Software License 1.0 (`vendor/clipper.js`, browser/Node.js geometry backend)
 
