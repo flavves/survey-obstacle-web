@@ -76,7 +76,6 @@ Documentation = "https://github.com/flavves/survey-obstacle-web#readme"
 Repository = "https://github.com/flavves/survey-obstacle-web"
 Changelog = "https://github.com/flavves/survey-obstacle-web/blob/main/CHANGELOG.md"
 Issues = "https://github.com/flavves/survey-obstacle-web/issues"
-"LLM Reference" = "https://flavves.github.io/survey-obstacle-web/llms.txt"
 
 [tool.setuptools.packages.find]
 where = ["python"]
