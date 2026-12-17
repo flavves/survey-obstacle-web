@@ -1,58 +1,176 @@
 # Survey Obstacle Planner
 
-**English** | [Türkçe](README.tr.md)
+**English** | [Türkçe](https://github.com/flavves/survey-obstacle-web/blob/main/README.tr.md)
 
-A standalone, browser-based UAV survey mission planner that automatically routes grid transects around polygon and circular exclusion obstacles — no installation, backend server, or desktop GCS required.
+Obstacle-avoiding UAV survey mission planner available both as a **standalone web application** ([Live Demo](https://flavves.github.io/survey-obstacle-web/)) and as a **Python library & CLI** (`survey-obstacle-planner`).
 
-## Features
+Create your survey boundary and exclusion obstacles in any standard GCS or GIS format (QGroundControl `.plan`, KML, GeoJSON, MAVLink WPL 110), run the obstacle-avoiding routing algorithm, and export the collision-free mission in the format your autopilot or mapping workflow expects.
+
+## Supported Formats
+
+| Format | Identifier(s) | Extension | Input | Output |
+| --- | --- | --- | :---: | :---: |
+| **QGroundControl Mission** | `plan`, `qgc` | `.plan` | Yes | Yes |
+| **KML 2.2** (Google Earth / QGIS / DJI) | `kml` | `.kml` | Yes | Yes |
+| **GeoJSON** (RFC 7946) | `geojson`, `json` | `.geojson` | Yes | Yes |
+| **MAVLink Waypoints** (`QGC WPL 110`) | `waypoints`, `wpl`, `mavlink` | `.waypoints` | Yes | Yes |
+| **GPX 1.1** | `gpx` | `.gpx` | — | Yes |
+| **CSV** | `csv` | `.csv` | — | Yes |
+
+## Python Library & CLI
+
+### Installation
+
+```bash
+pip install survey-obstacle-planner
+```
+
+### Quick Start — Route a Standard Mission File
+
+Pass a QGroundControl `.plan`, `.kml`, `.geojson`, or `.waypoints` file and receive the obstacle-avoiding mission in any supported output format:
+
+```python
+from survey_obstacle_planner import route_mission, convert_mission
+
+# 1. Load a QGC .plan with Survey + GeoFence obstacles, re-route around them, and save as .plan
+routed = route_mission(
+    "field.plan",
+    output_path="field_safe.plan",
+    clearance=2.5,       # safety buffer around obstacles (m)
+    boundary_inset=3.0,  # inward survey boundary shrink (m)
+)
+
+print(f"Transects: {routed.stats.transect_count}")
+print(f"Total distance: {routed.stats.total_distance:.1f} m")
+print(f"Saved by 2-Opt: {routed.stats.saved_by_2opt:.1f} m ({routed.stats.saved_by_2opt_percent:.1f}%)")
+
+# Export the same routed mission to additional formats
+routed.save("field_safe.kml")
+routed.save("field_safe.waypoints")  # MAVLink QGC WPL 110
+gpx_xml = routed.export("gpx")
+
+# 2. Convert directly between standard formats (with obstacle avoidance enabled by default)
+kml_text = convert_mission("field.plan", to_format="kml", output_path="field_safe.kml")
+
+# Convert without obstacle avoidance (preserves fence metadata)
+raw_wpl = convert_mission("field.plan", to_format="waypoints", reroute=False)
+```
+
+### Programmatic Planning (Without Files)
+
+```python
+from survey_obstacle_planner import (
+    CircleObstacle,
+    GeoPoint,
+    PolygonObstacle,
+    SurveyOptions,
+    plan_survey,
+)
+
+survey_polygon = [
+    GeoPoint(47.397742, 8.545594),
+    GeoPoint(47.397742, 8.546920),
+    GeoPoint(47.396843, 8.546920),
+    GeoPoint(47.396843, 8.545594),
+]
+
+obstacles = [
+    PolygonObstacle(
+        name="Building",
+        vertices=[
+            GeoPoint(47.39745, 8.54605),
+            GeoPoint(47.39745, 8.54645),
+            GeoPoint(47.39715, 8.54645),
+            GeoPoint(47.39715, 8.54605),
+        ],
+    ),
+    CircleObstacle(name="Tower", center=GeoPoint(47.39720, 8.54665), radius=12.0),
+]
+
+result = plan_survey(
+    survey_polygon=survey_polygon,
+    obstacles=obstacles,
+    options=SurveyOptions(
+        grid_angle=15.0,
+        spacing=15.0,
+        clearance=2.0,
+        boundary_inset=4.0,
+        vertex_offsets=[6.0, 0.0, 0.0, 0.0],  # extra shrink on corner 0
+        start_vertex_index=0,                 # start from corner 0
+        altitude=35.0,
+        optimize_order=True,
+    ),
+)
+
+if result.ok:
+    for wp in result.waypoints:
+        print(wp.seq, wp.coord.lat, wp.coord.lon, wp.coord_type.value)
+```
+
+### Command-Line Interface
+
+```bash
+# Re-route a QGroundControl .plan around its GeoFence obstacles and export KML
+survey-obstacle-planner route field.plan -o field_safe.kml --clearance 2.5 --inset 3
+
+# Convert KML -> MAVLink WPL 110 with custom spacing and start corner
+survey-obstacle-planner convert field.kml -o mission.waypoints --spacing 18 --start-vertex 2
+
+# Convert without re-routing around obstacles
+survey-obstacle-planner convert field.plan -o preview.geojson --no-reroute
+```
+
+## Web Application
+
+Open the interactive planner directly in your browser at **[flavves.github.io/survey-obstacle-web](https://flavves.github.io/survey-obstacle-web/)** — no installation or backend required:
 
 - **Interactive Map Drawing & Editing:** Draw a survey area polygon, add convex or concave polygon obstacles, place circular obstacles, and set an optional Home / RTL point. Click and drag any obstacle directly to reposition it in real time, drag vertices to reshape, click edge midpoints to insert vertices, or right-click to remove them.
+- **Boundary Inset, Per-Corner Shrink/Expand & Click-to-Start:** Shrink the entire survey boundary inward uniformly, click any corner to adjust its individual shrink/expand offset, or click a corner to start the survey directly from it.
 - **Live Flight / Route Simulation:** Play back the full mission with an animated heading-aligned vehicle marker, color-coded flown trail (coverage vs. obstacle detour vs. approach/RTL), pulsing next-waypoint target ring, waypoint-by-waypoint stepping, timeline scrubbing, `1×–10×` speed control, and optional vehicle camera follow.
-- **Real-Time Mission Controls:** Adjust grid angle, transect spacing, obstacle safety clearance, inward survey boundary inset (uniform or per-corner shrink/expand), turnaround extension, flight altitude, entry corner (or click any polygon corner to start directly from it), 90° cross-grid refly, alternate transects, Hover & Capture mode, and 2-Opt route shortening with instant visual feedback.
-- **Import & Export:**
-  - **KML 2.2 (`.kml`):** Exports the complete flight path, active coverage transects, obstacle detour legs, numbered waypoints, survey boundary, and exclusion obstacles in organized folders (compatible with Google Earth, QGIS, DJI Pilot, and GCS tools).
-  - **QGroundControl (`.plan`):** Exports MAVLink navigation waypoints, camera trigger commands, and GeoFence obstacles.
-  - **GeoJSON (`.geojson`)** and **KML Polygon Import** (load an existing `.kml` boundary directly onto the map).
-- **Bilingual Interface (`EN` / `TR`):** Instant language switching in the top bar, persisted automatically in browser storage.
-- **Basemap Options:** Switch between Satellite imagery (Esri World Imagery), Street map (OpenStreetMap), and an offline dark coordinate grid.
-
-## How to Use
-
-1. **Define the Survey Area:** Start from one of the built-in presets, import an existing `.kml` polygon, or click **Survey Area** in the toolbar to draw your own boundary on the map.
-2. **Place Obstacles:** Use **Polygon Obstacle** or **Circle Obstacle** to mark no-fly structures, trees, towers, or terrain hazards. Optionally place a **Home** pin to route takeoff and return legs around obstacles as well.
-3. **Tune Parameters:** Set grid angle, transect spacing, clearance buffer (default `2.0 m`), turnaround distance, flight altitude, and entry corner in the side panel.
-4. **Download the Route:** Enter a mission name and click **Download KML (`.kml`)**, **QGC `.plan`**, or **GeoJSON**.
+- **Real-Time Mission Controls:** Adjust grid angle, transect spacing, obstacle safety clearance, turnaround extension, flight altitude, entry corner, 90° cross-grid refly, alternate transects, Hover & Capture mode, and 2-Opt route shortening with instant visual feedback.
+- **Import & Export:** Download KML 2.2 (`.kml`), QGroundControl (`.plan`), or GeoJSON (`.geojson`), and import existing `.kml` polygons directly onto the map.
+- **Bilingual Interface (`EN` / `TR`)** and **Multiple Basemaps** (Satellite, OpenStreetMap, Offline Dark Grid).
 
 ## Algorithm Overview
 
-All geometry and routing runs client-side in `planner.js`:
+Both the browser engine (`planner.js`) and the Python library (`survey_obstacle_planner`) implement the exact same deterministic pipeline:
 
 1. **WGS84 → Local NED Projection:** Converts geographic coordinates into a local metric tangent plane.
-2. **2D CSG Obstacle Expansion (`ClipperLib`):** Expands polygon obstacles outward with miter joins (`clearance + 0.1 m`), approximates circular obstacles with grid-aligned circumscribed octagons (`8` sides), and unions all overlapping obstacles into a single clean obstacle region.
-3. **Parametric Clipping (`SurveyPathPlanner.clip`):** Clips coverage transects against `surveyArea \ obstacles` and turnaround extensions against `flightArea \ obstacles`, handling concave shapes, multiple obstacles, and collinear edges accurately.
-4. **Visibility Graph + Dijkstra (`shortestPath`):** Lazily builds a visibility graph over the vertices of the free flight space and finds the guaranteed shortest collision-free detour between consecutive segments.
-5. **Bounded 2-Opt Optimization (`optimizeOrder`):** Reorders clipped segments with cached visibility-graph costs and Euclidean lower-bound pruning to minimize repeated obstacle crossings while preserving coverage and entry/exit endpoints.
-6. **Approach & RTL Routing:** Uses the same visibility planner to route legs between the Home point and the survey entry/exit safely around nearby obstacles.
+2. **2D CSG Obstacle Expansion:** Expands polygon obstacles outward with miter joins (`clearance + 0.1 m`), approximates circular obstacles with grid-aligned circumscribed octagons (`8` sides), and unions all overlapping obstacles into a single clean obstacle region (`ClipperLib` in JS, `Shapely` in Python).
+3. **Boundary Inset & Per-Corner Offset:** Applies uniform inward inset or per-vertex normal-bisector shrink/expand with positive-winding self-intersection protection.
+4. **Parametric Clipping (`SurveyPathPlanner.clip`):** Clips coverage transects against `surveyArea \ obstacles` and turnaround extensions against `flightArea \ obstacles`, handling concave shapes, multiple obstacles, and collinear edges accurately.
+5. **Visibility Graph + Dijkstra (`shortest_path`):** Lazily builds a visibility graph over the vertices of the free flight space and finds the guaranteed shortest collision-free detour between consecutive segments.
+6. **Bounded 2-Opt Optimization (`optimize_order`):** Reorders clipped segments with cached visibility-graph costs and Euclidean lower-bound pruning to minimize repeated obstacle crossings while preserving coverage and entry/exit endpoints.
+7. **Approach & RTL Routing:** Uses the same visibility planner to route legs between the Home point and the survey entry/exit safely around nearby obstacles.
 
-## Running Locally & Testing
+## Local Development & Testing
 
-No build step is needed — open `index.html` directly in a modern browser or serve the folder locally:
+Serve the web app locally:
 
 ```bash
 npm run serve
 ```
 
-Run the automated algorithm test suite (Node.js 18+):
+Run the JavaScript algorithm tests (Node.js 18+):
 
 ```bash
 npm test
 ```
 
+Run the Python library tests and linter:
+
+```bash
+pip install -e ".[dev]"
+pytest -v
+ruff check python
+```
+
 ## Third-Party Libraries
 
-- [Leaflet](https://leafletjs.com/) — BSD-2-Clause License (`vendor/leaflet.*`)
-- [clipper-lib](https://sourceforge.net/projects/jsclipper/) — Boost Software License 1.0 (`vendor/clipper.js`)
+- [Shapely](https://shapely.readthedocs.io/) — BSD-3-Clause License (Python geometry backend)
+- [Leaflet](https://leafletjs.com/) — BSD-2-Clause License (`vendor/leaflet.*`, web map)
+- [clipper-lib](https://sourceforge.net/projects/jsclipper/) — Boost Software License 1.0 (`vendor/clipper.js`, browser geometry backend)
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](https://github.com/flavves/survey-obstacle-web/blob/main/LICENSE).

@@ -1,0 +1,78 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "survey-obstacle-planner"
+version = "0.1.0"
+description = "Obstacle-avoiding UAV survey mission planner (Visibility Graph + Dijkstra + 2-Opt) with QGC .plan, KML, GeoJSON, MAVLink WPL 110, GPX, and CSV conversion."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+  { name = "Batuhan" },
+]
+keywords = [
+  "uav",
+  "drone",
+  "survey",
+  "mission-planner",
+  "obstacle-avoidance",
+  "qgroundcontrol",
+  "mavlink",
+  "kml",
+  "geojson",
+  "visibility-graph",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: GIS",
+  "Typing :: Typed",
+]
+dependencies = [
+  "shapely>=2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.6",
+  "build>=1.2",
+]
+
+[project.scripts]
+survey-obstacle-planner = "survey_obstacle_planner.cli:main"
+
+[project.urls]
+Homepage = "https://flavves.github.io/survey-obstacle-web/"
+Repository = "https://github.com/flavves/survey-obstacle-web"
+Issues = "https://github.com/flavves/survey-obstacle-web/issues"
+
+[tool.setuptools.packages.find]
+where = ["python"]
+include = ["survey_obstacle_planner*"]
+
+[tool.setuptools.package-data]
+survey_obstacle_planner = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["python/tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py39"
+src = ["python"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501", "RUF001"]
