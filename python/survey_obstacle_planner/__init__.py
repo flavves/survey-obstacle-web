@@ -24,6 +24,7 @@ from .geo import (
     geo_azimuth,
     geo_distance,
 )
+from .i18n import SUPPORTED_LANGUAGES
 from .models import (
     CircleObstacle,
     CoordType,
@@ -56,7 +57,7 @@ from .planner import (
     sample_simulation_track,
 )
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 
 __all__ = [
     "CIRCLE_SIDES",
@@ -64,6 +65,7 @@ __all__ = [
     "GEOMETRY_TOLERANCE",
     "MAX_TRANSECT_COUNT",
     "ROUTING_TOLERANCE",
+    "SUPPORTED_LANGUAGES",
     "CircleObstacle",
     "CoordType",
     "EntryLocation",

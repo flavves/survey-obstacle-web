@@ -6,453 +6,110 @@
   const L = window.L;
 
   // =========================================================================
-  // Internationalization (EN / TR)
+  // Internationalization (Standard JSON Locales: EN / TR / ES / FR / AZ / DE)
   // =========================================================================
 
-  const I18N = {
-    en: {
-      pageTitle: 'Survey Obstacle Planner — UAV Survey Route Planner with Obstacle Avoidance (Web & Python)',
-      pageDescription:
-        'Free open-source UAV/drone survey mission planner and Python library (survey-obstacle-planner) with Visibility Graph + Dijkstra + 2-Opt obstacle avoidance, auto-optimal grid angle, and QGroundControl .plan, KML, GeoJSON, MAVLink WPL 110, GPX, and CSV export.',
-      appTitle: 'Survey Obstacle Planner',
-      projectLinksAria: 'Project links',
-      btnGuide: 'How to Use',
-      btnGuideTitle: 'Open visual How to Use guide',
-      guideTitle: 'How to Use Survey Obstacle Planner',
-      guideSubtitle: '4 quick visual steps — from drawing obstacles to exporting a flight-ready mission.',
-      guideCloseAria: 'Close guide',
-      guideStep1Title: 'Draw Survey Area & Place Obstacles',
-      guideStep1Desc:
-        'Pick a preset, import a .kml polygon, or draw your own Survey Area, Polygon Obstacles, Circle Obstacles, and Home point from the top toolbar. Drag any obstacle body directly to reposition it, drag corners to reshape, click edge midpoints to insert a vertex, or right-click a corner to delete it.',
-      guideStep1Alt:
-        'Overview of the interactive map with survey area, polygon and circular obstacles, yellow coverage transects, and cyan obstacle detour routes',
-      guideStep2Title: 'Create the Optimal Route in One Click',
-      guideStep2Desc:
-        'Click Create Optimal Route to automatically search grid angles and entry corners for the shortest collision-free flight distance. If you adjust any slider or move an obstacle, the button switches to inactive; click it again anytime to return to the optimal route.',
-      guideStep2Alt:
-        'Animated demo showing Create Optimal Route activating, shortening the mission distance automatically, turning passive on manual angle edits, and re-optimizing on click',
-      guideStep3Title: 'Boundary Inset, Corner Resize & Start Corner',
-      guideStep3Desc:
-        'Use Boundary Inset (Shrink) to pull all survey edges inward safely. Click any numbered polygon corner on the map to start the route directly from that corner and shrink or expand just that corner. Click Clear Start or Clear Selection anytime to remove the pinned start corner.',
-      guideStep3Alt:
-        'Animated demo showing uniform boundary inset shrinking, clicking Corner #1 to adjust its offset individually, and clearing the start corner selection',
-      guideStep4Title: 'Simulate the Flight & Export (Web or Python)',
-      guideStep4Desc:
-        'Press Simulate at the bottom bar to watch the vehicle fly Approach, Survey Coverage, Obstacle Detour, and Return (RTL) legs at 1×–10× speed or scrub the timeline. Export ready-to-fly KML, QGC .plan, or GeoJSON files — or automate conversions in Python.',
-      guideStep4Alt:
-        'Animated demo of the UAV flight simulation traversing approach, yellow coverage transects, cyan obstacle detours, and return-to-launch',
-      guidePythonLabel: 'Python Library & CLI (QGC .plan · KML · GeoJSON · WPL 110 · GPX · CSV)',
-      guidePythonAria: 'Python installation and usage example',
-      guideDoneBtn: 'Start Planning',
-      mapStageAria: 'Interactive mission map',
-      mapCanvasAria: 'Survey and obstacle drawing map',
-      toolbarAria: 'Map drawing tools',
-      drawModesAria: 'Drawing modes',
-      viewActionsAria: 'View actions',
-      legendAria: 'Map legend',
-      basemapAria: 'Base map layer',
-      sidebarAria: 'Mission parameters and export',
-      langAria: 'Language',
-      togglePanelAria: 'Toggle panel',
-      statsAria: 'Route statistics',
-      quickAnglesAria: 'Quick angles',
-      ariaAngle: 'Grid angle degrees',
-      ariaSpacing: 'Transect spacing meters',
-      ariaClearance: 'Obstacle clearance meters',
-      ariaBoundaryInset: 'Survey boundary inward margin meters',
-      ariaTurnaround: 'Turnaround distance meters',
-      ariaAltitude: 'Flight altitude meters',
-      cornerInspectorAria: 'Selected polygon corner controls',
-      cornerCloseAria: 'Close corner controls',
-      cornerOffsetAria: 'Selected corner shrink or expand meters',
-      toolSelect: 'Select',
-      toolSelectTitle: 'Select and drag vertices (Esc)',
-      toolSurvey: 'Survey Area',
-      toolSurveyTitle: 'Draw a new survey area polygon',
-      toolObsPoly: 'Polygon Obstacle',
-      toolObsPolyTitle: 'Add polygon obstacle (exclusion fence)',
-      toolObsCircle: 'Circle Obstacle',
-      toolObsCircleTitle: 'Add circular obstacle',
-      toolHome: 'Home',
-      toolHomeTitle: 'Place takeoff / return (Home) point',
-      toolFit: 'Fit',
-      toolFitTitle: 'Fit map to mission',
-      toolClear: 'Clear',
-      toolClearTitle: 'Clear survey area and all obstacles',
-      drawUndo: 'Undo',
-      drawFinish: 'Finish (Enter)',
-      drawCancel: 'Cancel (Esc)',
-      legendCoverage: 'Survey Transect',
-      legendTransit: 'Obstacle Detour',
-      legendObstacle: 'Obstacle',
-      legendClearance: 'Clearance',
-      legendHome: 'Home / RTL',
-      basemapSatellite: 'Satellite',
-      basemapStreet: 'Street',
-      basemapGrid: 'Grid',
-      statTotalDist: 'Total Distance',
-      statSplitDist: 'Coverage / Transit',
-      statCounts: 'Transects / Waypoints',
-      statAreaTime: 'Area / Est. Time',
-      secPresets: 'Presets & Import',
-      presetField: 'Field + Obstacles',
-      presetBarrier: 'Long Barrier (2-Opt)',
-      presetCorridor: 'U-Shape & Circle',
-      kmlImportLabel: 'Import KML Polygon (.kml)',
-      secParams: 'Survey Parameters',
-      lblAngle: 'Grid Angle',
-      lblSpacing: 'Transect Spacing',
-      lblClearance: 'Obstacle Clearance',
-      lblBoundaryInset: 'Boundary Inset (Shrink)',
-      boundaryInsetHint: 'Click any survey corner to start from it and shrink/expand that corner individually.',
-      cornerStartActive: 'Start Point ✓',
-      cornerClearStartBtn: 'Clear Start',
-      cornerSetStartBtn: 'Set as Start',
-      btnClearStartCorner: 'Clear Selection',
-      btnAutoOptimize: 'Create Optimal Route',
-      autoOptActivePill: 'Active',
-      cornerOffsetLabel: 'Corner Inset / Expand',
-      cornerExpandBtn: '-5 m Expand',
-      cornerResetBtn: '0 m',
-      cornerShrinkBtn: '+5 m Shrink',
-      cornerResetAllBtn: 'Reset All',
-      lblTurnaround: 'Turnaround Distance',
-      lblAltitude: 'Flight Altitude (KML / Plan)',
-      lblEntry: 'Entry Corner',
-      btnRotateEntry: 'Rotate Corner ↻',
-      entryTL: 'Top Left',
-      entryTR: 'Top Right',
-      entryBL: 'Bottom Left',
-      entryBR: 'Bottom Right',
-      secAdvanced: 'Advanced Algorithm & Display',
-      opt2Opt: '2-Opt Route Optimization',
-      optRefly: 'Refly at 90° Offset',
-      optAlternate: 'Fly Alternate Transects',
-      optApproach: 'Route Home → Entry Around Obstacles',
-      optReturn: 'Route Exit → Home (RTL) Around Obstacles',
-      optHover: 'Hover & Capture Mode',
-      lblTrigger: 'Trigger Distance (m)',
-      lblSpeed: 'Cruise Speed (m/s)',
-      optShowClearance: 'Show Expanded Clearance Halo',
-      optShowWp: 'Show Waypoint Numbers',
-      secObstacles: 'Obstacles',
-      obstacleEmpty: 'Use the map toolbar to add polygon or circular obstacles.',
-      secExport: 'Export Route',
-      lblMissionName: 'Mission / File Name',
-      defaultMissionName: 'survey-route',
-      btnExportKml: 'Download KML (.kml)',
-      btnExportPlan: 'QGC .plan',
-      btnExportGeojson: 'GeoJSON',
-      // Simulation UI
-      simDockAria: 'Flight simulation controls',
-      simPlaybackAria: 'Simulation playback',
-      simSpeedAria: 'Playback speed',
-      simScrubAria: 'Simulation timeline',
-      simPlay: 'Simulate',
-      simPause: 'Pause',
-      simResume: 'Resume',
-      simReplay: 'Replay',
-      simPlayTitle: 'Start or pause route simulation',
-      simPrevTitle: 'Previous waypoint',
-      simNextTitle: 'Next waypoint',
-      simStopTitle: 'Reset simulation',
-      simFollow: 'Follow',
-      simPhaseReady: 'Ready',
-      simPhaseDone: 'Completed',
-      simPhaseApproach: 'Approach',
-      simPhaseCoverage: 'Survey Coverage',
-      simPhaseDetour: 'Obstacle Detour',
-      simPhaseTurnaround: 'Turnaround',
-      simPhaseReturn: 'Return (RTL)',
-      simPhaseHover: 'Hover & Capture',
-      // Dynamic formatters
-      obstacleDragTooltip: (name) => `${name} — Drag to move`,
-      polyMoveHandleTooltip: (name) => `${name} — Drag to move entire obstacle`,
-      cornerTitle: (n) => `Corner #${n}`,
-      cornerStartStatus: (n) => `Active Start: Corner #${n}`,
+  const LOCALE_BUNDLE = window.SurveyLocales || { languages: [], locales: {} };
+  const SUPPORTED_LANGUAGES =
+    LOCALE_BUNDLE.languages && LOCALE_BUNDLE.languages.length > 0
+      ? LOCALE_BUNDLE.languages
+      : [{ code: 'en', short: 'EN', name: 'English', nativeName: 'English', bcp47: 'en-US' }];
+  const SUPPORTED_CODES = new Set(SUPPORTED_LANGUAGES.map((l) => l.code));
+
+  function interp(template, vars) {
+    return String(template || '').replace(/\{([a-zA-Z0-9_]+)\}/g, (_, k) =>
+      vars && vars[k] !== undefined && vars[k] !== null ? String(vars[k]) : `{${k}}`
+    );
+  }
+
+  const RAW_EN_UI = (LOCALE_BUNDLE.locales && LOCALE_BUNDLE.locales.en && LOCALE_BUNDLE.locales.en.ui) || {};
+  const compiledUiCache = new Map();
+
+  function compileUiLocale(rawUi) {
+    const merged = {
+      ...RAW_EN_UI,
+      ...(rawUi || {}),
+      presetNames: {
+        ...(RAW_EN_UI.presetNames || {}),
+        ...((rawUi && rawUi.presetNames) || {}),
+      },
+    };
+    const s = (k) => (typeof merged[k] === 'string' ? merged[k] : RAW_EN_UI[k] || '');
+    return {
+      ...merged,
+      obstacleDragTooltip: (name) => interp(s('obstacleDragTooltip'), { name }),
+      polyMoveHandleTooltip: (name) => interp(s('polyMoveHandleTooltip'), { name }),
+      cornerTitle: (n) => interp(s('cornerTitle'), { n }),
+      cornerStartStatus: (n) => interp(s('cornerStartStatus'), { n }),
       cornerTooltip: (n, offset, isStart) => {
         const off = Math.abs(offset) > 1e-6 ? ` (${offset > 0 ? '+' : ''}${offset.toFixed(1)} m)` : '';
-        const startTag = isStart ? ' [START]' : '';
-        return `Corner #${n}${off}${startTag} — Click: start here & resize, drag: move`;
+        const startTag = isStart ? s('cornerStartTag') : '';
+        return interp(s('cornerTooltip'), { n, offset: off, startTag });
       },
-      annCornerSelected: (n) => `Corner #${n} set as route start point.`,
-      annStartCornerCleared: 'Start corner selection cleared.',
-      annCornersReset: 'All corner offsets reset.',
-      autoOptStatusSaved: (angle, distStr, savedStr) =>
-        `Best angle: ${angle}° · ${distStr} (-${savedStr} shorter)`,
-      autoOptStatusOptimal: (angle, distStr) =>
-        `Best angle: ${angle}° · ${distStr} (shortest route)`,
-      annAutoOptApplied: (angle, distStr) =>
-        `Optimal route created at ${angle}° (${distStr}).`,
-      drawSurveyStart: 'Survey Area: Click vertices on the map (at least 3 points).',
-      drawSurveyProgress: (n) => `Survey Area: ${n} vertices — Double-click, click the first vertex, or press Enter to finish.`,
-      drawObsStart: 'Polygon Obstacle: Click obstacle vertices on the map (at least 3 points).',
-      drawObsProgress: (n) => `Polygon Obstacle: ${n} vertices — Double-click or press Enter to finish.`,
-      drawCircleStart: 'Circle Obstacle: Click to place the center point.',
-      drawCircleProgress: (r) => `Circle Obstacle: Click again to set the radius (~${r} m).`,
-      drawHomePrompt: 'Home / RTL Point: Click on the map to place the takeoff and return point.',
-      statCountsVal: (t, w) => `${t} lines · ${w} WP`,
-      durationMinSec: (m, s) => `${m}m ${s}s`,
-      durationSec: (s) => `${s}s`,
-      optSavings: (distStr, pct) => `2-Opt Savings: -${distStr} (${pct}% shorter route)`,
-      verticesCount: (n) => `${n} vertices`,
-      deleteBtn: 'Delete',
-      deleteObsAria: (name) => `Delete obstacle ${name}`,
-      radiusLabel: 'Radius',
-      radiusAria: (name) => `${name} radius in meters`,
-      midpointTooltip: 'Click to insert vertex',
-      circleMoveTooltip: (name) => `${name} — Drag to move`,
-      circleRadiusTooltip: (r) => `Radius: ${r} m (drag to resize)`,
-      homeTooltip: 'Home / RTL (drag to move, right-click to remove)',
-      newPolyObstacle: (n) => `Polygon Obstacle #${n}`,
-      newCircleObstacle: (n) => `Circle Obstacle #${n}`,
-      kmlObstacleName: (n) => `KML Obstacle #${n}`,
-      presetNames: {
-        barn: 'Barn / Structure',
-        trees: 'Tree Cluster',
-        barrier: 'Long Barrier',
-        uShape: 'U-Shaped Building',
-        tower: 'Tower / Pole',
-      },
-      annSurveyCreated: (n) => `Survey area created with ${n} vertices.`,
-      annPolyAdded: 'Polygon obstacle added.',
-      annCircleAdded: (r) => `Circular obstacle (${r} m) added.`,
-      annHomeUpdated: 'Home point updated.',
-      annObsDeleted: (name) => `${name} deleted.`,
-      annCleared: 'Map cleared. You can draw a new survey area.',
-      annPresetLoaded: 'Preset scenario loaded.',
-      annKmlNoPoly: 'No valid <Polygon> was found in the selected KML file.',
-      annKmlLoaded: (n) => `KML imported: 1 survey area, ${n} obstacle(s).`,
-      annKmlReadError: 'Failed to read the KML file.',
-      annDownloaded: (file) => `${file} downloaded.`,
-    },
-    tr: {
-      pageTitle: 'Survey Engel Planlayıcı — Engelden Kaçınan İHA Tarama Rota Planlayıcı (Web & Python)',
-      pageDescription:
-        'Ücretsiz açık kaynak İHA tarama (survey) rota planlayıcı ve Python kütüphanesi (survey-obstacle-planner). Visibility Graph, Dijkstra, 2-Opt ve otomatik en uygun açı optimizasyonu ile QGC .plan, KML, GeoJSON, MAVLink WPL 110, GPX ve CSV dönüşümü.',
-      appTitle: 'Survey Engel Planlayıcı',
-      projectLinksAria: 'Proje bağlantıları',
-      btnGuide: 'Nasıl Kullanılır?',
-      btnGuideTitle: 'Görsel kullanım rehberini aç',
-      guideTitle: 'Survey Engel Planlayıcı Nasıl Kullanılır?',
-      guideSubtitle: '4 kısa görsel adımda alan çiziminden uçuşa hazır görev dışa aktarımına.',
-      guideCloseAria: 'Rehberi kapat',
-      guideStep1Title: 'Tarama Alanı Çiz & Engelleri Yerleştir',
-      guideStep1Desc:
-        'Hazır senaryolardan birini seçin, .kml poligon yükleyin veya üst araç çubuğundan Tarama Alanı, Poligon Engel, Daire Engel ve Home noktası ekleyin. Herhangi bir engelin gövdesinden sürükleyip yerini değiştirin, köşeleri sürükleyerek şekillendirin, kenar orta noktasına tıklayarak yeni köşe ekleyin veya sağ tıkla köşe silin.',
-      guideStep1Alt:
-        'Tarama alanı, poligon ve dairesel engeller, sarı tarama hatları ve mavi engel kaçınma bacaklarını gösteren etkileşimli harita görünümü',
-      guideStep2Title: 'Tek Tıkla En Optimize Rotayı Oluştur',
-      guideStep2Desc:
-        'En Optimize Rotayı Oluştur butonuna bastığınızda algoritma en kısa toplam uçuş mesafesini veren açıyı ve giriş köşesini otomatik bulup uygular. Herhangi bir değeri değiştirdiğinizde buton pasife düşer; tekrar bastığınızda yeniden en optimize rotaya döner.',
-      guideStep2Alt:
-        'En Optimize Rotayı Oluştur butonunun aktif olup mesafeyi kısaltmasını, manuel açı değişiminde pasife düşmesini ve tekrar tıklanınca optimize etmesini gösteren animasyonlu demo',
-      guideStep3Title: 'Alan Küçültme, Köşe Payı & Başlangıç Noktası',
-      guideStep3Desc:
-        'Alan Küçültme Payı ile tüm dış kenarları eşit miktarda içeri daraltın. Haritadaki numaralı köşelerden birine tıklayarak sürüşü doğrudan o köşeden başlatın ve yalnızca o köşeyi küçültüp büyütün. İstediğiniz zaman Seçimi Kaldır düğmesiyle başlangıç seçimini temizleyin.',
-      guideStep3Alt:
-        'Genel alan küçültmeyi, Köşe #1 üzerine tıklayıp tekil küçültme/büyütme yapmayı ve Seçimi Kaldır düğmesiyle başlangıç köşesini temizlemeyi gösteren animasyonlu demo',
-      guideStep4Title: 'Uçuşu Simüle Et & Dışa Aktar (Web veya Python)',
-      guideStep4Desc:
-        'Alt çubuktaki Simülasyon butonuna basarak aracın Yaklaşma, Tarama, Engel Kaçınma ve Eve Dönüş (RTL) bacaklarındaki hareketini 1×–10× hızda izleyin veya zaman çubuğunu sürükleyin. Hazır rotayı KML, QGC .plan ya da GeoJSON indirin — veya Python kütüphanesiyle otomatikleştirin.',
-      guideStep4Alt:
-        'İHA simülasyonunun yaklaşma, sarı tarama hatları, mavi engel kaçınma bacakları ve eve dönüş boyunca ilerleyişini gösteren animasyonlu demo',
-      guidePythonLabel: 'Python Kütüphanesi & CLI (QGC .plan · KML · GeoJSON · WPL 110 · GPX · CSV)',
-      guidePythonAria: 'Python kurulum ve kullanım örneği',
-      guideDoneBtn: 'Planlamaya Başla',
-      mapStageAria: 'Etkileşimli görev haritası',
-      mapCanvasAria: 'Survey ve engel çizim haritası',
-      toolbarAria: 'Harita çizim araçları',
-      drawModesAria: 'Çizim modları',
-      viewActionsAria: 'Görünüm eylemleri',
-      legendAria: 'Harita göstergesi',
-      basemapAria: 'Harita katmanı',
-      sidebarAria: 'Görev parametreleri ve dışa aktarma',
-      langAria: 'Dil seçimi',
-      togglePanelAria: 'Paneli aç veya kapat',
-      statsAria: 'Rota istatistikleri',
-      quickAnglesAria: 'Hızlı açılar',
-      ariaAngle: 'Hat açısı derece',
-      ariaSpacing: 'Hat aralığı metre',
-      ariaClearance: 'Engel güvenlik payı metre',
-      ariaBoundaryInset: 'Tarama alanı içeri küçültme payı metre',
-      ariaTurnaround: 'Dönüş payı metre',
-      ariaAltitude: 'Uçuş irtifası metre',
-      cornerInspectorAria: 'Seçili poligon köşesi kontrolleri',
-      cornerCloseAria: 'Köşe kontrol panelini kapat',
-      cornerOffsetAria: 'Seçili köşe küçültme veya büyütme metre',
-      toolSelect: 'Seç',
-      toolSelectTitle: 'Seç ve köşeleri sürükle (Esc)',
-      toolSurvey: 'Tarama Alanı',
-      toolSurveyTitle: 'Yeni tarama alanı poligonu çiz',
-      toolObsPoly: 'Poligon Engel',
-      toolObsPolyTitle: 'Poligon engel (exclusion fence) ekle',
-      toolObsCircle: 'Daire Engel',
-      toolObsCircleTitle: 'Dairesel engel ekle',
-      toolHome: 'Home',
-      toolHomeTitle: 'Kalkış / Eve Dönüş (Home) noktası koy',
-      toolFit: 'Odakla',
-      toolFitTitle: 'Haritayı göreve odakla',
-      toolClear: 'Temizle',
-      toolClearTitle: 'Tüm alanı ve engelleri temizle',
-      drawUndo: 'Geri Al',
-      drawFinish: 'Bitir (Enter)',
-      drawCancel: 'İptal (Esc)',
-      legendCoverage: 'Tarama Hattı',
-      legendTransit: 'Engel Kaçınma',
-      legendObstacle: 'Engel',
-      legendClearance: 'Güvenlik Payı',
-      legendHome: 'Home / RTL',
-      basemapSatellite: 'Uydu',
-      basemapStreet: 'Sokak',
-      basemapGrid: 'Izgara',
-      statTotalDist: 'Toplam Mesafe',
-      statSplitDist: 'Tarama / Geçiş',
-      statCounts: 'Hat / Waypoint',
-      statAreaTime: 'Alan / Süre',
-      secPresets: 'Senaryolar & İçe Aktar',
-      presetField: 'Tarla + Çoklu Engel',
-      presetBarrier: 'Uzun Bariyer (2-Opt)',
-      presetCorridor: 'U-Engel & Daire',
-      kmlImportLabel: 'KML Poligon Yükle (.kml)',
-      secParams: 'Tarama Parametreleri',
-      lblAngle: 'Hat Açısı (Grid Angle)',
-      lblSpacing: 'Hat Aralığı (Spacing)',
-      lblClearance: 'Engel Güvenlik Payı (Clearance)',
-      lblBoundaryInset: 'Alan Küçültme Payı (İçeri)',
-      boundaryInsetHint: 'Bir köşeye tıklayarak sürüşü o köşeden başlatabilir ve o köşeyi ayrı küçültüp büyütebilirsiniz.',
-      cornerStartActive: 'Başlangıç Noktası ✓',
-      cornerClearStartBtn: 'Seçimi Kaldır',
-      cornerSetStartBtn: 'Başlangıç Yap',
-      btnClearStartCorner: 'Seçimi Kaldır',
-      btnAutoOptimize: 'En Optimize Rotayı Oluştur',
-      autoOptActivePill: 'Aktif',
-      cornerOffsetLabel: 'Köşe Küçült / Büyüt',
-      cornerExpandBtn: '-5 m Büyüt',
-      cornerResetBtn: '0 m',
-      cornerShrinkBtn: '+5 m Küçült',
-      cornerResetAllBtn: 'Tümünü Sıfırla',
-      lblTurnaround: 'Dönüş Payı (Turnaround)',
-      lblAltitude: 'Uçuş İrtifası (KML / Plan)',
-      lblEntry: 'Giriş Köşesi',
-      btnRotateEntry: 'Köşeyi Döndür ↻',
-      entryTL: 'Sol Üst',
-      entryTR: 'Sağ Üst',
-      entryBL: 'Sol Alt',
-      entryBR: 'Sağ Alt',
-      secAdvanced: 'Gelişmiş Algoritma & Görünüm',
-      opt2Opt: '2-Opt Rota Kısaltma',
-      optRefly: '90° Çapraz İkinci Tarama (Refly)',
-      optAlternate: 'Atlamalı Hatlar (Alternate Transects)',
-      optApproach: 'Home → Giriş Engel Kaçınma',
-      optReturn: 'Çıkış → Home (RTL) Engel Kaçınma',
-      optHover: 'Hover & Capture Modu',
-      lblTrigger: 'Tetik Aralığı (m)',
-      lblSpeed: 'Hız (m/s)',
-      optShowClearance: 'Genişletilmiş Engel Halesini Göster',
-      optShowWp: 'Waypoint Numaralarını Göster',
-      secObstacles: 'Engeller',
-      obstacleEmpty: 'Haritadaki araç çubuğundan Poligon veya Daire engel ekleyebilirsiniz.',
-      secExport: 'Rotayı İndir',
-      lblMissionName: 'Görev / Dosya Adı',
-      defaultMissionName: 'survey-rotasi',
-      btnExportKml: 'KML İndir (.kml)',
-      btnExportPlan: 'QGC .plan',
-      btnExportGeojson: 'GeoJSON',
-      // Simulation UI
-      simDockAria: 'Uçuş simülasyonu kontrolleri',
-      simPlaybackAria: 'Simülasyon oynatma',
-      simSpeedAria: 'Oynatma hızı',
-      simScrubAria: 'Simülasyon zaman çizelgesi',
-      simPlay: 'Simülasyon',
-      simPause: 'Duraklat',
-      simResume: 'Devam Et',
-      simReplay: 'Tekrar Oynat',
-      simPlayTitle: 'Rota simülasyonunu başlat veya duraklat',
-      simPrevTitle: 'Önceki nokta',
-      simNextTitle: 'Sonraki nokta',
-      simStopTitle: 'Simülasyonu sıfırla',
-      simFollow: 'Takip Et',
-      simPhaseReady: 'Hazır',
-      simPhaseDone: 'Tamamlandı',
-      simPhaseApproach: 'Yaklaşma',
-      simPhaseCoverage: 'Tarama',
-      simPhaseDetour: 'Engel Kaçınma',
-      simPhaseTurnaround: 'Dönüş',
-      simPhaseReturn: 'Eve Dönüş (RTL)',
-      simPhaseHover: 'Hover & Capture',
-      // Dynamic formatters
-      obstacleDragTooltip: (name) => `${name} — Taşımak için sürükle`,
-      polyMoveHandleTooltip: (name) => `${name} — Tüm engeli taşımak için sürükle`,
-      cornerTitle: (n) => `Köşe #${n}`,
-      cornerStartStatus: (n) => `Aktif Başlangıç: Köşe #${n}`,
-      cornerTooltip: (n, offset, isStart) => {
-        const off = Math.abs(offset) > 1e-6 ? ` (${offset > 0 ? '+' : ''}${offset.toFixed(1)} m)` : '';
-        const startTag = isStart ? ' [BAŞLANGIÇ]' : '';
-        return `Köşe #${n}${off}${startTag} — Tıkla: buradan başlat & büyüt/küçült, sürükle: taşı`;
-      },
-      annCornerSelected: (n) => `Köşe #${n} başlangıç noktası olarak seçildi.`,
-      annStartCornerCleared: 'Başlangıç köşesi seçimi kaldırıldı.',
-      annCornersReset: 'Tüm köşe payları sıfırlandı.',
-      autoOptStatusSaved: (angle, distStr, savedStr) =>
-        `En uygun açı: ${angle}° · ${distStr} (-${savedStr} tasarruf)`,
-      autoOptStatusOptimal: (angle, distStr) =>
-        `En uygun açı: ${angle}° · ${distStr} (en kısa rota)`,
-      annAutoOptApplied: (angle, distStr) =>
-        `En optimize rota ${angle}° açıyla oluşturuldu (${distStr}).`,
-      drawSurveyStart: 'Tarama Alanı: Haritada köşe noktalarına tıklayın (en az 3 nokta).',
-      drawSurveyProgress: (n) => `Tarama Alanı: ${n} köşe — Çift tıkla, ilk noktaya tıkla veya Enter ile bitir.`,
-      drawObsStart: 'Poligon Engel: Engel köşelerini işaretleyin (en az 3 nokta).',
-      drawObsProgress: (n) => `Poligon Engel: ${n} köşe — Bitirmek için çift tıkla veya Enter.`,
-      drawCircleStart: 'Daire Engel: Önce merkez noktasına tıklayın.',
-      drawCircleProgress: (r) => `Daire Engel: Yarıçapı belirlemek için ikinci kez tıklayın (~${r} m).`,
-      drawHomePrompt: 'Home / RTL Noktası: Kalkış ve eve dönüş noktası için haritaya tıklayın.',
-      statCountsVal: (t, w) => `${t} hat · ${w} WP`,
-      durationMinSec: (m, s) => `${m} dk ${s} sn`,
-      durationSec: (s) => `${s} sn`,
-      optSavings: (distStr, pct) => `2-Opt Kazancı: -${distStr} (%${pct} daha kısa rota)`,
-      verticesCount: (n) => `${n} köşe`,
-      deleteBtn: 'Sil',
-      deleteObsAria: (name) => `${name} engelini sil`,
-      radiusLabel: 'Yarıçap',
-      radiusAria: (name) => `${name} yarıçapı metre`,
-      midpointTooltip: 'Köşe eklemek için tıkla',
-      circleMoveTooltip: (name) => `${name} — Taşımak için sürükle`,
-      circleRadiusTooltip: (r) => `Yarıçap: ${r} m (sürükleyerek değiştir)`,
-      homeTooltip: 'Home / RTL (taşımak için sürükle, kaldırmak için sağ tıkla)',
-      newPolyObstacle: (n) => `Poligon Engel #${n}`,
-      newCircleObstacle: (n) => `Daire Engel #${n}`,
-      kmlObstacleName: (n) => `KML Engel #${n}`,
-      presetNames: {
-        barn: 'Depo / Yapı',
-        trees: 'Ağaç Kümesi',
-        barrier: 'Uzun Bariyer',
-        uShape: 'U-Şekilli Yapı',
-        tower: 'Yüksek Direk',
-      },
-      annSurveyCreated: (n) => `Tarama alanı ${n} köşe ile oluşturuldu.`,
-      annPolyAdded: 'Poligon engel eklendi.',
-      annCircleAdded: (r) => `Daire engel (${r} m) eklendi.`,
-      annHomeUpdated: 'Home noktası güncellendi.',
-      annObsDeleted: (name) => `${name} silindi.`,
-      annCleared: 'Harita temizlendi. Yeni tarama alanı çizebilirsiniz.',
-      annPresetLoaded: 'Hazır senaryo yüklendi.',
-      annKmlNoPoly: 'Seçilen KML dosyasında geçerli bir <Polygon> bulunamadı.',
-      annKmlLoaded: (n) => `KML yüklendi: 1 tarama alanı, ${n} engel.`,
-      annKmlReadError: 'KML dosyası okunurken bir hata oluştu.',
-      annDownloaded: (file) => `${file} indirildi.`,
-    },
-  };
+      annCornerSelected: (n) => interp(s('annCornerSelected'), { n }),
+      autoOptStatusSaved: (angle, dist, saved) => interp(s('autoOptStatusSaved'), { angle, dist, saved }),
+      autoOptStatusOptimal: (angle, dist) => interp(s('autoOptStatusOptimal'), { angle, dist }),
+      annAutoOptApplied: (angle, dist) => interp(s('annAutoOptApplied'), { angle, dist }),
+      drawSurveyProgress: (n) => interp(s('drawSurveyProgress'), { n }),
+      drawObsProgress: (n) => interp(s('drawObsProgress'), { n }),
+      drawCircleProgress: (r) => interp(s('drawCircleProgress'), { r }),
+      statCountsVal: (tCount, wCount) => interp(s('statCountsVal'), { t: tCount, w: wCount }),
+      durationMinSec: (m, sec) => interp(s('durationMinSec'), { m, s: sec }),
+      durationSec: (sec) => interp(s('durationSec'), { s: sec }),
+      optSavings: (dist, pct) => interp(s('optSavings'), { dist, pct }),
+      verticesCount: (n) => interp(s('verticesCount'), { n }),
+      deleteObsAria: (name) => interp(s('deleteObsAria'), { name }),
+      radiusAria: (name) => interp(s('radiusAria'), { name }),
+      circleMoveTooltip: (name) => interp(s('circleMoveTooltip'), { name }),
+      circleRadiusTooltip: (r) => interp(s('circleRadiusTooltip'), { r }),
+      newPolyObstacle: (n) => interp(s('newPolyObstacle'), { n }),
+      newCircleObstacle: (n) => interp(s('newCircleObstacle'), { n }),
+      kmlObstacleName: (n) => interp(s('kmlObstacleName'), { n }),
+      annSurveyCreated: (n) => interp(s('annSurveyCreated'), { n }),
+      annCircleAdded: (r) => interp(s('annCircleAdded'), { r }),
+      annObsDeleted: (name) => interp(s('annObsDeleted'), { name }),
+      annKmlLoaded: (n) => interp(s('annKmlLoaded'), { n }),
+      annDownloaded: (file) => interp(s('annDownloaded'), { file }),
+    };
+  }
+
+  for (const [code, pack] of Object.entries(LOCALE_BUNDLE.locales || {})) {
+    if (pack && pack.ui) {
+      compiledUiCache.set(code, compileUiLocale(pack.ui));
+    }
+  }
+  if (!compiledUiCache.has('en')) {
+    compiledUiCache.set('en', compileUiLocale(RAW_EN_UI));
+  }
+
+  function normalizeLangCode(raw) {
+    if (!raw) return null;
+    const base = String(raw).trim().toLowerCase().split(/[-_]/)[0];
+    return SUPPORTED_CODES.has(base) ? base : null;
+  }
 
   function detectInitialLang() {
     try {
-      const saved = localStorage.getItem('survey-obstacle-lang');
-      if (saved === 'en' || saved === 'tr') return saved;
+      const queryLang = new URLSearchParams(window.location.search).get('lang');
+      const fromQuery = normalizeLangCode(queryLang);
+      if (fromQuery) return fromQuery;
+    } catch {
+      // Ignore URL errors
+    }
+    try {
+      const saved = normalizeLangCode(localStorage.getItem('survey-obstacle-lang'));
+      if (saved) return saved;
     } catch {
       // Ignore storage errors in restricted contexts
     }
-    const nav = (navigator.language || '').toLowerCase();
-    return nav.startsWith('tr') ? 'tr' : 'en';
+    const candidates = Array.isArray(navigator.languages) && navigator.languages.length > 0
+      ? navigator.languages
+      : [navigator.language || 'en'];
+    for (const nav of candidates) {
+      const match = normalizeLangCode(nav);
+      if (match) return match;
+    }
+    return 'en';
   }
 
   // =========================================================================
@@ -504,7 +161,7 @@
   };
 
   function t() {
-    return I18N[state.lang] || I18N.en;
+    return compiledUiCache.get(state.lang) || compiledUiCache.get('en');
   }
 
   function obstacleDisplayName(obs) {
@@ -657,7 +314,7 @@
     mapContainer: document.getElementById('map'),
     toolbar: document.getElementById('draw-toolbar'),
     toolButtons: Array.from(document.querySelectorAll('#draw-toolbar [data-mode]')),
-    langButtons: Array.from(document.querySelectorAll('.lang-switcher [data-lang]')),
+    langSelect: document.getElementById('lang-select'),
     drawBanner: document.getElementById('draw-banner'),
     drawBannerText: document.getElementById('draw-banner-text'),
     btnDrawUndo: document.getElementById('btn-draw-undo'),
@@ -755,9 +412,47 @@
   // Apply Language to DOM
   // =========================================================================
 
+  function populateLangSelect() {
+    if (!el.langSelect) return;
+    el.langSelect.innerHTML = '';
+    for (const lang of SUPPORTED_LANGUAGES) {
+      const opt = document.createElement('option');
+      opt.value = lang.code;
+      opt.textContent = `${lang.short || lang.code.toUpperCase()} · ${lang.nativeName || lang.name}`;
+      el.langSelect.append(opt);
+    }
+  }
+  populateLangSelect();
+
+  async function ensureLocaleLoaded(code) {
+    if (compiledUiCache.has(code)) return true;
+    try {
+      const res = await fetch(`locales/${code}.json`);
+      if (!res.ok) return false;
+      const pack = await res.json();
+      if (pack && pack.ui) {
+        compiledUiCache.set(code, compileUiLocale(pack.ui));
+        if (pack.planner && typeof P.registerPlannerLocale === 'function') {
+          P.registerPlannerLocale(code, pack.planner);
+        }
+        return true;
+      }
+    } catch {
+      // Ignore fetch errors in offline/file:// mode
+    }
+    return false;
+  }
+
   function applyLanguage(newLang, persist = true) {
     const prevDefaultName = t().defaultMissionName;
-    state.lang = newLang === 'tr' ? 'tr' : 'en';
+    const resolved = normalizeLangCode(newLang) || 'en';
+    if (!compiledUiCache.has(resolved)) {
+      ensureLocaleLoaded(resolved).then((loaded) => {
+        if (loaded) applyLanguage(resolved, persist);
+      });
+      return;
+    }
+    state.lang = resolved;
     const dict = t();
 
     if (persist) {
@@ -798,9 +493,9 @@
       }
     });
 
-    el.langButtons.forEach((btn) => {
-      btn.setAttribute('aria-pressed', btn.dataset.lang === state.lang ? 'true' : 'false');
-    });
+    if (el.langSelect) {
+      el.langSelect.value = state.lang;
+    }
 
     // Update default mission filename only if user hasn't customized it
     if (!el.inputMissionName.value || el.inputMissionName.value === prevDefaultName) {
@@ -824,9 +519,9 @@
     }
   }
 
-  el.langButtons.forEach((btn) => {
-    btn.addEventListener('click', () => applyLanguage(btn.dataset.lang, true));
-  });
+  if (el.langSelect) {
+    el.langSelect.addEventListener('change', () => applyLanguage(el.langSelect.value, true));
+  }
 
   // =========================================================================
   // Toolbar Keyboard Navigation Fallback (when focusgroup unsupported)

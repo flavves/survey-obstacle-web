@@ -6,7 +6,7 @@
 [![Tests](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml/badge.svg)](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-facc15.svg)](https://github.com/flavves/survey-obstacle-web/blob/main/LICENSE)
 
-**English** | [Türkçe](https://github.com/flavves/survey-obstacle-web/blob/main/README.tr.md) | [Live Web App](https://flavves.github.io/survey-obstacle-web/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [LLM Reference (`llms.txt`)](https://flavves.github.io/survey-obstacle-web/llms.txt)
+**English** | [Türkçe](https://github.com/flavves/survey-obstacle-web/blob/main/README.tr.md) | [Live Web App](https://flavves.github.io/survey-obstacle-web/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [Translate](https://github.com/flavves/survey-obstacle-web/blob/main/TRANSLATING.md) | [LLM Reference (`llms.txt`)](https://flavves.github.io/survey-obstacle-web/llms.txt)
 
 ![Survey Obstacle Planner — obstacle-avoiding UAV survey transects, clearance halos, and detour routing](https://flavves.github.io/survey-obstacle-web/og-preview.png)
 
@@ -159,7 +159,7 @@ Open the interactive planner directly in your browser at **[flavves.github.io/su
 - **Live Flight / Route Simulation:** Play back the full mission with an animated heading-aligned vehicle marker, color-coded flown trail (coverage vs. obstacle detour vs. approach/RTL), pulsing next-waypoint target ring, waypoint-by-waypoint stepping, timeline scrubbing, `1×–10×` speed control, and optional vehicle camera follow.
 - **Real-Time Mission Controls:** Adjust grid angle, transect spacing, obstacle safety clearance, turnaround extension, flight altitude, entry corner, 90° cross-grid refly, alternate transects, Hover & Capture mode, and 2-Opt route shortening with instant visual feedback.
 - **Import & Export:** Download KML 2.2 (`.kml`), QGroundControl (`.plan`), or GeoJSON (`.geojson`), and import existing `.kml` polygons directly onto the map.
-- **Built-in Visual Guide & Bilingual UI (`EN` / `TR`):** Click **How to Use** in the top bar anytime for the step-by-step interactive guide, and switch between Satellite, OpenStreetMap, and Offline Dark Grid basemaps.
+- **Built-in Visual Guide & 6 Languages (`EN` · `TR` · `ES` · `FR` · `AZ` · `DE`):** Click **How to Use** in the top bar anytime for the step-by-step visual guide, switch between English, Turkish, Spanish, French, Azerbaijani, and German (with [Crowdin / Weblate community translation support](https://github.com/flavves/survey-obstacle-web/blob/main/TRANSLATING.md)), and choose Satellite, OpenStreetMap, or Offline Dark Grid basemaps.
 
 ### Visual Walkthrough (How to Use)
 

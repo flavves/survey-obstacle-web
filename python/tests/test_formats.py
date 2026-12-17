@@ -221,19 +221,20 @@ def test_kml_roundtrip_and_inner_boundary_holes() -> None:
     outer = [proj.to_geo((x, y)) for x, y in [(0, 0), (100, 0), (100, -100), (0, -100)]]
     hole = [proj.to_geo((x, y)) for x, y in [(35, -35), (65, -35), (65, -65), (35, -65)]]
 
-    # Export with boundary_inset > 0 (creates Effective Survey Area placemark) & verify reload ignores it
-    mission = MissionInput(
-        survey_polygon=outer,
-        obstacles=[PolygonObstacle(vertices=hole, name="Tower")],
-        options=SurveyOptions(spacing=20, boundary_inset=5.0, lang="en"),
-        name="HoleTest",
-    )
-    res = plan_survey(mission)
-    assert res.ok
-    kml = export_kml(res, mission)
-    reloaded = load_kml(kml)
-    assert len(reloaded.survey_polygon) == 4
-    assert len(reloaded.obstacles) == 1  # Effective Survey Area was NOT mistakenly imported as an obstacle!
+    # Export with boundary_inset > 0 (creates Effective Survey Area placemark) & verify reload ignores it in all locales
+    for lang in ("en", "tr", "es", "fr", "az", "de"):
+        mission = MissionInput(
+            survey_polygon=outer,
+            obstacles=[PolygonObstacle(vertices=hole, name="Tower")],
+            options=SurveyOptions(spacing=20, boundary_inset=5.0, lang=lang),
+            name="HoleTest",
+        )
+        res = plan_survey(mission)
+        assert res.ok
+        kml = export_kml(res, mission)
+        reloaded = load_kml(kml)
+        assert len(reloaded.survey_polygon) == 4
+        assert len(reloaded.obstacles) == 1  # Effective Survey Area ignored cleanly across all 6 languages!
 
     # Standard KML <Polygon> with <innerBoundaryIs> hole
     outer_str = " ".join(f"{p.lon:.7f},{p.lat:.7f},0" for p in [*outer, outer[0]])

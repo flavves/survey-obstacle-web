@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from .formats import convert_mission, route_mission
+from .i18n import SUPPORTED_LANGUAGES
 from .models import EntryLocation
 
 
@@ -43,7 +44,12 @@ def _add_common_options(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument("--refly90", action="store_true", default=None, help="Enable 90-degree cross-grid refly")
     parser.add_argument("--no-2opt", action="store_true", help="Disable 2-Opt route shortening")
-    parser.add_argument("--lang", choices=("en", "tr"), default=None, help="Output label/error language")
+    parser.add_argument(
+        "--lang",
+        choices=SUPPORTED_LANGUAGES,
+        default=None,
+        help=f"Output label/error language ({', '.join(SUPPORTED_LANGUAGES)})",
+    )
 
 
 def _extract_overrides(args: argparse.Namespace) -> dict:

@@ -1,0 +1,44 @@
+[
+  {
+    "code": "en",
+    "short": "EN",
+    "name": "English",
+    "nativeName": "English",
+    "bcp47": "en-US"
+  },
+  {
+    "code": "tr",
+    "short": "TR",
+    "name": "Turkish",
+    "nativeName": "Türkçe",
+    "bcp47": "tr-TR"
+  },
+  {
+    "code": "es",
+    "short": "ES",
+    "name": "Spanish",
+    "nativeName": "Español",
+    "bcp47": "es-ES"
+  },
+  {
+    "code": "fr",
+    "short": "FR",
+    "name": "French",
+    "nativeName": "Français",
+    "bcp47": "fr-FR"
+  },
+  {
+    "code": "az",
+    "short": "AZ",
+    "name": "Azerbaijani",
+    "nativeName": "Azərbaycanca",
+    "bcp47": "az-AZ"
+  },
+  {
+    "code": "de",
+    "short": "DE",
+    "name": "German",
+    "nativeName": "Deutsch",
+    "bcp47": "de-DE"
+  }
+]

@@ -7,6 +7,7 @@ import math
 import pytest
 
 from survey_obstacle_planner import (
+    SUPPORTED_LANGUAGES,
     CircleObstacle,
     CoordType,
     EntryLocation,
@@ -300,19 +301,24 @@ def test_konya_agricultural_field_with_tuple_coords() -> None:
     assert_all_segments_clear_circle([w.coord for w in res.waypoints], tree_center, 22.0, 1.95)
 
 
-def test_error_messages_support_english_and_turkish() -> None:
+def test_error_messages_support_all_six_languages() -> None:
     origin, polygon = make_square_field()
     blocker = PolygonObstacle(vertices=local_rect_to_geo(origin, -10, -60, 120, 20))
 
-    en_res = plan_survey(survey_polygon=polygon, obstacles=[blocker], options=SurveyOptions(lang="en", spacing=20))
-    tr_res = plan_survey(survey_polygon=polygon, obstacles=[blocker], options=SurveyOptions(lang="tr", spacing=20))
-
-    assert en_res.ok is False
-    assert tr_res.ok is False
-    assert en_res.error_code == "noSafePath"
-    assert tr_res.error_code == "noSafePath"
-    assert "No safe path" in (en_res.error or "")
-    assert "güvenli bir rota" in (tr_res.error or "")
+    assert set(SUPPORTED_LANGUAGES) >= {"en", "tr", "es", "fr", "az", "de"}
+    expected = {
+        "en": "No safe path",
+        "tr": "güvenli bir rota",
+        "es": "ruta segura",
+        "fr": "chemin sûr",
+        "az": "təhlükəsiz yol",
+        "de": "sicherer Pfad",
+    }
+    for lang, phrase in expected.items():
+        res = plan_survey(survey_polygon=polygon, obstacles=[blocker], options=SurveyOptions(lang=lang, spacing=20))
+        assert res.ok is False
+        assert res.error_code == "noSafePath"
+        assert phrase in (res.error or ""), f"[{lang}] expected {phrase!r} in {res.error!r}"
 
 
 def test_simulation_track_and_sampling() -> None:

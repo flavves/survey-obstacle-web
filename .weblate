@@ -1,0 +1,10 @@
+# Weblate configuration (https://hosted.weblate.org — free for MIT open-source projects)
+# Point Weblate to:
+#   File format: Nested JSON file
+#   File mask:   locales/*.json
+#   Base file:   locales/en.json
+#   Repo URL:    https://github.com/flavves/survey-obstacle-web.git
+
+[weblate]
+url = https://hosted.weblate.org/api/
+translation = survey-obstacle-planner/web-and-python

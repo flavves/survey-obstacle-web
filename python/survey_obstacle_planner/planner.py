@@ -19,6 +19,7 @@ from .geo import (
     geo_azimuth,
     geo_distance,
 )
+from .i18n import get_planner_messages
 from .models import (
     CircleObstacle,
     CoordType,
@@ -47,43 +48,10 @@ MAX_TRANSECT_COUNT = 1000
 
 Line2D = tuple[Point2D, Point2D]
 
-MESSAGES = {
-    "en": {
-        "minVertices": "Draw at least 3 vertices to define the survey polygon.",
-        "insetCollapsed": "Boundary inset or corner shrink leaves no valid survey area.",
-        "tooManySegments": "Exclusion fences create too many survey segments. Increase the transect spacing.",
-        "noSafePath": "No safe path connects the survey transects around the exclusion fences.",
-        "noAreaLeft": "The exclusion fences leave no survey area to fly.",
-        "noTransitionPath": "No safe path connects the Home/RTL point with the survey area around obstacles.",
-        "coordLabels": {
-            CoordType.SURVEY_ENTRY: "Survey Entry",
-            CoordType.SURVEY_EXIT: "Survey Exit",
-            CoordType.TURNAROUND: "Turnaround",
-            CoordType.INTERIOR_HOVER_TRIGGER: "Hover & Capture Point",
-            CoordType.INTERIOR: "Obstacle Detour / Transit",
-        },
-    },
-    "tr": {
-        "minVertices": "Tarama alanı için en az 3 köşe noktası çizilmelidir.",
-        "insetCollapsed": "Alan küçültme veya köşe payı tarama yapılacak hiçbir alan bırakmıyor.",
-        "tooManySegments": "Engel alanları çok fazla tarama parçası oluşturuyor. Hat aralığını (spacing) artırın.",
-        "noSafePath": "Engel alanları etrafında tarama hatlarını bağlayan güvenli bir rota bulunamadı.",
-        "noAreaLeft": "Engel alanları tarama yapılacak hiçbir geçerli alan bırakmıyor.",
-        "noTransitionPath": "Kalkış/Eve Dönüş (Home) noktası ile tarama alanı arasında güvenli bir geçiş yolu bulunamadı.",
-        "coordLabels": {
-            CoordType.SURVEY_ENTRY: "Tarama Girişi (Survey Entry)",
-            CoordType.SURVEY_EXIT: "Tarama Çıkışı (Survey Exit)",
-            CoordType.TURNAROUND: "Dönüş Noktası (Turnaround)",
-            CoordType.INTERIOR_HOVER_TRIGGER: "Hover & Capture Noktası",
-            CoordType.INTERIOR: "Engel Kaçınma / Geçiş Noktası (Detour)",
-        },
-    },
-}
-
 
 def coord_type_label(coord_type: CoordType, lang: str = "en") -> str:
-    pack = MESSAGES["tr"] if lang == "tr" else MESSAGES["en"]
-    return pack["coordLabels"].get(coord_type, "Waypoint")
+    pack = get_planner_messages(lang)
+    return str(pack["coordLabels"].get(coord_type, pack["coordLabels"].get("default", "Waypoint")))
 
 
 # =========================================================================
@@ -815,7 +783,7 @@ def _plan_survey_single(
     opts: SurveyOptions,
 ) -> PlanResult:
     """Execute single-angle obstacle-avoiding survey planning."""
-    msg = MESSAGES["tr"] if opts.lang == "tr" else MESSAGES["en"]
+    msg = get_planner_messages(opts.lang)
 
     if len(raw_poly) < 3:
         return PlanResult(ok=False, error=msg["minVertices"], error_code="minVertices")
