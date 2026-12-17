@@ -156,7 +156,29 @@ Kurulum veya sunucu gerektirmeden doğrudan tarayıcınızdan **[flavves.github.
 - **Alan Küçültme, Köşe Payı ve Başlangıç Köşesi:** Dış tarama alanını tüm kenarlardan eşit miktarda içeri küçültün, herhangi bir köşeye tıklayıp yalnızca o köşeyi ek küçültün/büyütün, sürüşü doğrudan o köşeden başlatın veya tek tıkla başlangıç seçimini kaldırın.
 - **Canlı Sürüş / Uçuş Simülasyonu:** Aracın hangi noktaya hangi açıyla ve hangi fazda (Tarama, Engel Kaçınma, Dönüş, Yaklaşma, RTL, Hover & Capture) gittiğini canlı izleyin; `1×–10×` hız seçimi, nokta nokta ileri/geri adım, zaman çizelgesi kaydırma çubuğu ve aracı takip etme modu içerir.
 - **İçe ve Dışa Aktarma:** KML 2.2 (`.kml`), QGroundControl (`.plan`) veya GeoJSON (`.geojson`) indirin; mevcut `.kml` poligonlarını doğrudan haritaya yükleyin.
-- **Çift Dil Desteği (`EN` / `TR`)** ve **Harita Katmanları** (Uydu, OpenStreetMap, Çevrimdışı Koyu Izgara).
+- **Yerleşik Görsel Rehber & Çift Dil (`EN` / `TR`):** Üst başlıktaki **Nasıl Kullanılır?** butonuyla adım adım görselli rehberi açabilir; Uydu, OpenStreetMap ve Çevrimdışı Koyu Izgara katmanları arasında geçiş yapabilirsiniz.
+
+### Görsel Kullanım Rehberi (Adım Adım Demo)
+
+#### 1. Tarama Alanı Çizimi ve Engel Kaçınma Genel Görünümü
+Tarama alanını çizin, poligon veya dairesel engeller ekleyin, herhangi bir engeli sürükleyip yerini değiştirin; sarı tarama hatları ile mavi engel kaçınma bacakları anlık güncellenir.
+
+![Tarama alanı, engeller ve engelden kaçınan rota genel görünümü](https://flavves.github.io/survey-obstacle-web/assets/demos/demo-overview.png)
+
+#### 2. Tek Tıkla En Optimize Rota (`En Optimize Rotayı Oluştur`)
+**En Optimize Rotayı Oluştur** butonuna bastığınızda en kısa toplam uçuş mesafesini veren hat açısı otomatik bulunur. Herhangi bir değer değiştirildiğinde buton pasife düşer; tekrar bastığınızda en optimize rotaya geri döner.
+
+![En Optimize Rotayı Oluştur butonunun en kısa açıyı bulmasını ve manuel değişiklikte pasife düşmesini gösteren animasyonlu demo](https://flavves.github.io/survey-obstacle-web/assets/demos/demo-auto-optimize.gif)
+
+#### 3. Alan Küçültme, Köşe Bazlı Pay ve Başlangıç Seçimini Kaldırma
+**Alan Küçültme Payı** ile tüm sınırı içeri daraltın, numaralı bir köşeye tıklayıp sürüşü doğrudan o köşeden başlatın ve o köşeyi ayrı küçültüp büyütün; **Seçimi Kaldır** düğmesiyle başlangıç köşesini istediğiniz an temizleyin.
+
+![Alan küçültme, köşe bazlı küçültme/büyütme ve başlangıç köşesi seçimini kaldırma animasyonlu demosu](https://flavves.github.io/survey-obstacle-web/assets/demos/demo-corner-controls.gif)
+
+#### 4. Canlı Uçuş / Sürüş Simülasyonu
+Alt çubuktan **Simülasyon** butonuna basarak aracın Yaklaşma, Tarama, Engel Kaçınma ve Eve Dönüş (RTL) fazlarındaki hareketini `1×–10×` hızda veya zaman çubuğuyla adım adım izleyip ardından rotayı indirin.
+
+![U-şekilli ve dairesel engeller etrafında canlı İHA sürüş simülasyonu animasyonlu demosu](https://flavves.github.io/survey-obstacle-web/assets/demos/demo-simulation.gif)
 
 ## Algoritma Özeti & Karşılaştırma Ölçümleri
 
