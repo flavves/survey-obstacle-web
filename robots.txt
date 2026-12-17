@@ -20,4 +20,4 @@ Allow: /
 User-agent: PerplexityBot
 Allow: /
 
-Sitemap: https://flavves.github.io/survey-obstacle-web/sitemap.xml
+Sitemap: https://planner.batuhanokmen.com/sitemap.xml

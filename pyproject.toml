@@ -71,7 +71,7 @@ dev = [
 survey-obstacle-planner = "survey_obstacle_planner.cli:main"
 
 [project.urls]
-Homepage = "https://flavves.github.io/survey-obstacle-web/"
+Homepage = "https://planner.batuhanokmen.com/"
 Documentation = "https://github.com/flavves/survey-obstacle-web#readme"
 Repository = "https://github.com/flavves/survey-obstacle-web"
 Changelog = "https://github.com/flavves/survey-obstacle-web/blob/main/CHANGELOG.md"

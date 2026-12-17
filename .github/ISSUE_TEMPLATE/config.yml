@@ -1,7 +1,7 @@
 blank_issues_enabled: true
 contact_links:
   - name: Live Web App & Visual Guide
-    url: https://flavves.github.io/survey-obstacle-web/
+    url: https://planner.batuhanokmen.com/
     about: Open the interactive planner in your browser or click "How to Use" for the visual walkthrough.
   - name: Contributing Guide (Issues & Pull Requests)
     url: https://github.com/flavves/survey-obstacle-web/blob/main/CONTRIBUTING.md

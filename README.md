@@ -2,16 +2,16 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/survey-obstacle-planner.svg)](https://pypi.org/project/survey-obstacle-planner/)
 [![Python versions](https://img.shields.io/pypi/pyversions/survey-obstacle-planner.svg)](https://pypi.org/project/survey-obstacle-planner/)
-[![Live Web App](https://img.shields.io/badge/Live%20Web%20App-GitHub%20Pages-22c55e)](https://flavves.github.io/survey-obstacle-web/)
+[![Live Web App](https://img.shields.io/badge/Live%20Web%20App-planner.batuhanokmen.com-22c55e)](https://planner.batuhanokmen.com/)
 [![Tests](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml/badge.svg)](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml)
 [![Translate on Crowdin](https://img.shields.io/badge/Translate-Crowdin-2e3340?logo=crowdin)](https://crowdin.com/project/survey-obstacle-planner)
 [![License: MIT](https://img.shields.io/badge/License-MIT-facc15.svg)](https://github.com/flavves/survey-obstacle-web/blob/main/LICENSE)
 
-**English** | [Türkçe](https://github.com/flavves/survey-obstacle-web/blob/main/README.tr.md) | [Live Web App](https://flavves.github.io/survey-obstacle-web/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [Contribute](https://github.com/flavves/survey-obstacle-web/blob/main/CONTRIBUTING.md) | [Translate on Crowdin](https://crowdin.com/project/survey-obstacle-planner)
+**English** | [Türkçe](https://github.com/flavves/survey-obstacle-web/blob/main/README.tr.md) | [Live Web App](https://planner.batuhanokmen.com/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [Contribute](https://github.com/flavves/survey-obstacle-web/blob/main/CONTRIBUTING.md) | [Translate on Crowdin](https://crowdin.com/project/survey-obstacle-planner)
 
-![Survey Obstacle Planner — obstacle-avoiding UAV survey transects, clearance halos, and detour routing](https://flavves.github.io/survey-obstacle-web/og-preview.png)
+![Survey Obstacle Planner — obstacle-avoiding UAV survey transects, clearance halos, and detour routing](https://planner.batuhanokmen.com/og-preview.png)
 
-**Survey Obstacle Planner** (`survey-obstacle-planner`) is an open-source, deterministic **UAV / drone survey mission planner and multi-format flight-plan converter** that routes parallel survey transects around polygon and circular exclusion obstacles — available both as a **zero-backend browser application** ([flavves.github.io/survey-obstacle-web](https://flavves.github.io/survey-obstacle-web/)) and as a **typed Python library & CLI**.
+**Survey Obstacle Planner** (`survey-obstacle-planner`) is an open-source, deterministic **UAV / drone survey mission planner and multi-format flight-plan converter** that routes parallel survey transects around polygon and circular exclusion obstacles — available both as a **zero-backend browser application** ([planner.batuhanokmen.com](https://planner.batuhanokmen.com/)) and as a **typed Python library & CLI**.
 
 Design your survey area and no-fly obstacles in any standard GCS or GIS tool (**QGroundControl `.plan`**, **KML 2.2**, **GeoJSON**, **MAVLink WPL 110**), automatically compute the shortest collision-free route (with Visibility Graph + Dijkstra + 2-Opt + automatic optimal grid-angle search), and export ready-to-fly missions for **PX4**, **ArduPilot**, **QGroundControl**, **Mission Planner**, **QGIS**, **Google Earth**, or **DJI** workflows.
 
@@ -152,7 +152,7 @@ survey-obstacle-planner convert field.plan -o preview.geojson --no-reroute
 
 ## Web Application
 
-Open the interactive planner directly in your browser at **[flavves.github.io/survey-obstacle-web](https://flavves.github.io/survey-obstacle-web/)** — no installation or backend required:
+Open the interactive planner directly in your browser at **[planner.batuhanokmen.com](https://planner.batuhanokmen.com/)** — no installation or backend required:
 
 - **Interactive Map Drawing & Editing:** Draw a survey area polygon, add convex or concave polygon obstacles, place circular obstacles, and set an optional Home / RTL point. Click and drag any obstacle directly to reposition it in real time, drag vertices to reshape, click edge midpoints to insert vertices, or right-click to remove them.
 - **One-Click Optimal Route:** Click **Create Optimal Route** to automatically find the grid angle and entry corner that produce the shortest total flight distance around obstacles; modifying any parameter returns the mode to inactive until you click it again to re-optimize.
@@ -167,22 +167,22 @@ Open the interactive planner directly in your browser at **[flavves.github.io/su
 #### 1. Interactive Survey Area & Obstacle Avoidance Overview
 Draw a survey polygon, add polygon or circular obstacles, drag any obstacle body to move it in real time, and see coverage transects (yellow) and obstacle detours (cyan) update instantly.
 
-![Interactive map overview with survey polygon, obstacles, and collision-free route](https://flavves.github.io/survey-obstacle-web/assets/demos/demo-overview.png)
+![Interactive map overview with survey polygon, obstacles, and collision-free route](https://planner.batuhanokmen.com/assets/demos/demo-overview.png)
 
 #### 2. One-Click Auto-Optimal Route (`Create Optimal Route`)
 Click **Create Optimal Route** to find the grid angle and entry corner with the shortest total flight distance. Modifying any parameter drops the mode back to inactive; clicking again re-optimizes immediately.
 
-![Animated demo of Create Optimal Route shortening flight distance and deactivating on manual edits](https://flavves.github.io/survey-obstacle-web/assets/demos/demo-auto-optimize.gif)
+![Animated demo of Create Optimal Route shortening flight distance and deactivating on manual edits](https://planner.batuhanokmen.com/assets/demos/demo-auto-optimize.gif)
 
 #### 3. Boundary Inset, Per-Corner Resize & Clear Start Corner
 Shrink the entire survey polygon inward uniformly, click any numbered corner to start directly from it and shrink/expand just that corner, or click **Clear Start / Clear Selection** to remove the start corner pin.
 
-![Animated demo of boundary inset, per-corner shrink and expand, and clearing start corner](https://flavves.github.io/survey-obstacle-web/assets/demos/demo-corner-controls.gif)
+![Animated demo of boundary inset, per-corner shrink and expand, and clearing start corner](https://planner.batuhanokmen.com/assets/demos/demo-corner-controls.gif)
 
 #### 4. Live Flight / Route Simulation
 Press **Simulate** to trace the vehicle along Approach, Survey Coverage, Obstacle Detour, and Return (RTL) legs (`1×–10×` speed, waypoint stepping, and timeline scrubbing) before downloading your mission.
 
-![Animated demo of live UAV flight simulation routing around U-shaped and circular obstacles](https://flavves.github.io/survey-obstacle-web/assets/demos/demo-simulation.gif)
+![Animated demo of live UAV flight simulation routing around U-shaped and circular obstacles](https://planner.batuhanokmen.com/assets/demos/demo-simulation.gif)
 
 ## Algorithm Overview & Benchmarks
 
