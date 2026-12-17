@@ -1,0 +1,11 @@
+{
+  "name": "survey-obstacle-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone obstacle-avoiding UAV survey mission planner (Visibility Graph + Dijkstra + 2-Opt) with KML, QGC .plan, and GeoJSON export",
+  "scripts": {
+    "test": "node --test tests/planner.test.js",
+    "serve": "python3 -m http.server 8080"
+  },
+  "license": "MIT"
+}
