@@ -2,29 +2,107 @@ name: Publish to PyPI
 
 on:
   push:
+    branches:
+      - main
     tags:
       - "v*"
   workflow_dispatch:
 
+concurrency:
+  group: release-pypi
+  cancel-in-progress: false
+
 jobs:
-  build:
-    name: Build distribution packages
+  prepare-release:
+    name: Verify tests & resolve release version
     runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    permissions:
+      contents: write
+    outputs:
+      action: ${{ steps.version.outputs.action }}
+      should_publish: ${{ steps.version.outputs.should_publish }}
+      release_version: ${{ steps.version.outputs.release_version }}
+      release_tag: ${{ steps.version.outputs.release_tag }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout full history & tags
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install build & test tools
+
+      - name: Run JS, lint & Python test suites
+        run: |
+          npm test
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          ruff check python
+          pytest -v
+
+      - name: Resolve version (auto-bump patch only if unchanged)
+        id: version
+        run: python scripts/auto_version.py --apply
+
+      - name: Commit bumped version and push tag
+        if: steps.version.outputs.action == 'bump_and_tag'
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.release_version }}
+          RELEASE_TAG: ${{ steps.version.outputs.release_tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pyproject.toml python/survey_obstacle_planner/__init__.py index.html CITATION.cff
+          git commit -m "chore(release): v${RELEASE_VERSION}"
+          git tag -a "${RELEASE_TAG}" -m "Release ${RELEASE_TAG}"
+          git push origin HEAD:main
+          git push origin "${RELEASE_TAG}"
+
+      - name: Tag manually bumped version (no file changes)
+        if: steps.version.outputs.action == 'tag_only'
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.release_tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "${RELEASE_TAG}" -m "Release ${RELEASE_TAG}"
+          git push origin "${RELEASE_TAG}"
+
+  build:
+    name: Build distribution packages
+    needs: [prepare-release]
+    if: needs.prepare-release.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare-release.outputs.release_tag }}
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build tools & verify package tests
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
-      - name: Verify tests and lint before publishing
-        run: |
           ruff check python
           pytest -v
+
       - name: Build sdist and wheel
         run: python -m build
+
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -33,7 +111,8 @@ jobs:
 
   pypi-publish:
     name: Publish to PyPI
-    needs: [build]
+    needs: [prepare-release, build]
+    if: needs.prepare-release.outputs.should_publish == 'true'
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -46,5 +125,26 @@ jobs:
         with:
           name: python-package-distributions
           path: dist/
+
       - name: Publish package distributions to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    name: Create GitHub Release
+    needs: [prepare-release, pypi-publish]
+    if: needs.prepare-release.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create GitHub Release for tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.prepare-release.outputs.release_tag }}
+        run: |
+          if ! gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release create "${RELEASE_TAG}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "${RELEASE_TAG}" \
+              --generate-notes
+          fi
