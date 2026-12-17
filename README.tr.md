@@ -1,17 +1,18 @@
 # Survey Engel Planlayıcı
 
 [![PyPI sürümü](https://img.shields.io/pypi/v/survey-obstacle-planner.svg)](https://pypi.org/project/survey-obstacle-planner/)
+[![npm sürümü](https://img.shields.io/npm/v/survey-obstacle-planner.svg)](https://www.npmjs.com/package/survey-obstacle-planner)
 [![Python sürümleri](https://img.shields.io/pypi/pyversions/survey-obstacle-planner.svg)](https://pypi.org/project/survey-obstacle-planner/)
 [![Canlı Web Uygulaması](https://img.shields.io/badge/Canl%C4%B1%20Uygulama-planner.batuhanokmen.com-22c55e)](https://planner.batuhanokmen.com/)
 [![Testler](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml/badge.svg)](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml)
 [![Crowdin ile Çevir](https://img.shields.io/badge/Translate-Crowdin-2e3340?logo=crowdin)](https://crowdin.com/project/survey-obstacle-planner)
 [![Lisans: MIT](https://img.shields.io/badge/License-MIT-facc15.svg)](LICENSE)
 
-[English](README.md) | **Türkçe** | [Canlı Web Uygulaması](https://planner.batuhanokmen.com/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [Katkıda Bulun](CONTRIBUTING.md) | [Crowdin ile Çevir](https://crowdin.com/project/survey-obstacle-planner)
+[English](README.md) | **Türkçe** | [Canlı Web Uygulaması](https://planner.batuhanokmen.com/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [npm](https://www.npmjs.com/package/survey-obstacle-planner) | [Katkıda Bulun](CONTRIBUTING.md) | [Crowdin ile Çevir](https://crowdin.com/project/survey-obstacle-planner)
 
 ![Survey Engel Planlayıcı — engelden kaçınan İHA tarama hatları, güvenlik payları ve kaçınma bacakları](https://planner.batuhanokmen.com/og-preview.png)
 
-**Tarayıcı tabanlı web uygulaması** ([planner.batuhanokmen.com](https://planner.batuhanokmen.com/)), **Python kütüphanesi & CLI (`PyPI`)**, **JavaScript / TypeScript paketi (`npm`)**, **Qt bağımsız saf C++20 kütüphanesi (`CMake`)** ve **ROS 2 paketi (`ament_python`)** olarak kullanılabilen, İHA tarama (survey) alanlarındaki poligon ve dairesel engellerin etrafından güvenli ve en kısa uçuş rotası üreten açık kaynak planlayıcı.
+**Tarayıcı tabanlı web uygulaması** ([planner.batuhanokmen.com](https://planner.batuhanokmen.com/)), **Python kütüphanesi & CLI (`PyPI`)**, **JavaScript / TypeScript paketi (`npm`)**, **Qt bağımsız saf C++20 kütüphanesi (`CMake`)**, **saf güvenli Rust paketi (`rust/`)**, **saf C# / .NET Standard 2.0 kütüphanesi (`csharp/`)** ve **ROS 2 paketi (`ament_python`)** olarak kullanılabilen, İHA tarama (survey) alanlarındaki poligon ve dairesel engellerin etrafından güvenli ve en kısa uçuş rotası üreten açık kaynak planlayıcı.
 
 Tarama alanınızı ve engellerinizi dünyanın kabul ettiği standart formatlarda (**QGroundControl `.plan`**, **KML 2.2**, **GeoJSON**, **MAVLink WPL 110**) hazırlayın; API, CLI veya tarayıcı üzerinden engelden kaçınan rotayı otomatik en uygun açıyla hesaplayın ve **PX4**, **ArduPilot**, **QGroundControl**, **Mission Planner**, **QGIS**, **Google Earth** ya da **DJI** iş akışlarınıza uygun formatta dışa aktarın.
 
@@ -21,7 +22,7 @@ Tarama alanınızı ve engellerinizi dünyanın kabul ettiği standart formatlar
 - **Otomatik En Uygun Açı & 2-Opt Kısaltma:** Poligon ve engel kenar açılarını `1°` ince aramayla tarar, sınırlı `2-Opt` sıralamasıyla toplam uçuş mesafesini ve batarya tüketimini en aza indirir.
 - **Alan Küçültme & Köşe Bazlı Kontrol:** Dış tarama sınırını eşit miktarda içeri daraltın, istediğiniz köşeyi ayrı küçültüp büyütün, başlangıç köşesini seçin veya tek tıkla kaldırın.
 - **Otopilot Uyumlu Kamera Tetikleri:** Tarama girişinde (`SURVEY_ENTRY`) `MAV_CMD_DO_SET_CAM_TRIGG_DIST` (`206`) açar, çıkışta (`SURVEY_EXIT`) ve engel dolaşma bacaklarında kapatır.
-- **Hafif ve Deterministik:** Tarayıcı/Node.js JavaScript motoru (`planner.js`), Python kütüphanesi (`shapely>=2.0`) ve Qt bağımsız saf C++20 kütüphanesi (`Clipper2`) birebir aynı sonucu üretir (`pyproj`/GDAL/Qt gerektirmez).
+- **Hafif ve Deterministik:** Tarayıcı/Node.js JavaScript (`planner.js`), Python (`shapely>=2.0`), Qt bağımsız saf C++20 (`Clipper2`), saf güvenli Rust (`clipper2-rust`) ve saf C# `.NET Standard 2.0` (`Clipper2`) birebir aynı sonucu üretir (`pyproj`/GDAL/Qt gerektirmez).
 
 ## Desteklenen Formatlar
 
@@ -201,6 +202,28 @@ ros2 launch survey_obstacle_planner_ros planner.launch.py auto_optimize:=true fr
 
 Topic şemaları ve örnek çağrılar için [`ros2/survey_obstacle_planner_ros/README.md`](ros2/survey_obstacle_planner_ros/README.md) dosyasına bakın.
 
+## Saf Rust Paketi (`rust/`)
+
+[`rust/`](rust/) altında **`clipper2-rust`** kullanan %100 güvenli (`#![forbid(unsafe_code)]`) saf Rust uygulaması (C/C++ FFI gerektirmez; Linux, macOS, Windows, ARM ve `wasm32` uyumlu):
+
+```bash
+cargo test --manifest-path rust/Cargo.toml
+cargo run --manifest-path rust/Cargo.toml --example basic_survey
+```
+
+Ayrıntılar için [`rust/README.md`](rust/README.md) dosyasına bakın.
+
+## Saf C# / .NET Kütüphanesi (`csharp/`)
+
+[`csharp/`](csharp/) altında **`Clipper2`** kullanan saf yönetilen C# (`.NET Standard 2.0`) kütüphanesi — harici yerel ikili (native DLL) içermez; **Mission Planner** (.NET Framework 4.7.2/4.8), **Unity**, **MAUI**, **Avalonia/WPF** ve **.NET 6 / 8 / 9+** ile doğrudan uyumludur:
+
+```bash
+dotnet test csharp/tests/SurveyObstaclePlanner.Tests/SurveyObstaclePlanner.Tests.csproj -c Release
+dotnet run --project csharp/examples/BasicSurvey/BasicSurvey.csproj -c Release
+```
+
+Ayrıntılar için [`csharp/README.md`](csharp/README.md) dosyasına bakın.
+
 ## Web Uygulaması
 
 Kurulum veya sunucu gerektirmeden doğrudan tarayıcınızdan **[planner.batuhanokmen.com](https://planner.batuhanokmen.com/)** adresini kullanabilirsiniz (masaüstü ve mobil uyumlu):
@@ -247,10 +270,10 @@ Hem tarayıcı motoru (`planner.js`) hem de Python kütüphanesi (`survey_obstac
 6. **Sınırlı 2-Opt Optimizasyonu (`optimize_order`):** Mesafe önbelleği ve Öklid alt-sınır budamasıyla kırpılmış segmentleri yeniden sıralayarak gereksiz engel dolaşmalarını azaltır.
 7. **Otomatik Açı Optimizasyonu & Home/RTL Yönlendirmesi:** Kenar doğrultuları ve `1°` ince aramayla en kısa uçuş açısını bulur; Home giriş/çıkış bacaklarını aynı görünürlük grafıyla engellerden dolaştırır.
 
-| Kıyaslama Senaryosu | JavaScript / TS (`npm`) | Python (`PyPI`) | Saf C++20 (`cpp/`, Qt Bağımsız) |
-| --- | --- | --- | --- |
-| 100×100 m kare + 80×20 m merkez bariyer (`spacing=10 m`, `clearance=2 m`, 2-Opt) | `1092.5 m` · `806.4 m` tarama · **-%24.3** (`40 WP`) | `1092.5 m` · `806.4 m` tarama · **-%24.3** (`40 WP`) | `1092.5 m` · `806.4 m` tarama · **-%24.3** (`40 WP`) |
-| 250×180 m tarla + depo + 22 m ağaç dairesi + Home (`auto_optimize=True`) | `87°` · `3025.86 m` (**-241.5 m / -%7.4**) | `87°` · `3025.86 m` (**-241.5 m / -%7.4**) | `87°` · `3025.86 m` (**-241.5 m / -%7.4**) |
+| Kıyaslama Senaryosu | JS / TS (`npm`) | Python (`PyPI`) | Saf C++20 (`cpp/`) | Saf Rust (`rust/`) | Saf C# (`csharp/`) |
+| --- | --- | --- | --- | --- | --- |
+| 100×100 m + 80×20 m bariyer (`s=10 m`, `c=2 m`, 2-Opt) | `1092.5 m` · `806.4 m` (**-%24.3**) | `1092.5 m` · `806.4 m` (**-%24.3**) | `1092.5 m` · `806.4 m` (**-%24.3**) | `1092.5 m` · `806.4 m` (**-%24.3**) | `1092.5 m` · `806.4 m` (**-%24.3**) |
+| 250×180 m tarla + depo + 22 m ağaç + Home (`auto_optimize`) | `87°` · `3025.86 m` (**-241.5 m**) | `87°` · `3025.86 m` (**-241.5 m**) | `87°` · `3025.86 m` (**-241.5 m**) | `87°` · `3025.86 m` (**-241.5 m**) | `87°` · `3025.86 m` (**-241.5 m**) |
 
 ## Sık Sorulan Sorular
 
@@ -284,6 +307,12 @@ ruff check python ros2/survey_obstacle_planner_ros
 cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release
 cmake --build cpp/build -j
 ctest --test-dir cpp/build --output-on-failure
+
+# Saf Rust paketini test et
+cargo test --manifest-path rust/Cargo.toml
+
+# Saf C# / .NET Standard 2.0 kütüphanesini test et
+dotnet test csharp/tests/SurveyObstaclePlanner.Tests/SurveyObstaclePlanner.Tests.csproj -c Release
 ```
 
 ## Katkıda Bulunma ve Destek
@@ -298,7 +327,8 @@ ctest --test-dir cpp/build --output-on-failure
 ## Üçüncü Parti Kütüphaneler
 
 - [Shapely](https://shapely.readthedocs.io/) — BSD-3-Clause License (Python geometri motoru)
-- [Clipper2](https://github.com/AngusJohnson/Clipper2) — Boost Software License 1.0 (saf C++20 geometri motoru)
+- [Clipper2](https://github.com/AngusJohnson/Clipper2) — Boost Software License 1.0 (saf C++20 ve C# geometri motoru)
+- [clipper2-rust](https://crates.io/crates/clipper2-rust) — Boost Software License 1.0 (saf güvenli Rust geometri motoru)
 - [Leaflet](https://leafletjs.com/) — BSD-2-Clause License (`vendor/leaflet.*`, web haritası)
 - [clipper-lib](https://sourceforge.net/projects/jsclipper/) — Boost Software License 1.0 (`vendor/clipper.js`, tarayıcı/Node.js geometri motoru)
 

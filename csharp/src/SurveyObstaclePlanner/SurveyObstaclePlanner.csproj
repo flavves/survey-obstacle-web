@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+
+    <!-- NuGet Package Metadata -->
+    <PackageId>SurveyObstaclePlanner</PackageId>
+    <Version>0.5.0</Version>
+    <Authors>Batuhan Okmen</Authors>
+    <Description>Pure managed C# (.NET Standard 2.0) obstacle-avoiding UAV/drone survey mission planner (Clipper2 + Visibility Graph + Dijkstra + 2-Opt + auto-optimal angle + GSD + multi-battery) with KML 2.2, GeoJSON, QGroundControl .plan, and MAVLink WPL 110 export. Compatible with Mission Planner (.NET Framework 4.7.2+), Unity, and .NET 6/8/9+.</Description>
+    <PackageTags>uav;drone;survey;obstacle-avoidance;mavlink;mission-planner;qgroundcontrol;ardupilot;px4;kml;geojson;clipper2</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://planner.batuhanokmen.com/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/flavves/survey-obstacle-web.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Clipper2" Version="2.0.0" />
+    <None Include="../../README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

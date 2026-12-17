@@ -1,4 +1,4 @@
-name: Test Planner (Web, npm, Python, ROS 2 & C++20)
+name: Test Planner (Web, npm, Python, ROS 2, C++20, Rust & C#)
 
 on:
   push:
@@ -55,3 +55,30 @@ jobs:
         run: ctest --test-dir cpp/build --output-on-failure
       - name: Run C++20 example binary
         run: ./cpp/build/basic_survey
+
+  rust-tests:
+    name: Pure Rust Crate Tests & Example
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Rust parity test suite
+        run: cargo test --manifest-path rust/Cargo.toml
+      - name: Run Rust example binary
+        run: cargo run --manifest-path rust/Cargo.toml --example basic_survey
+      - name: Verify crate packaging
+        run: cargo package --manifest-path rust/Cargo.toml --list --allow-dirty
+
+  csharp-tests:
+    name: Pure C# .NET Library Tests & NuGet Pack
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Run C# xUnit parity test suite
+        run: dotnet test csharp/tests/SurveyObstaclePlanner.Tests/SurveyObstaclePlanner.Tests.csproj -c Release
+      - name: Run C# example app
+        run: dotnet run --project csharp/examples/BasicSurvey/BasicSurvey.csproj -c Release
+      - name: Verify NuGet package build
+        run: dotnet pack csharp/src/SurveyObstaclePlanner/SurveyObstaclePlanner.csproj -c Release -o /tmp/nupkg
