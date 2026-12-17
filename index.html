@@ -72,6 +72,29 @@
             <button type="button" id="btn-draw-cancel" class="mini-btn" data-i18n="drawCancel">Cancel (Esc)</button>
           </div>
         </div>
+
+        <!-- Selected Survey Corner Inspector (per-corner shrink/expand + start corner) -->
+        <div id="corner-banner" class="corner-banner" hidden role="region" data-i18n-aria="cornerInspectorAria" aria-label="Selected polygon corner controls">
+          <div class="corner-banner-head">
+            <span id="corner-banner-title" class="corner-title">Corner #1</span>
+            <span id="corner-start-badge" class="corner-start-badge" data-i18n="cornerStartActive">Start Point ✓</span>
+            <button type="button" id="btn-corner-close" class="mini-btn" data-i18n-aria="cornerCloseAria" aria-label="Close corner controls">✕</button>
+          </div>
+          <div class="corner-banner-controls">
+            <label for="input-corner-offset" class="corner-offset-label" data-i18n="cornerOffsetLabel">Corner Inset / Expand</label>
+            <input type="range" id="input-corner-offset" min="-25" max="30" step="0.5" value="0" data-i18n-aria="cornerOffsetAria" aria-label="Selected corner shrink or expand meters">
+            <div class="field-readout">
+              <input type="number" id="num-corner-offset" min="-50" max="80" step="0.5" value="0" data-i18n-aria="cornerOffsetAria" aria-label="Selected corner shrink or expand meters">
+              <span class="unit">m</span>
+            </div>
+          </div>
+          <div class="corner-banner-actions">
+            <button type="button" class="mini-btn" data-corner-delta="-5" data-i18n="cornerExpandBtn">-5 m Expand</button>
+            <button type="button" class="mini-btn" data-corner-reset="one" data-i18n="cornerResetBtn">0 m</button>
+            <button type="button" class="mini-btn" data-corner-delta="5" data-i18n="cornerShrinkBtn">+5 m Shrink</button>
+            <button type="button" id="btn-corners-reset-all" class="mini-btn" data-i18n="cornerResetAllBtn" hidden>Reset All</button>
+          </div>
+        </div>
       </div>
 
       <!-- Bottom-left legend + simulation player + basemap selector -->
@@ -249,6 +272,18 @@
 
           <div class="field-group">
             <div class="field-header">
+              <label for="input-boundary-inset" data-i18n="lblBoundaryInset">Boundary Inset (Shrink)</label>
+              <div class="field-readout">
+                <input type="number" id="num-boundary-inset" min="0" max="100" step="0.5" value="0" data-i18n-aria="ariaBoundaryInset" aria-label="Survey boundary inward margin meters">
+                <span class="unit">m</span>
+              </div>
+            </div>
+            <input type="range" id="input-boundary-inset" min="0" max="30" step="0.5" value="0">
+            <p class="field-hint" data-i18n="boundaryInsetHint">Click any survey corner to start from it and shrink/expand that corner individually.</p>
+          </div>
+
+          <div class="field-group">
+            <div class="field-header">
               <label for="input-turnaround" data-i18n="lblTurnaround">Turnaround Distance</label>
               <div class="field-readout">
                 <input type="number" id="num-turnaround" min="0" max="50" step="1" value="0" data-i18n-aria="ariaTurnaround" aria-label="Turnaround distance meters">
@@ -280,6 +315,7 @@
               <button type="button" class="entry-btn" data-entry="2" aria-pressed="false" data-i18n="entryBL">Bottom Left</button>
               <button type="button" class="entry-btn" data-entry="3" aria-pressed="false" data-i18n="entryBR">Bottom Right</button>
             </div>
+            <p id="start-corner-status" class="start-corner-status" hidden></p>
           </div>
         </section>
 

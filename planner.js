@@ -333,6 +333,32 @@
       return new Area2D(solution);
     }
 
+    static fromOrientedPolygonPositive(ring) {
+      const path = [];
+      for (let i = 0; i < ring.length; ++i) {
+        const p = ring[i];
+        const X = Math.round(p.x * CLIPPER_SCALE);
+        const Y = Math.round(p.y * CLIPPER_SCALE);
+        if (path.length === 0 || path[path.length - 1].X !== X || path[path.length - 1].Y !== Y) {
+          path.push({ X, Y });
+        }
+      }
+      if (path.length > 1 && path[0].X === path[path.length - 1].X && path[0].Y === path[path.length - 1].Y) {
+        path.pop();
+      }
+      if (path.length < 3) return new Area2D([]);
+      const clipper = new ClipperLib.Clipper();
+      clipper.AddPath(path, ClipperLib.PolyType.ptSubject, true);
+      const solution = new ClipperLib.Paths();
+      clipper.Execute(
+        ClipperLib.ClipType.ctUnion,
+        solution,
+        ClipperLib.PolyFillType.pftPositive,
+        ClipperLib.PolyFillType.pftPositive
+      );
+      return new Area2D(solution);
+    }
+
     static fromRect(left, top, right, bottom) {
       return Area2D.fromPolygon([
         { x: left, y: top },
@@ -430,6 +456,20 @@
       const expandedPaths = new ClipperLib.Paths();
       co.Execute(expandedPaths, distance * CLIPPER_SCALE);
       return this.united(new Area2D(expandedPaths));
+    }
+
+    // Uniform inward shrink (negative offset) using miter joins
+    shrunk(distance) {
+      if (distance <= 0 || this.isEmpty()) return this;
+      const co = new ClipperLib.ClipperOffset(2.5, 0.25 * CLIPPER_SCALE);
+      co.AddPaths(
+        this._paths,
+        ClipperLib.JoinType.jtMiter,
+        ClipperLib.EndType.etClosedPolygon
+      );
+      const shrunkPaths = new ClipperLib.Paths();
+      co.Execute(shrunkPaths, -distance * CLIPPER_SCALE);
+      return new Area2D(shrunkPaths);
     }
 
     // Exact point-in-multipolygon-with-holes check (even-odd parity over Clipper output rings)
@@ -885,8 +925,97 @@
     return area;
   }
 
-  function buildSinglePolygonTransects(surveyPolygon, options, proj, refly, existingTransects) {
-    const polygonPoints = surveyPolygon.map((c) => proj.toLocal(c));
+  function computePolygonSignedArea(pts) {
+    let area2 = 0;
+    for (let i = 0; i < pts.length; ++i) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      area2 += a.x * b.y - b.x * a.y;
+    }
+    return area2 * 0.5;
+  }
+
+  // Displaces each vertex along its exact inward miter bisector by totalOffsets[i]
+  // Positive offset = shrink inward; Negative offset = expand outward
+  function offsetPolygonVertices(localPolygon, totalOffsets) {
+    const n = localPolygon.length;
+    const sign = computePolygonSignedArea(localPolygon) >= 0 ? 1 : -1;
+    const result = [];
+    for (let i = 0; i < n; ++i) {
+      const prev = localPolygon[(i - 1 + n) % n];
+      const curr = localPolygon[i];
+      const next = localPolygon[(i + 1) % n];
+      const ePrev = ptSub(curr, prev);
+      const eNext = ptSub(next, curr);
+      const lPrev = Math.hypot(ePrev.x, ePrev.y);
+      const lNext = Math.hypot(eNext.x, eNext.y);
+      const d = Number(totalOffsets[i]) || 0;
+      if (Math.abs(d) <= 1e-9 || lPrev < 1e-9 || lNext < 1e-9) {
+        result.push({ x: curr.x, y: curr.y });
+        continue;
+      }
+      // Inward unit normals for both adjacent edges
+      const nPrev = { x: (-ePrev.y / lPrev) * sign, y: (ePrev.x / lPrev) * sign };
+      const nNext = { x: (-eNext.y / lNext) * sign, y: (eNext.x / lNext) * sign };
+      const bx = nPrev.x + nNext.x;
+      const by = nPrev.y + nNext.y;
+      const denom = 1.0 + (nPrev.x * nNext.x + nPrev.y * nNext.y);
+      let mx;
+      let my;
+      if (denom < 1e-4) {
+        mx = nPrev.x;
+        my = nPrev.y;
+      } else {
+        mx = bx / denom;
+        my = by / denom;
+        const mLen = Math.hypot(mx, my);
+        if (mLen > 2.5) {
+          mx = (mx / mLen) * 2.5;
+          my = (my / mLen) * 2.5;
+        }
+      }
+      result.push({ x: curr.x + mx * d, y: curr.y + my * d });
+    }
+    return result;
+  }
+
+  function computeAdjustedSurveyArea(localPolygon, boundaryInset, vertexOffsets = []) {
+    const n = localPolygon.length;
+    const inset = Number(boundaryInset) || 0;
+    const offsets = Array.from({ length: n }, (_, i) => Number(vertexOffsets[i]) || 0);
+    const hasPerVertex = offsets.some((v) => Math.abs(v) > 1e-6);
+
+    if (Math.abs(inset) <= 1e-6 && !hasPerVertex) {
+      return {
+        area: Area2D.fromPolygon(localPolygon),
+        adjustedVertices: localPolygon,
+        isAdjusted: false,
+      };
+    }
+
+    if (!hasPerVertex) {
+      const baseArea = Area2D.fromPolygon(localPolygon);
+      const area = inset > 0 ? baseArea.shrunk(inset) : baseArea.expanded(-inset);
+      const adjustedVertices = offsetPolygonVertices(localPolygon, offsets.map(() => inset));
+      return { area, adjustedVertices, isAdjusted: true };
+    }
+
+    const totalOffsets = offsets.map((o) => inset + o);
+    const adjustedVertices = offsetPolygonVertices(localPolygon, totalOffsets);
+    const signedOrig = computePolygonSignedArea(localPolygon);
+    const signedAdj = computePolygonSignedArea(adjustedVertices);
+
+    if (signedOrig * signedAdj <= 0 || Math.abs(signedAdj) < 1.0) {
+      return { area: new Area2D([]), adjustedVertices, isAdjusted: true };
+    }
+
+    const orientedAdj = signedOrig < 0 ? [...adjustedVertices].reverse() : adjustedVertices;
+    const area = Area2D.fromOrientedPolygonPositive(orientedAdj);
+    return { area, adjustedVertices, isAdjusted: true };
+  }
+
+  function buildSinglePolygonTransects(polygonPoints, options, proj, refly, existingTransects, startTargetCoord = null) {
+    if (!polygonPoints || polygonPoints.length < 3) return [];
     const closedPoly = [...polygonPoints, polygonPoints[0]];
 
     let minX = Infinity;
@@ -945,7 +1074,11 @@
     const resultLines = adjustLineDirection(intersectLines);
     let transects = resultLines.map((line) => [proj.toGeo(line.p1), proj.toGeo(line.p2)]);
 
-    adjustTransectsToEntryPoint(transects, options.entryPoint);
+    if (!refly && startTargetCoord) {
+      optimizeTransectsForShortestDistance(startTargetCoord, transects);
+    } else {
+      adjustTransectsToEntryPoint(transects, options.entryPoint);
+    }
 
     if (refly && existingTransects.length > 0) {
       const lastTransect = existingTransects[existingTransects.length - 1];
@@ -1025,6 +1158,7 @@
   const MESSAGES = Object.freeze({
     en: {
       minVertices: 'Draw at least 3 vertices to define the survey polygon.',
+      insetCollapsed: 'Boundary inset or corner shrink leaves no valid survey area.',
       tooManySegments: 'Exclusion fences create too many survey segments. Increase the transect spacing.',
       noSafePath: 'No safe path connects the survey transects around the exclusion fences.',
       noAreaLeft: 'The exclusion fences leave no survey area to fly.',
@@ -1048,12 +1182,14 @@
         transitItem: (n) => `Transit #${n}`,
         waypointsFolder: 'Waypoints',
         surveyArea: 'Survey Area Polygon',
+        effectiveSurveyArea: 'Effective Survey Area (Inset)',
         obstaclesFolder: 'Obstacles (Exclusion Fences)',
         obstacleItem: (n) => `Obstacle #${n}`,
       },
     },
     tr: {
       minVertices: 'Tarama alanı için en az 3 köşe noktası çizilmelidir.',
+      insetCollapsed: 'Alan küçültme veya köşe payı tarama yapılacak hiçbir alan bırakmıyor.',
       tooManySegments: 'Engel alanları çok fazla tarama parçası oluşturuyor. Hat aralığını (spacing) artırın.',
       noSafePath: 'Engel alanları etrafında tarama hatlarını bağlayan güvenli bir rota bulunamadı.',
       noAreaLeft: 'Engel alanları tarama yapılacak hiçbir geçerli alan bırakmıyor.',
@@ -1077,6 +1213,7 @@
         transitItem: (n) => `Geçiş #${n}`,
         waypointsFolder: 'Waypoints (Sıralı Noktalar)',
         surveyArea: 'Tarama Alanı (Survey Polygon)',
+        effectiveSurveyArea: 'Etkin Tarama Alanı (Küçültülmüş)',
         obstaclesFolder: 'Engeller (Exclusion Fences)',
         obstacleItem: (n) => `Engel #${n}`,
       },
@@ -1096,6 +1233,9 @@
       spacing: 20,
       turnaroundDistance: 0,
       clearance: DEFAULT_OBSTACLE_CLEARANCE,
+      boundaryInset: 0,
+      vertexOffsets: [],
+      startVertexIndex: null,
       entryPoint: EntryLocation.TopLeft,
       refly90Degrees: false,
       flyAlternateTransects: false,
@@ -1121,23 +1261,84 @@
         coverageSegments: [],
         transitSegments: [],
         expandedObstacleRingsGeo: [],
+        effectiveSurveyRingsGeo: [],
+        adjustedVerticesGeo: [],
+        boundaryAdjusted: false,
+        startVertexIndex: null,
         stats: null,
       };
     }
 
     const origin = surveyPolygon[0];
     const proj = makeLocalProjection(origin);
+    const localRawSurveyPoly = surveyPolygon.map((c) => proj.toLocal(c));
+    const rawSurveyAreaSqM = Area2D.fromPolygon(localRawSurveyPoly).totalAreaSqMeters();
+
+    // Apply uniform boundary inset + optional per-vertex shrink/expand offsets
+    const adjusted = computeAdjustedSurveyArea(localRawSurveyPoly, opts.boundaryInset, opts.vertexOffsets);
+    const surveyArea = adjusted.area;
+    const effectiveSurveyRingsGeo = surveyArea.rings().map((ring) => ring.map((pt) => proj.toGeo(pt)));
+    const adjustedVerticesGeo = adjusted.adjustedVertices.map((pt) => proj.toGeo(pt));
+
+    const validStartVertexIndex =
+      Number.isInteger(opts.startVertexIndex) &&
+      opts.startVertexIndex >= 0 &&
+      opts.startVertexIndex < surveyPolygon.length
+        ? opts.startVertexIndex
+        : null;
+
+    if (surveyArea.isEmpty() || effectiveSurveyRingsGeo.length === 0) {
+      return {
+        ok: false,
+        errorCode: 'insetCollapsed',
+        error: msg.insetCollapsed,
+        obstacleAvoidanceActive: false,
+        transects: [],
+        waypoints: [],
+        coverageSegments: [],
+        transitSegments: [],
+        approachPoints: [],
+        departurePoints: [],
+        expandedObstacleRingsGeo: [],
+        effectiveSurveyRingsGeo: [],
+        adjustedVerticesGeo,
+        boundaryAdjusted: adjusted.isAdjusted,
+        startVertexIndex: validStartVertexIndex,
+        stats: null,
+      };
+    }
+
+    // Choose polygon ring for base transect generation (largest outer ring when adjusted)
+    let effectiveLocalPolygon = localRawSurveyPoly;
+    if (adjusted.isAdjusted) {
+      const rings = surveyArea.rings();
+      let bestRing = rings[0];
+      let bestArea = Math.abs(computePolygonSignedArea(bestRing));
+      for (let i = 1; i < rings.length; ++i) {
+        const a = Math.abs(computePolygonSignedArea(rings[i]));
+        if (a > bestArea) {
+          bestArea = a;
+          bestRing = rings[i];
+        }
+      }
+      effectiveLocalPolygon = bestRing;
+    }
+
+    const startTargetCoord =
+      validStartVertexIndex !== null
+        ? adjusted.isAdjusted
+          ? adjustedVerticesGeo[validStartVertexIndex]
+          : surveyPolygon[validStartVertexIndex]
+        : null;
 
     // Phase 1: Base grid transects (primary + optional refly 90)
-    let transects = buildSinglePolygonTransects(surveyPolygon, opts, proj, false, []);
+    let transects = buildSinglePolygonTransects(effectiveLocalPolygon, opts, proj, false, [], startTargetCoord);
     if (opts.refly90Degrees && transects.length > 0) {
-      const reflyTransects = buildSinglePolygonTransects(surveyPolygon, opts, proj, true, transects);
+      const reflyTransects = buildSinglePolygonTransects(effectiveLocalPolygon, opts, proj, true, transects, null);
       transects = transects.concat(reflyTransects);
     }
 
     const activeExclusionObstacles = obstacles.filter((obs) => !obs.inclusion);
-    const localSurveyPoly = surveyPolygon.map((c) => proj.toLocal(c));
-    const surveyArea = Area2D.fromPolygon(localSurveyPoly);
     const turnaround = Math.max(0, Number(opts.turnaroundDistance) || 0);
     const flightArea = surveyArea.expanded(turnaround);
     const obstacleArea =
@@ -1354,6 +1555,10 @@
         approachPoints: [],
         departurePoints: [],
         expandedObstacleRingsGeo,
+        effectiveSurveyRingsGeo,
+        adjustedVerticesGeo,
+        boundaryAdjusted: adjusted.isAdjusted,
+        startVertexIndex: validStartVertexIndex,
         stats: null,
       };
     }
@@ -1451,6 +1656,10 @@
       approachPoints,
       departurePoints,
       expandedObstacleRingsGeo,
+      effectiveSurveyRingsGeo,
+      adjustedVerticesGeo,
+      boundaryAdjusted: adjusted.isAdjusted,
+      startVertexIndex: validStartVertexIndex,
       stats: {
         transectCount: transects.length,
         waypointCount: waypoints.length,
@@ -1458,6 +1667,7 @@
         coverageDistance,
         transitDistance,
         transitionDistance,
+        rawSurveyAreaSqM,
         surveyAreaSqM,
         effectiveAreaSqM,
         cameraShots,
@@ -1645,7 +1855,7 @@
       lines.push('    </Folder>');
     }
 
-    // 5. Survey Area Polygon
+    // 5. Survey Area Polygon (and effective inset boundary if adjusted)
     if (surveyPolygon && surveyPolygon.length >= 3) {
       const closed = [...surveyPolygon, surveyPolygon[0]].map((c) => formatKmlCoord(c, 0)).join(' ');
       lines.push('    <Placemark>');
@@ -1658,6 +1868,23 @@
       lines.push('        </LinearRing></outerBoundaryIs>');
       lines.push('      </Polygon>');
       lines.push('    </Placemark>');
+    }
+
+    if (result && result.boundaryAdjusted && result.effectiveSurveyRingsGeo && result.effectiveSurveyRingsGeo.length > 0) {
+      for (const ring of result.effectiveSurveyRingsGeo) {
+        if (ring.length < 3) continue;
+        const closed = [...ring, ring[0]].map((c) => formatKmlCoord(c, 0)).join(' ');
+        lines.push('    <Placemark>');
+        lines.push(`      <name>${escapeXml(kmlText.effectiveSurveyArea)}</name>`);
+        lines.push('      <styleUrl>#clearanceStyle</styleUrl>');
+        lines.push('      <Polygon>');
+        lines.push('        <tessellate>1</tessellate>');
+        lines.push('        <outerBoundaryIs><LinearRing>');
+        lines.push(`          <coordinates>${closed}</coordinates>`);
+        lines.push('        </LinearRing></outerBoundaryIs>');
+        lines.push('      </Polygon>');
+        lines.push('    </Placemark>');
+      }
     }
 
     // 6. Obstacles Folder
