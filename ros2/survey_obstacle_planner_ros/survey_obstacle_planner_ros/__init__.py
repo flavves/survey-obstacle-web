@@ -7,7 +7,7 @@ from .converters import (
     plan_result_to_mavros_waypoints,
 )
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
 
 __all__ = [
     "__version__",
