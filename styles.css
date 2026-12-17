@@ -1184,6 +1184,46 @@
     cursor: not-allowed;
   }
 
+  .panel-links {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding-block-start: 4px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .panel-links a {
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  @media (hover: hover) {
+    .panel-links a:hover {
+      color: var(--accent-cyan);
+      text-decoration: underline;
+    }
+  }
+
+  .noscript-summary {
+    max-inline-size: 720px;
+    margin: 32px auto;
+    padding: 20px 24px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .noscript-summary a {
+    color: var(--accent-cyan);
+  }
+
   /* Custom Leaflet markers */
   .wp-badge {
     display: grid;

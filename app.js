@@ -11,10 +11,11 @@
 
   const I18N = {
     en: {
-      pageTitle: 'Obstacle-Avoiding Survey Route Planner',
+      pageTitle: 'Survey Obstacle Planner — UAV Survey Route Planner with Obstacle Avoidance (Web & Python)',
       pageDescription:
-        'Standalone browser-based UAV survey mission planner with polygon and circular obstacle avoidance (Visibility Graph + Dijkstra + 2-Opt) and KML, QGC .plan, and GeoJSON export.',
+        'Free open-source UAV/drone survey mission planner and Python library (survey-obstacle-planner) with Visibility Graph + Dijkstra + 2-Opt obstacle avoidance, auto-optimal grid angle, and QGroundControl .plan, KML, GeoJSON, MAVLink WPL 110, GPX, and CSV export.',
       appTitle: 'Survey Obstacle Planner',
+      projectLinksAria: 'Project links',
       mapStageAria: 'Interactive mission map',
       mapCanvasAria: 'Survey and obstacle drawing map',
       toolbarAria: 'Map drawing tools',
@@ -198,10 +199,11 @@
       annDownloaded: (file) => `${file} downloaded.`,
     },
     tr: {
-      pageTitle: 'Engelden Kaçınan Survey Rota Planlayıcı',
+      pageTitle: 'Survey Engel Planlayıcı — Engelden Kaçınan İHA Tarama Rota Planlayıcı (Web & Python)',
       pageDescription:
-        'Tarayıcıda bağımsız çalışan, poligon ve dairesel engellerden kaçınan İHA tarama (survey) rota planlayıcı. Visibility Graph, Dijkstra ve 2-Opt ile KML, QGC .plan ve GeoJSON dışa aktarımı.',
+        'Ücretsiz açık kaynak İHA tarama (survey) rota planlayıcı ve Python kütüphanesi (survey-obstacle-planner). Visibility Graph, Dijkstra, 2-Opt ve otomatik en uygun açı optimizasyonu ile QGC .plan, KML, GeoJSON, MAVLink WPL 110, GPX ve CSV dönüşümü.',
       appTitle: 'Survey Engel Planlayıcı',
+      projectLinksAria: 'Proje bağlantıları',
       mapStageAria: 'Etkileşimli görev haritası',
       mapCanvasAria: 'Survey ve engel çizim haritası',
       toolbarAria: 'Harita çizim araçları',

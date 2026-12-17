@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+title: "Survey Obstacle Planner"
+message: "If you use Survey Obstacle Planner in academic work, UAV field deployments, or software projects, please cite it using this metadata."
+type: software
+authors:
+  - given-names: Batuhan
+    alias: flavves
+repository-code: "https://github.com/flavves/survey-obstacle-web"
+url: "https://flavves.github.io/survey-obstacle-web/"
+abstract: "An open-source obstacle-avoiding UAV survey mission planner and Python library implementing 2D CSG obstacle expansion, parametric transect clipping, lazy Visibility Graph + Dijkstra shortest-path detours, bounded 2-Opt segment reordering, and automatic optimal grid-angle search with multi-format mission conversion (QGroundControl .plan, KML 2.2, GeoJSON, MAVLink WPL 110, GPX, CSV)."
+keywords:
+  - uav
+  - drone
+  - coverage-path-planning
+  - obstacle-avoidance
+  - mission-planning
+  - qgroundcontrol
+  - mavlink
+  - visibility-graph
+  - dijkstra
+  - 2-opt
+license: MIT
+version: "0.1.1"
+date-released: "2026-12-17"

@@ -1,0 +1,23 @@
+User-agent: *
+Allow: /
+
+# Explicit welcome for search & AI research crawlers
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+Sitemap: https://flavves.github.io/survey-obstacle-web/sitemap.xml
