@@ -97,7 +97,31 @@
       btnExportKml: 'Download KML (.kml)',
       btnExportPlan: 'QGC .plan',
       btnExportGeojson: 'GeoJSON',
+      // Simulation UI
+      simDockAria: 'Flight simulation controls',
+      simPlaybackAria: 'Simulation playback',
+      simSpeedAria: 'Playback speed',
+      simScrubAria: 'Simulation timeline',
+      simPlay: 'Simulate',
+      simPause: 'Pause',
+      simResume: 'Resume',
+      simReplay: 'Replay',
+      simPlayTitle: 'Start or pause route simulation',
+      simPrevTitle: 'Previous waypoint',
+      simNextTitle: 'Next waypoint',
+      simStopTitle: 'Reset simulation',
+      simFollow: 'Follow',
+      simPhaseReady: 'Ready',
+      simPhaseDone: 'Completed',
+      simPhaseApproach: 'Approach',
+      simPhaseCoverage: 'Survey Coverage',
+      simPhaseDetour: 'Obstacle Detour',
+      simPhaseTurnaround: 'Turnaround',
+      simPhaseReturn: 'Return (RTL)',
+      simPhaseHover: 'Hover & Capture',
       // Dynamic formatters
+      obstacleDragTooltip: (name) => `${name} — Drag to move`,
+      polyMoveHandleTooltip: (name) => `${name} — Drag to move entire obstacle`,
       drawSurveyStart: 'Survey Area: Click vertices on the map (at least 3 points).',
       drawSurveyProgress: (n) => `Survey Area: ${n} vertices — Double-click, click the first vertex, or press Enter to finish.`,
       drawObsStart: 'Polygon Obstacle: Click obstacle vertices on the map (at least 3 points).',
@@ -227,7 +251,31 @@
       btnExportKml: 'KML İndir (.kml)',
       btnExportPlan: 'QGC .plan',
       btnExportGeojson: 'GeoJSON',
+      // Simulation UI
+      simDockAria: 'Uçuş simülasyonu kontrolleri',
+      simPlaybackAria: 'Simülasyon oynatma',
+      simSpeedAria: 'Oynatma hızı',
+      simScrubAria: 'Simülasyon zaman çizelgesi',
+      simPlay: 'Simülasyon',
+      simPause: 'Duraklat',
+      simResume: 'Devam Et',
+      simReplay: 'Tekrar Oynat',
+      simPlayTitle: 'Rota simülasyonunu başlat veya duraklat',
+      simPrevTitle: 'Önceki nokta',
+      simNextTitle: 'Sonraki nokta',
+      simStopTitle: 'Simülasyonu sıfırla',
+      simFollow: 'Takip Et',
+      simPhaseReady: 'Hazır',
+      simPhaseDone: 'Tamamlandı',
+      simPhaseApproach: 'Yaklaşma',
+      simPhaseCoverage: 'Tarama',
+      simPhaseDetour: 'Engel Kaçınma',
+      simPhaseTurnaround: 'Dönüş',
+      simPhaseReturn: 'Eve Dönüş (RTL)',
+      simPhaseHover: 'Hover & Capture',
       // Dynamic formatters
+      obstacleDragTooltip: (name) => `${name} — Taşımak için sürükle`,
+      polyMoveHandleTooltip: (name) => `${name} — Tüm engeli taşımak için sürükle`,
       drawSurveyStart: 'Tarama Alanı: Haritada köşe noktalarına tıklayın (en az 3 nokta).',
       drawSurveyProgress: (n) => `Tarama Alanı: ${n} köşe — Çift tıkla, ilk noktaya tıkla veya Enter ile bitir.`,
       drawObsStart: 'Poligon Engel: Engel köşelerini işaretleyin (en az 3 nokta).',
@@ -293,6 +341,7 @@
     mode: 'select', // 'select' | 'survey' | 'obstacle-poly' | 'obstacle-circle' | 'home'
     surveyPolygon: [],
     obstacles: [], // { id, type:'polygon'|'circle', name, presetKey?, vertices?, center?, radius?, inclusion:false }
+    selectedObstacleId: null,
     homePosition: null,
     draftPoints: [],
     draftCircleCenter: null,
@@ -444,9 +493,24 @@
     clearance: L.layerGroup().addTo(map),
     obstacles: L.layerGroup().addTo(map),
     route: L.layerGroup().addTo(map),
+    simTrail: L.layerGroup().addTo(map),
     waypoints: L.layerGroup().addTo(map),
     handles: L.layerGroup().addTo(map),
+    simVehicle: L.layerGroup().addTo(map),
     draft: L.layerGroup().addTo(map),
+  };
+
+  let obstacleDrag = null;
+
+  const sim = {
+    track: null,
+    running: false,
+    active: false,
+    elapsedSec: 0,
+    speedMultiplier: 5,
+    followVehicle: false,
+    rafId: null,
+    lastFrameMs: 0,
   };
 
   // =========================================================================
@@ -507,6 +571,21 @@
     statusRegion: document.getElementById('status-region'),
     btnToggleSidebar: document.getElementById('btn-toggle-sidebar'),
     controlPanel: document.querySelector('.control-panel'),
+    simDock: document.getElementById('sim-dock'),
+    btnSimPlay: document.getElementById('btn-sim-play'),
+    iconSimPlay: document.getElementById('icon-sim-play'),
+    iconSimPause: document.getElementById('icon-sim-pause'),
+    simPlayLabel: document.getElementById('sim-play-label'),
+    btnSimPrev: document.getElementById('btn-sim-prev'),
+    btnSimNext: document.getElementById('btn-sim-next'),
+    btnSimStop: document.getElementById('btn-sim-stop'),
+    simPhaseBadge: document.getElementById('sim-phase-badge'),
+    simLegText: document.getElementById('sim-leg-text'),
+    simMetaText: document.getElementById('sim-meta-text'),
+    simSpeedBtns: Array.from(document.querySelectorAll('[data-sim-speed]')),
+    chkSimFollow: document.getElementById('chk-sim-follow'),
+    simScrubber: document.getElementById('sim-scrubber'),
+    simPercent: document.getElementById('sim-percent'),
   };
 
   function announce(msg) {
@@ -576,6 +655,8 @@
     updateDrawBanner();
     if (state.surveyPolygon.length > 0 || state.lastResult) {
       recomputeAndRender();
+    } else {
+      updateSimControlsUI();
     }
   }
 
@@ -619,6 +700,9 @@
     state.draftPoints = [];
     state.draftCircleCenter = null;
     state.draftCirclePreviewRadius = 0;
+    if (newMode !== 'select') {
+      state.selectedObstacleId = null;
+    }
     layers.draft.clearLayers();
 
     el.toolButtons.forEach((btn) => {
@@ -627,7 +711,11 @@
 
     el.mapContainer.classList.toggle('mode-draw', newMode !== 'select');
     updateDrawBanner();
-    renderHandles();
+    if (state.lastResult) {
+      renderMap(state.lastResult);
+    } else {
+      renderHandles();
+    }
   }
 
   function updateDrawBanner() {
@@ -731,8 +819,55 @@
     }
   }
 
+  function startObstacleBodyDrag(obs, e) {
+    if (state.mode !== 'select') return;
+    if (e.originalEvent && e.originalEvent.button !== 0) return;
+    L.DomEvent.stopPropagation(e);
+    if (sim.running) pauseSim();
+    state.selectedObstacleId = obs.id;
+    obstacleDrag = {
+      obs,
+      startLatLng: e.latlng,
+      origVertices: obs.type === 'polygon' ? obs.vertices.map((v) => ({ lat: v.lat, lon: v.lon })) : null,
+      origCenter: obs.type === 'circle' ? { lat: obs.center.lat, lon: obs.center.lon } : null,
+      moved: false,
+    };
+    map.dragging.disable();
+    el.mapContainer.classList.add('dragging-obstacle');
+    layers.handles.clearLayers();
+    renderObstacleList();
+  }
+
+  function finishObstacleBodyDrag() {
+    if (!obstacleDrag) return;
+    const wasMoved = obstacleDrag.moved;
+    obstacleDrag = null;
+    map.dragging.enable();
+    el.mapContainer.classList.remove('dragging-obstacle');
+    recomputeAndRender();
+    if (wasMoved) {
+      // Suppress accidental map click right after drag release
+      ignoreNextMapClick = true;
+      setTimeout(() => {
+        ignoreNextMapClick = false;
+      }, 60);
+    }
+  }
+
+  let ignoreNextMapClick = false;
+  window.addEventListener('mouseup', finishObstacleBodyDrag);
+
   map.on('click', (e) => {
+    if (ignoreNextMapClick) return;
     const coord = { lat: e.latlng.lat, lon: e.latlng.lng };
+    if (state.mode === 'select') {
+      if (state.selectedObstacleId !== null) {
+        state.selectedObstacleId = null;
+        if (state.lastResult) renderMap(state.lastResult);
+        renderObstacleList();
+      }
+      return;
+    }
     if (state.mode === 'survey' || state.mode === 'obstacle-poly') {
       if (state.draftPoints.length >= 3) {
         const firstPx = map.latLngToContainerPoint([state.draftPoints[0].lat, state.draftPoints[0].lon]);
@@ -774,6 +909,26 @@
   });
 
   map.on('mousemove', (e) => {
+    if (obstacleDrag) {
+      const dLat = e.latlng.lat - obstacleDrag.startLatLng.lat;
+      const dLon = e.latlng.lng - obstacleDrag.startLatLng.lng;
+      if (Math.abs(dLat) > 1e-8 || Math.abs(dLon) > 1e-8) {
+        obstacleDrag.moved = true;
+      }
+      if (obstacleDrag.obs.type === 'polygon') {
+        obstacleDrag.obs.vertices = obstacleDrag.origVertices.map((v) => ({
+          lat: v.lat + dLat,
+          lon: v.lon + dLon,
+        }));
+      } else if (obstacleDrag.obs.type === 'circle') {
+        obstacleDrag.obs.center = {
+          lat: obstacleDrag.origCenter.lat + dLat,
+          lon: obstacleDrag.origCenter.lon + dLon,
+        };
+      }
+      recomputeAndRenderLight();
+      return;
+    }
     if (state.mode === 'survey' || state.mode === 'obstacle-poly') {
       if (state.draftPoints.length > 0) renderDraft(e.latlng);
     } else if (state.mode === 'obstacle-circle' && state.draftCircleCenter) {
@@ -833,6 +988,7 @@
     renderStats(result);
     renderObstacleList();
     updateExportState(result);
+    syncSimulationTrack(result);
   }
 
   function renderMap(result) {
@@ -850,6 +1006,7 @@
           weight: 2.2,
           fillColor: '#3b82f6',
           fillOpacity: 0.14,
+          interactive: false,
         }
       ).addTo(layers.survey);
     }
@@ -871,30 +1028,46 @@
       }
     }
 
+    const canDragObs = state.mode === 'select';
+    const dict = t();
     for (const obs of state.obstacles) {
       const label = obstacleDisplayName(obs);
+      const isSelected = obs.id === state.selectedObstacleId;
+      const strokeColor = isSelected ? '#facc15' : obs.inclusion ? '#22c55e' : '#ef4444';
+      const fillColor = obs.inclusion ? '#22c55e' : '#ef4444';
+      const commonStyle = {
+        color: strokeColor,
+        weight: isSelected ? 3.2 : 2.2,
+        fillColor,
+        fillOpacity: isSelected ? 0.44 : obs.inclusion ? 0.1 : 0.34,
+        interactive: canDragObs,
+        className: canDragObs ? 'obstacle-draggable' : '',
+      };
+
       if (obs.type === 'polygon' && obs.vertices.length >= 3) {
-        L.polygon(
+        const shape = L.polygon(
           obs.vertices.map((c) => [c.lat, c.lon]),
-          {
-            color: obs.inclusion ? '#22c55e' : '#ef4444',
-            weight: 2.2,
-            fillColor: obs.inclusion ? '#22c55e' : '#ef4444',
-            fillOpacity: obs.inclusion ? 0.1 : 0.34,
-          }
+          commonStyle
         )
-          .bindTooltip(label, { sticky: true })
+          .bindTooltip(canDragObs ? dict.obstacleDragTooltip(label) : label, { sticky: true })
           .addTo(layers.obstacles);
+        if (canDragObs) {
+          shape.on('mousedown', (e) => startObstacleBodyDrag(obs, e));
+          shape.on('click', (e) => L.DomEvent.stopPropagation(e));
+        }
       } else if (obs.type === 'circle' && obs.center && obs.radius > 0) {
-        L.circle([obs.center.lat, obs.center.lon], {
+        const shape = L.circle([obs.center.lat, obs.center.lon], {
           radius: obs.radius,
-          color: obs.inclusion ? '#22c55e' : '#ef4444',
-          weight: 2.2,
-          fillColor: obs.inclusion ? '#22c55e' : '#ef4444',
-          fillOpacity: obs.inclusion ? 0.1 : 0.34,
+          ...commonStyle,
         })
-          .bindTooltip(`${label} (r=${obs.radius} m)`, { sticky: true })
+          .bindTooltip(canDragObs ? `${dict.obstacleDragTooltip(label)} (r=${obs.radius} m)` : `${label} (r=${obs.radius} m)`, {
+            sticky: true,
+          })
           .addTo(layers.obstacles);
+        if (canDragObs) {
+          shape.on('mousedown', (e) => startObstacleBodyDrag(obs, e));
+          shape.on('click', (e) => L.DomEvent.stopPropagation(e));
+        }
       }
     }
 
@@ -1009,12 +1182,64 @@
     for (const obs of state.obstacles) {
       const label = obstacleDisplayName(obs);
       if (obs.type === 'polygon') {
+        // Centroid drag handle to move the entire polygon obstacle (touch & mouse friendly)
+        if (obs.vertices.length >= 3) {
+          let sumLat = 0;
+          let sumLon = 0;
+          for (const v of obs.vertices) {
+            sumLat += v.lat;
+            sumLon += v.lon;
+          }
+          const centroid = { lat: sumLat / obs.vertices.length, lon: sumLon / obs.vertices.length };
+          let moveStart = null;
+          let origVerts = null;
+          const moveIcon = L.divIcon({
+            className: '',
+            html: '<div class="poly-move-handle" aria-hidden="true">✥</div>',
+            iconSize: [22, 22],
+            iconAnchor: [11, 11],
+          });
+          const moveMarker = L.marker([centroid.lat, centroid.lon], {
+            draggable: true,
+            icon: moveIcon,
+            zIndexOffset: 640,
+          })
+            .bindTooltip(dict.polyMoveHandleTooltip(label))
+            .addTo(layers.handles);
+
+          moveMarker.on('dragstart', (e) => {
+            if (sim.running) pauseSim();
+            state.selectedObstacleId = obs.id;
+            el.mapContainer.classList.add('dragging-obstacle');
+            moveStart = e.target.getLatLng();
+            origVerts = obs.vertices.map((v) => ({ lat: v.lat, lon: v.lon }));
+          });
+          moveMarker.on('drag', (e) => {
+            if (!moveStart || !origVerts) return;
+            const ll = e.target.getLatLng();
+            const dLat = ll.lat - moveStart.lat;
+            const dLon = ll.lng - moveStart.lng;
+            obs.vertices = origVerts.map((v) => ({ lat: v.lat + dLat, lon: v.lon + dLon }));
+            recomputeAndRenderLight();
+          });
+          moveMarker.on('dragend', () => {
+            moveStart = null;
+            origVerts = null;
+            el.mapContainer.classList.remove('dragging-obstacle');
+            recomputeAndRender();
+          });
+        }
+
         for (let i = 0; i < obs.vertices.length; ++i) {
           const m = L.marker([obs.vertices[i].lat, obs.vertices[i].lon], {
             draggable: true,
             icon: makeIcon('vertex-handle vertex-obstacle', 12),
             zIndexOffset: 600,
           }).addTo(layers.handles);
+          m.on('dragstart', () => {
+            if (sim.running) pauseSim();
+            state.selectedObstacleId = obs.id;
+          });
           m.on('drag', (e) => {
             const ll = e.target.getLatLng();
             obs.vertices[i] = { lat: ll.lat, lon: ll.lng };
@@ -1037,12 +1262,20 @@
         })
           .bindTooltip(dict.circleMoveTooltip(label))
           .addTo(layers.handles);
+        centerMarker.on('dragstart', () => {
+          if (sim.running) pauseSim();
+          state.selectedObstacleId = obs.id;
+          el.mapContainer.classList.add('dragging-obstacle');
+        });
         centerMarker.on('drag', (e) => {
           const ll = e.target.getLatLng();
           obs.center = { lat: ll.lat, lon: ll.lng };
           recomputeAndRenderLight();
         });
-        centerMarker.on('dragend', () => recomputeAndRender());
+        centerMarker.on('dragend', () => {
+          el.mapContainer.classList.remove('dragging-obstacle');
+          recomputeAndRender();
+        });
 
         const edgeCoord = P.geoAtDistanceAndAzimuth(obs.center, obs.radius, 90);
         const radiusMarker = L.marker([edgeCoord.lat, edgeCoord.lon], {
@@ -1107,6 +1340,7 @@
       layers.obstacles.clearLayers();
       layers.route.clearLayers();
       layers.waypoints.clearLayers();
+      clearSimMapOverlay();
 
       if (state.surveyPolygon.length >= 3) {
         L.polygon(
@@ -1129,18 +1363,24 @@
         }
       }
       for (const obs of state.obstacles) {
+        const isSelected = obs.id === state.selectedObstacleId;
+        const strokeColor = isSelected ? '#facc15' : obs.inclusion ? '#22c55e' : '#ef4444';
         if (obs.type === 'polygon' && obs.vertices.length >= 3) {
           L.polygon(obs.vertices.map((c) => [c.lat, c.lon]), {
-            color: obs.inclusion ? '#22c55e' : '#ef4444',
-            weight: 2.2,
-            fillOpacity: obs.inclusion ? 0.1 : 0.34,
+            color: strokeColor,
+            weight: isSelected ? 3.2 : 2.2,
+            fillColor: obs.inclusion ? '#22c55e' : '#ef4444',
+            fillOpacity: isSelected ? 0.44 : obs.inclusion ? 0.1 : 0.34,
+            interactive: false,
           }).addTo(layers.obstacles);
         } else if (obs.type === 'circle' && obs.center && obs.radius > 0) {
           L.circle([obs.center.lat, obs.center.lon], {
             radius: obs.radius,
-            color: obs.inclusion ? '#22c55e' : '#ef4444',
-            weight: 2.2,
-            fillOpacity: obs.inclusion ? 0.1 : 0.34,
+            color: strokeColor,
+            weight: isSelected ? 3.2 : 2.2,
+            fillColor: obs.inclusion ? '#22c55e' : '#ef4444',
+            fillOpacity: isSelected ? 0.44 : obs.inclusion ? 0.1 : 0.34,
+            interactive: false,
           }).addTo(layers.obstacles);
         }
       }
@@ -1236,7 +1476,13 @@
     state.obstacles.forEach((obs) => {
       const label = obstacleDisplayName(obs);
       const li = document.createElement('li');
-      li.className = 'obstacle-item';
+      li.className = obs.id === state.selectedObstacleId ? 'obstacle-item selected' : 'obstacle-item';
+      li.addEventListener('click', (ev) => {
+        if (ev.target && ev.target.closest('button, input')) return;
+        state.selectedObstacleId = obs.id;
+        if (state.lastResult) renderMap(state.lastResult);
+        renderObstacleList();
+      });
 
       const top = document.createElement('div');
       top.className = 'obstacle-item-top';
@@ -1260,6 +1506,7 @@
       delBtn.setAttribute('aria-label', dict.deleteObsAria(label));
       delBtn.addEventListener('click', () => {
         state.obstacles = state.obstacles.filter((o) => o.id !== obs.id);
+        if (state.selectedObstacleId === obs.id) state.selectedObstacleId = null;
         announce(dict.annObsDeleted(label));
         recomputeAndRender();
       });
@@ -1337,6 +1584,337 @@
       .replace(/\s+/g, '-');
     return clean || t().defaultMissionName;
   }
+
+  // =========================================================================
+  // Flight / Drive Simulation Controller
+  // =========================================================================
+
+  const SIM_PHASE_COLORS = {
+    coverage: '#fde047',
+    detour: '#38bdf8',
+    turnaround: '#c084fc',
+    approach: '#4ade80',
+    return: '#4ade80',
+    hover: '#fb923c',
+  };
+
+  function phaseLabel(phase) {
+    const dict = t();
+    switch (phase) {
+      case 'approach':
+        return dict.simPhaseApproach;
+      case 'coverage':
+        return dict.simPhaseCoverage;
+      case 'detour':
+        return dict.simPhaseDetour;
+      case 'turnaround':
+        return dict.simPhaseTurnaround;
+      case 'return':
+        return dict.simPhaseReturn;
+      case 'hover':
+        return dict.simPhaseHover;
+      case 'done':
+        return dict.simPhaseDone;
+      default:
+        return dict.simPhaseReady;
+    }
+  }
+
+  function clearSimMapOverlay() {
+    layers.simTrail.clearLayers();
+    layers.simVehicle.clearLayers();
+  }
+
+  function updateSimControlsUI(sample = null) {
+    const dict = t();
+    const hasTrack = Boolean(sim.track && sim.track.legs.length > 0);
+    [el.btnSimPlay, el.btnSimPrev, el.btnSimNext, el.btnSimStop].forEach((btn) => {
+      btn.setAttribute('aria-disabled', hasTrack ? 'false' : 'true');
+    });
+    el.simScrubber.disabled = !hasTrack;
+
+    const atEnd = hasTrack && sim.active && sim.elapsedSec >= sim.track.totalTime - 1e-4;
+    el.iconSimPlay.hidden = sim.running;
+    el.iconSimPause.hidden = !sim.running;
+    if (sim.running) {
+      el.simPlayLabel.textContent = dict.simPause;
+    } else if (atEnd) {
+      el.simPlayLabel.textContent = dict.simReplay;
+    } else if (sim.active && sim.elapsedSec > 0) {
+      el.simPlayLabel.textContent = dict.simResume;
+    } else {
+      el.simPlayLabel.textContent = dict.simPlay;
+    }
+
+    if (!hasTrack) {
+      el.simPhaseBadge.dataset.phase = 'idle';
+      el.simPhaseBadge.textContent = dict.simPhaseReady;
+      el.simLegText.textContent = '—';
+      el.simMetaText.textContent = '0.0 m · 0°';
+      el.simScrubber.value = '0';
+      el.simPercent.textContent = '0%';
+      return;
+    }
+
+    if (!sim.active || !sample) {
+      el.simPhaseBadge.dataset.phase = 'idle';
+      el.simPhaseBadge.textContent = dict.simPhaseReady;
+      const firstLeg = sim.track.legs[0];
+      el.simLegText.textContent = `${firstLeg.from.label} → ${firstLeg.to.label}`;
+      el.simMetaText.textContent = `0.0 / ${formatDist(sim.track.totalDistance)}`;
+      el.simScrubber.value = '0';
+      el.simPercent.textContent = '0%';
+      return;
+    }
+
+    const displayPhase = atEnd ? 'done' : sample.phase;
+    el.simPhaseBadge.dataset.phase = displayPhase;
+    el.simPhaseBadge.textContent = phaseLabel(displayPhase);
+    el.simLegText.textContent = sample.holding
+      ? `${sample.fromPoint.label}`
+      : `${sample.fromPoint.label} → ${sample.toPoint.label}`;
+    el.simMetaText.textContent = `${formatDist(sample.traveledDistance)} / ${formatDist(sim.track.totalDistance)} · ${Math.round(sample.bearing)}°`;
+    const pct = Math.round(sample.progress * 100);
+    el.simScrubber.value = String(Math.round(sample.progress * 1000));
+    el.simPercent.textContent = `${pct}%`;
+  }
+
+  function renderSimFrame(sample) {
+    clearSimMapOverlay();
+    if (!sim.track || !sample) return;
+
+    // 1. Completed legs trail
+    for (let i = 0; i < sample.legIndex; ++i) {
+      const leg = sim.track.legs[i];
+      L.polyline(
+        [
+          [leg.from.coord.lat, leg.from.coord.lon],
+          [leg.to.coord.lat, leg.to.coord.lon],
+        ],
+        {
+          color: SIM_PHASE_COLORS[leg.phase] || '#fde047',
+          weight: leg.phase === 'coverage' ? 5.2 : 4.2,
+          opacity: 0.95,
+          interactive: false,
+        }
+      ).addTo(layers.simTrail);
+    }
+
+    // 2. Active leg: remaining highlight + traveled portion
+    const leg = sample.leg;
+    if (leg) {
+      // Bright dashed guide to next waypoint
+      L.polyline(
+        [
+          [sample.coord.lat, sample.coord.lon],
+          [leg.to.coord.lat, leg.to.coord.lon],
+        ],
+        {
+          color: '#ffffff',
+          weight: 3,
+          dashArray: '5 6',
+          opacity: 0.85,
+          interactive: false,
+        }
+      ).addTo(layers.simTrail);
+
+      // Traveled portion of active leg
+      if (sample.legProgress > 0) {
+        L.polyline(
+          [
+            [leg.from.coord.lat, leg.from.coord.lon],
+            [sample.coord.lat, sample.coord.lon],
+          ],
+          {
+            color: SIM_PHASE_COLORS[leg.phase] || '#fde047',
+            weight: leg.phase === 'coverage' ? 5.2 : 4.2,
+            opacity: 1,
+            interactive: false,
+          }
+        ).addTo(layers.simTrail);
+      }
+
+      // 3. Pulsing target halo around upcoming waypoint
+      const targetIcon = L.divIcon({
+        className: '',
+        html: '<div class="sim-target-ring"></div>',
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+      });
+      L.marker([sample.toPoint.coord.lat, sample.toPoint.coord.lon], {
+        icon: targetIcon,
+        interactive: false,
+        zIndexOffset: 900,
+      }).addTo(layers.simVehicle);
+    }
+
+    // 4. Rotated vehicle marker with heading arrow
+    const angle = sample.bearing;
+    const vehicleIcon = L.divIcon({
+      className: '',
+      html: `<div class="sim-vehicle-wrap" data-phase="${sample.phase}">
+        <div class="sim-vehicle-aura"></div>
+        <svg class="sim-vehicle-svg" style="transform: rotate(${angle.toFixed(1)}deg)" viewBox="0 0 28 28" width="24" height="24" aria-hidden="true">
+          <path d="M14 2 L24 23 L14 18 L4 23 Z" fill="#ffffff" stroke="#0b111b" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+      </div>`,
+      iconSize: [38, 38],
+      iconAnchor: [19, 19],
+    });
+    L.marker([sample.coord.lat, sample.coord.lon], {
+      icon: vehicleIcon,
+      interactive: false,
+      zIndexOffset: 1000,
+    }).addTo(layers.simVehicle);
+
+    if (sim.followVehicle) {
+      map.panTo([sample.coord.lat, sample.coord.lon], { animate: false });
+    }
+
+    updateSimControlsUI(sample);
+  }
+
+  function simTick(nowMs) {
+    if (!sim.running || !sim.track) return;
+    const dt = sim.lastFrameMs ? Math.min(0.1, (nowMs - sim.lastFrameMs) / 1000) : 0;
+    sim.lastFrameMs = nowMs;
+    sim.elapsedSec = Math.min(sim.track.totalTime, sim.elapsedSec + dt * sim.speedMultiplier);
+
+    const sample = P.sampleSimulationTrack(sim.track, sim.elapsedSec);
+    renderSimFrame(sample);
+
+    if (sim.elapsedSec >= sim.track.totalTime - 1e-4) {
+      sim.running = false;
+      sim.rafId = null;
+      updateSimControlsUI(sample);
+      return;
+    }
+    sim.rafId = requestAnimationFrame(simTick);
+  }
+
+  function startSim() {
+    if (!sim.track || sim.track.legs.length === 0) return;
+    if (sim.elapsedSec >= sim.track.totalTime - 1e-4) {
+      sim.elapsedSec = 0;
+    }
+    sim.active = true;
+    sim.running = true;
+    sim.lastFrameMs = 0;
+    const sample = P.sampleSimulationTrack(sim.track, sim.elapsedSec);
+    renderSimFrame(sample);
+    sim.rafId = requestAnimationFrame(simTick);
+  }
+
+  function pauseSim() {
+    sim.running = false;
+    if (sim.rafId) {
+      cancelAnimationFrame(sim.rafId);
+      sim.rafId = null;
+    }
+    const sample = sim.active && sim.track ? P.sampleSimulationTrack(sim.track, sim.elapsedSec) : null;
+    updateSimControlsUI(sample);
+  }
+
+  function stopSim() {
+    sim.running = false;
+    sim.active = false;
+    sim.elapsedSec = 0;
+    if (sim.rafId) {
+      cancelAnimationFrame(sim.rafId);
+      sim.rafId = null;
+    }
+    clearSimMapOverlay();
+    updateSimControlsUI(null);
+  }
+
+  function stepSimWaypoint(delta) {
+    if (!sim.track || sim.track.points.length < 2) return;
+    pauseSim();
+    sim.active = true;
+    const pts = sim.track.points;
+    let targetTime = 0;
+    if (delta > 0) {
+      const nextPt = pts.find((p) => p.arrivalTime > sim.elapsedSec + 1e-3);
+      targetTime = nextPt ? nextPt.arrivalTime : sim.track.totalTime;
+    } else {
+      let prevPt = pts[0];
+      for (let i = 0; i < pts.length; ++i) {
+        if (pts[i].arrivalTime < sim.elapsedSec - 1e-3) {
+          prevPt = pts[i];
+        } else {
+          break;
+        }
+      }
+      targetTime = prevPt.arrivalTime;
+    }
+    sim.elapsedSec = targetTime;
+    const sample = P.sampleSimulationTrack(sim.track, sim.elapsedSec);
+    renderSimFrame(sample);
+  }
+
+  function syncSimulationTrack(result) {
+    const wasRunning = sim.running;
+    if (wasRunning) pauseSim();
+    sim.track = P.buildSimulationTrack(result, {
+      ...state.options,
+      homePosition: state.homePosition,
+    });
+    if (!sim.track) {
+      stopSim();
+      return;
+    }
+    if (sim.active) {
+      sim.elapsedSec = Math.max(0, Math.min(sim.track.totalTime, sim.elapsedSec));
+      const sample = P.sampleSimulationTrack(sim.track, sim.elapsedSec);
+      renderSimFrame(sample);
+    } else {
+      clearSimMapOverlay();
+      updateSimControlsUI(null);
+    }
+  }
+
+  el.btnSimPlay.addEventListener('click', () => {
+    if (el.btnSimPlay.getAttribute('aria-disabled') === 'true') return;
+    if (sim.running) pauseSim();
+    else startSim();
+  });
+
+  el.btnSimStop.addEventListener('click', () => {
+    if (el.btnSimStop.getAttribute('aria-disabled') === 'true') return;
+    stopSim();
+  });
+
+  el.btnSimPrev.addEventListener('click', () => {
+    if (el.btnSimPrev.getAttribute('aria-disabled') === 'true') return;
+    stepSimWaypoint(-1);
+  });
+
+  el.btnSimNext.addEventListener('click', () => {
+    if (el.btnSimNext.getAttribute('aria-disabled') === 'true') return;
+    stepSimWaypoint(1);
+  });
+
+  el.simSpeedBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sim.speedMultiplier = Number(btn.dataset.simSpeed) || 5;
+      el.simSpeedBtns.forEach((b) =>
+        b.setAttribute('aria-pressed', Number(b.dataset.simSpeed) === sim.speedMultiplier ? 'true' : 'false')
+      );
+    });
+  });
+
+  el.chkSimFollow.addEventListener('change', () => {
+    sim.followVehicle = el.chkSimFollow.checked;
+  });
+
+  el.simScrubber.addEventListener('input', () => {
+    if (!sim.track) return;
+    pauseSim();
+    sim.active = true;
+    sim.elapsedSec = (Number(el.simScrubber.value) / 1000) * sim.track.totalTime;
+    const sample = P.sampleSimulationTrack(sim.track, sim.elapsedSec);
+    renderSimFrame(sample);
+  });
 
   // =========================================================================
   // Control Event Wiring
@@ -1455,6 +2033,8 @@
   }
 
   function loadPreset(name) {
+    stopSim();
+    state.selectedObstacleId = null;
     const preset = buildPreset(name);
     state.surveyPolygon = preset.surveyPolygon;
     state.obstacles = preset.obstacles;

@@ -74,20 +74,68 @@
         </div>
       </div>
 
-      <!-- Bottom-left legend + basemap selector -->
+      <!-- Bottom-left legend + simulation player + basemap selector -->
       <div class="map-hud-bottom">
-        <div class="map-legend" data-i18n-aria="legendAria" aria-label="Map legend">
-          <span class="legend-item"><i class="swatch swatch-coverage"></i><span data-i18n="legendCoverage">Survey Transect</span></span>
-          <span class="legend-item"><i class="swatch swatch-transit"></i><span data-i18n="legendTransit">Obstacle Detour</span></span>
-          <span class="legend-item"><i class="swatch swatch-obstacle"></i><span data-i18n="legendObstacle">Obstacle</span></span>
-          <span class="legend-item"><i class="swatch swatch-clearance"></i><span data-i18n="legendClearance">Clearance</span></span>
-          <span class="legend-item"><i class="swatch swatch-home"></i><span data-i18n="legendHome">Home / RTL</span></span>
-        </div>
+        <!-- Flight / Drive Simulation Dock -->
+        <section id="sim-dock" class="sim-dock" data-i18n-aria="simDockAria" aria-label="Flight simulation controls">
+          <div class="sim-top-row">
+            <div class="sim-controls" role="group" data-i18n-aria="simPlaybackAria" aria-label="Simulation playback">
+              <button type="button" id="btn-sim-play" class="sim-btn sim-btn-primary" data-i18n-title="simPlayTitle" title="Start or pause route simulation">
+                <svg id="icon-sim-play" aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+                <svg id="icon-sim-pause" aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" hidden><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>
+                <span id="sim-play-label" data-i18n="simPlay">Simulate</span>
+              </button>
+              <button type="button" id="btn-sim-prev" class="sim-btn" data-i18n-title="simPrevTitle" data-i18n-aria="simPrevTitle" title="Previous waypoint" aria-label="Previous waypoint">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="5" x2="6" y2="19"/><polygon points="18,5 9,12 18,19" fill="currentColor"/></svg>
+              </button>
+              <button type="button" id="btn-sim-next" class="sim-btn" data-i18n-title="simNextTitle" data-i18n-aria="simNextTitle" title="Next waypoint" aria-label="Next waypoint">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="5" x2="18" y2="19"/><polygon points="6,5 15,12 6,19" fill="currentColor"/></svg>
+              </button>
+              <button type="button" id="btn-sim-stop" class="sim-btn" data-i18n-title="simStopTitle" data-i18n-aria="simStopTitle" title="Reset simulation" aria-label="Reset simulation">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+              </button>
+            </div>
 
-        <div class="basemap-switcher" role="group" data-i18n-aria="basemapAria" aria-label="Base map layer">
-          <button type="button" class="basemap-btn" data-basemap="satellite" aria-pressed="true" data-i18n="basemapSatellite">Satellite</button>
-          <button type="button" class="basemap-btn" data-basemap="osm" aria-pressed="false" data-i18n="basemapStreet">Street</button>
-          <button type="button" class="basemap-btn" data-basemap="grid" aria-pressed="false" data-i18n="basemapGrid">Grid</button>
+            <div class="sim-telemetry">
+              <span id="sim-phase-badge" class="sim-phase-badge" data-phase="idle" data-i18n="simPhaseReady">Ready</span>
+              <span id="sim-leg-text" class="sim-leg-text">—</span>
+              <span id="sim-meta-text" class="sim-meta-text">0.0 m · 0°</span>
+            </div>
+
+            <div class="sim-right-controls">
+              <div class="sim-speed-group" role="group" data-i18n-aria="simSpeedAria" aria-label="Playback speed">
+                <button type="button" class="sim-speed-btn" data-sim-speed="1" aria-pressed="false">1×</button>
+                <button type="button" class="sim-speed-btn" data-sim-speed="2" aria-pressed="false">2×</button>
+                <button type="button" class="sim-speed-btn" data-sim-speed="5" aria-pressed="true">5×</button>
+                <button type="button" class="sim-speed-btn" data-sim-speed="10" aria-pressed="false">10×</button>
+              </div>
+              <label class="sim-follow-toggle" for="chk-sim-follow">
+                <input type="checkbox" id="chk-sim-follow">
+                <span data-i18n="simFollow">Follow</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="sim-progress-row">
+            <input type="range" id="sim-scrubber" min="0" max="1000" step="1" value="0" data-i18n-aria="simScrubAria" aria-label="Simulation timeline">
+            <span id="sim-percent" class="sim-percent">0%</span>
+          </div>
+        </section>
+
+        <div class="map-hud-bottom-row">
+          <div class="map-legend" data-i18n-aria="legendAria" aria-label="Map legend">
+            <span class="legend-item"><i class="swatch swatch-coverage"></i><span data-i18n="legendCoverage">Survey Transect</span></span>
+            <span class="legend-item"><i class="swatch swatch-transit"></i><span data-i18n="legendTransit">Obstacle Detour</span></span>
+            <span class="legend-item"><i class="swatch swatch-obstacle"></i><span data-i18n="legendObstacle">Obstacle</span></span>
+            <span class="legend-item"><i class="swatch swatch-clearance"></i><span data-i18n="legendClearance">Clearance</span></span>
+            <span class="legend-item"><i class="swatch swatch-home"></i><span data-i18n="legendHome">Home / RTL</span></span>
+          </div>
+
+          <div class="basemap-switcher" role="group" data-i18n-aria="basemapAria" aria-label="Base map layer">
+            <button type="button" class="basemap-btn" data-basemap="satellite" aria-pressed="true" data-i18n="basemapSatellite">Satellite</button>
+            <button type="button" class="basemap-btn" data-basemap="osm" aria-pressed="false" data-i18n="basemapStreet">Street</button>
+            <button type="button" class="basemap-btn" data-basemap="grid" aria-pressed="false" data-i18n="basemapGrid">Grid</button>
+          </div>
         </div>
       </div>
     </main>

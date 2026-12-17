@@ -6,7 +6,8 @@ A standalone, browser-based UAV survey mission planner that automatically routes
 
 ## Features
 
-- **Interactive Map Drawing & Editing:** Draw a survey area polygon, add convex or concave polygon obstacles, place circular obstacles, and set an optional Home / RTL point. Drag any vertex to reshape, click edge midpoints to insert vertices, or right-click to remove them.
+- **Interactive Map Drawing & Editing:** Draw a survey area polygon, add convex or concave polygon obstacles, place circular obstacles, and set an optional Home / RTL point. Click and drag any obstacle directly to reposition it in real time, drag vertices to reshape, click edge midpoints to insert vertices, or right-click to remove them.
+- **Live Flight / Route Simulation:** Play back the full mission with an animated heading-aligned vehicle marker, color-coded flown trail (coverage vs. obstacle detour vs. approach/RTL), pulsing next-waypoint target ring, waypoint-by-waypoint stepping, timeline scrubbing, `1×–10×` speed control, and optional vehicle camera follow.
 - **Real-Time Mission Controls:** Adjust grid angle, transect spacing, obstacle safety clearance, turnaround extension, flight altitude, entry corner, 90° cross-grid refly, alternate transects, Hover & Capture mode, and 2-Opt route shortening with instant visual feedback.
 - **Import & Export:**
   - **KML 2.2 (`.kml`):** Exports the complete flight path, active coverage transects, obstacle detour legs, numbered waypoints, survey boundary, and exclusion obstacles in organized folders (compatible with Google Earth, QGIS, DJI Pilot, and GCS tools).
