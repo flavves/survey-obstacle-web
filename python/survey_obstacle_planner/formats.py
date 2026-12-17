@@ -35,11 +35,12 @@ from .models import (
     GeoPoint,
     MissionInput,
     Obstacle,
+    OptimizationResult,
     PlanResult,
     PolygonObstacle,
     SurveyOptions,
 )
-from .planner import coord_type_label, plan_survey
+from .planner import coord_type_label, optimize_survey, plan_survey
 
 SourceLike = Union[str, Path, dict[str, Any], MissionInput]
 
@@ -109,12 +110,20 @@ KML_LABELS = {
 
 @dataclass
 class RoutedMission:
-    """Combined result returned by :func:`route_mission`."""
+    """Combined result returned by :func:`route_mission`.
+
+    Supports fluent mission updates mirroring the interactive planner:
+    changing any parameter via :meth:`with_options`, :meth:`set_start_vertex`,
+    :meth:`clear_start_vertex`, or :meth:`set_vertex_offset` deactivates
+    ``auto_optimized``; calling :meth:`optimize` re-runs automatic angle & entry
+    optimization and returns to the optimal state.
+    """
 
     mission: MissionInput
     result: PlanResult
     output_format: str | None = None
     content: str | None = None
+    optimization: OptimizationResult | None = None
 
     @property
     def ok(self) -> bool:
@@ -127,6 +136,64 @@ class RoutedMission:
     @property
     def waypoints(self):
         return self.result.waypoints
+
+    @property
+    def auto_optimized(self) -> bool:
+        return bool(self.result.auto_optimized)
+
+    @property
+    def optimal_angle(self) -> float | None:
+        return self.result.optimal_angle
+
+    def with_options(self, **overrides: Any) -> RoutedMission:
+        """Return a replanned mission with updated options (drops auto_optimize unless explicitly True)."""
+        next_overrides = dict(overrides)
+        auto_opt = bool(next_overrides.pop("auto_optimize", False))
+        return route_mission(
+            self.mission,
+            output_format=self.output_format,
+            auto_optimize=auto_opt,
+            **next_overrides,
+        )
+
+    def optimize(
+        self,
+        *,
+        clear_start_vertex: bool = False,
+        optimize_entry: bool = True,
+    ) -> RoutedMission:
+        """Re-run automatic angle/entry optimization and return to the optimal route."""
+        return route_mission(
+            self.mission,
+            output_format=self.output_format,
+            auto_optimize=True,
+            clear_start_vertex=clear_start_vertex,
+            optimize_entry=optimize_entry,
+        )
+
+    def set_start_vertex(self, index: int) -> RoutedMission:
+        """Pin the survey start point to a 0-based polygon corner index (disables auto_optimize)."""
+        return self.with_options(start_vertex_index=int(index))
+
+    def clear_start_vertex(self) -> RoutedMission:
+        """Clear any pinned polygon start corner selection (disables auto_optimize)."""
+        return self.with_options(start_vertex_index=None)
+
+    def set_vertex_offset(self, index: int, meters: float) -> RoutedMission:
+        """Shrink (+m) or expand (-m) an individual polygon corner and replan."""
+        n = len(self.mission.survey_polygon)
+        if index < 0 or index >= n:
+            raise IndexError(f"Vertex index {index} out of range for polygon with {n} vertices.")
+        offsets = list(self.mission.options.vertex_offsets)
+        while len(offsets) < n:
+            offsets.append(0.0)
+        offsets = offsets[:n]
+        offsets[index] = float(meters)
+        return self.with_options(vertex_offsets=offsets)
+
+    def reset_vertex_offsets(self) -> RoutedMission:
+        """Reset all per-corner shrink/expand offsets to 0 m and replan."""
+        return self.with_options(vertex_offsets=[])
 
     def export(self, fmt: str) -> str:
         return export_mission(self.result, self.mission, fmt=fmt)
@@ -1075,7 +1142,13 @@ def export_geojson(result: PlanResult, mission: MissionInput) -> str:
         features.append(
             {
                 "type": "Feature",
-                "properties": {"role": "flightPath", "altitude": float(opts.altitude), **stats_dict},
+                "properties": {
+                    "role": "flightPath",
+                    "altitude": float(opts.altitude),
+                    "gridAngle": float(opts.grid_angle),
+                    "autoOptimized": bool(result.auto_optimized),
+                    **stats_dict,
+                },
                 "geometry": {
                     "type": "LineString",
                     "coordinates": [[wp.coord.lon, wp.coord.lat, wp.altitude] for wp in result.waypoints],
@@ -1184,26 +1257,67 @@ def route_mission(
     input_format: str | None = None,
     output_format: str | None = None,
     output_path: str | Path | None = None,
+    auto_optimize: bool | None = None,
+    clear_start_vertex: bool = False,
+    optimize_entry: bool = True,
     **option_overrides: Any,
 ) -> RoutedMission:
     """Load a mission in any standard format, route around obstacles, and optionally export/save it.
 
     Example::
 
-        routed = route_mission("field.plan", output_format="kml", output_path="safe.kml", clearance=2.5)
+        routed = route_mission(
+            "field.plan",
+            output_path="safe.kml",
+            clearance=2.5,
+            auto_optimize=True,
+        )
     """
     mission = load_mission(source, input_format=input_format)
-    if option_overrides:
-        mission = MissionInput(
-            survey_polygon=mission.survey_polygon,
-            obstacles=mission.obstacles,
-            options=_apply_option_overrides(mission.options, option_overrides),
-            name=mission.name,
-        )
+    overrides = dict(option_overrides)
+    if clear_start_vertex:
+        overrides["start_vertex_index"] = None
 
-    result = plan_survey(mission)
+    use_auto_opt = bool(
+        auto_optimize if auto_optimize is not None else overrides.pop("auto_optimize", mission.options.auto_optimize)
+    )
+    overrides.pop("auto_optimize", None)
+
+    next_opts = _apply_option_overrides(mission.options, overrides)
+    next_opts = replace(next_opts, auto_optimize=use_auto_opt)
+    mission = MissionInput(
+        survey_polygon=mission.survey_polygon,
+        obstacles=mission.obstacles,
+        options=next_opts,
+        name=mission.name,
+    )
+
+    optimization: OptimizationResult | None = None
+    if use_auto_opt:
+        optimization = optimize_survey(
+            mission,
+            optimize_entry=optimize_entry,
+            clear_start_vertex=clear_start_vertex,
+        )
+        result = optimization.result
+        if optimization.ok:
+            mission = MissionInput(
+                survey_polygon=mission.survey_polygon,
+                obstacles=mission.obstacles,
+                options=optimization.best_options,
+                name=mission.name,
+            )
+    else:
+        result = plan_survey(mission)
+
     if not result.ok:
-        return RoutedMission(mission=mission, result=result, output_format=None, content=None)
+        return RoutedMission(
+            mission=mission,
+            result=result,
+            output_format=None,
+            content=None,
+            optimization=optimization,
+        )
 
     resolved_out: str | None = None
     if output_format is not None:
@@ -1215,7 +1329,13 @@ def route_mission(
     if output_path is not None and content is not None:
         Path(output_path).write_text(content, encoding="utf-8")
 
-    return RoutedMission(mission=mission, result=result, output_format=resolved_out, content=content)
+    return RoutedMission(
+        mission=mission,
+        result=result,
+        output_format=resolved_out,
+        content=content,
+        optimization=optimization,
+    )
 
 
 def convert_mission(
@@ -1225,23 +1345,48 @@ def convert_mission(
     input_format: str | None = None,
     output_path: str | Path | None = None,
     reroute: bool = True,
+    auto_optimize: bool | None = None,
+    clear_start_vertex: bool = False,
+    optimize_entry: bool = True,
     **option_overrides: Any,
 ) -> str:
     """Convert a mission between standard formats (QGC .plan, KML, GeoJSON, WPL 110, GPX, CSV).
 
     When ``reroute=True`` (default), the survey is replanned around all exclusion fences using the
     visibility-graph + Dijkstra + 2-opt planner before exporting.
+    When ``auto_optimize=True``, automatically finds the grid angle (and entry corner if unpinned)
+    that minimizes total flight distance before exporting.
     When ``reroute=False``, exclusion obstacles are skipped during conversion.
     """
     mission = load_mission(source, input_format=input_format)
-    opts = _apply_option_overrides(mission.options, option_overrides)
+    overrides = dict(option_overrides)
+    if clear_start_vertex:
+        overrides["start_vertex_index"] = None
+
+    use_auto_opt = bool(
+        auto_optimize if auto_optimize is not None else overrides.pop("auto_optimize", mission.options.auto_optimize)
+    )
+    overrides.pop("auto_optimize", None)
+    opts = replace(_apply_option_overrides(mission.options, overrides), auto_optimize=use_auto_opt)
+
     effective_mission = MissionInput(
         survey_polygon=mission.survey_polygon,
         obstacles=mission.obstacles if reroute else [],
         options=opts,
         name=mission.name,
     )
-    result = plan_survey(effective_mission)
+    if use_auto_opt:
+        opt = optimize_survey(
+            effective_mission,
+            optimize_entry=optimize_entry,
+            clear_start_vertex=clear_start_vertex,
+        )
+        result = opt.result
+        if opt.ok:
+            opts = opt.best_options
+    else:
+        result = plan_survey(effective_mission)
+
     if not result.ok:
         raise ValueError(f"Mission planning failed ({result.error_code}): {result.error}")
 

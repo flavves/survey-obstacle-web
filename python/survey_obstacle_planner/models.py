@@ -83,6 +83,7 @@ class SurveyOptions:
     home_position: GeoPoint | None = None
     route_approach: bool = False
     route_return: bool = False
+    auto_optimize: bool = False
     lang: str = "en"
 
 
@@ -147,7 +148,25 @@ class PlanResult:
     adjusted_vertices: list[GeoPoint] = field(default_factory=list)
     boundary_adjusted: bool = False
     start_vertex_index: int | None = None
+    auto_optimized: bool = False
+    optimal_angle: float | None = None
+    evaluated_candidates: int = 0
     stats: PlanStats | None = None
+
+
+@dataclass
+class OptimizationResult:
+    """Result of automatic angle/entry route optimization."""
+
+    ok: bool
+    result: PlanResult
+    best_angle: float
+    best_entry_point: EntryLocation
+    best_options: SurveyOptions
+    baseline_distance: float | None = None
+    improvement_meters: float = 0.0
+    improvement_percent: float = 0.0
+    evaluated_candidates: int = 0
 
 
 @dataclass(frozen=True)

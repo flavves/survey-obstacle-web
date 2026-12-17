@@ -305,3 +305,64 @@ def test_cli_route_and_convert(tmp_path: Path, capsys) -> None:
     # Missing file returns non-zero error exit code
     rc_err = cli_main(["route", str(tmp_path / "does_not_exist.plan"), "--to", "kml"])
     assert rc_err == 1
+
+
+def test_routed_mission_auto_optimize_passive_on_edit_and_clear_start_vertex(tmp_path: Path) -> None:
+    plan_dict, _, _, _ = _make_sample_qgc_plan_dict()
+    in_plan = tmp_path / "field.plan"
+    in_plan.write_text(json.dumps(plan_dict), encoding="utf-8")
+
+    # 1. Start with auto_optimize=True -> active optimal route
+    routed = route_mission(in_plan, output_format="geojson", auto_optimize=True)
+    assert routed.ok is True
+    assert routed.auto_optimized is True
+    assert routed.optimal_angle is not None
+    assert routed.optimization is not None and routed.optimization.evaluated_candidates >= 15
+    assert routed.content is not None
+    gj = json.loads(routed.content)
+    fp = next(f for f in gj["features"] if f["properties"].get("role") == "flightPath")
+    assert fp["properties"]["autoOptimized"] is True
+    assert fp["properties"]["gridAngle"] == routed.optimal_angle
+
+    # 2. User modifies a parameter -> auto_optimized automatically drops to False
+    edited = routed.with_options(grid_angle=35.0)
+    assert edited.ok is True
+    assert edited.auto_optimized is False
+    assert edited.mission.options.grid_angle == 35.0
+
+    # 3. Calling .optimize() restores the optimal angle and returns auto_optimized to True
+    restored = edited.optimize()
+    assert restored.ok is True
+    assert restored.auto_optimized is True
+    assert restored.stats is not None and edited.stats is not None
+    assert restored.stats.total_distance <= edited.stats.total_distance + 1e-4
+
+    # 4. Pin start corner, adjust single corner offset, then clear start corner selection
+    pinned = restored.set_start_vertex(2).set_vertex_offset(0, 6.0)
+    assert pinned.ok is True
+    assert pinned.auto_optimized is False
+    assert pinned.result.start_vertex_index == 2
+    assert pinned.mission.options.vertex_offsets[0] == 6.0
+
+    cleared = pinned.clear_start_vertex().reset_vertex_offsets()
+    assert cleared.ok is True
+    assert cleared.result.start_vertex_index is None
+    assert cleared.mission.options.vertex_offsets == []
+
+    # 5. CLI supports --auto-optimize, --clear-start-vertex, --vertex-offsets
+    out_opt_kml = tmp_path / "opt.kml"
+    rc = cli_main(
+        [
+            "route",
+            str(in_plan),
+            "-o",
+            str(out_opt_kml),
+            "--auto-optimize",
+            "--clear-start-vertex",
+            "--vertex-offsets",
+            "4,0,0,0",
+        ]
+    )
+    assert rc == 0
+    assert out_opt_kml.is_file()
+    assert "<kml" in out_opt_kml.read_text(encoding="utf-8")

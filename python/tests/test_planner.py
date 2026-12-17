@@ -18,6 +18,7 @@ from survey_obstacle_planner import (
     geo_at_distance_and_azimuth,
     geo_azimuth,
     geo_distance,
+    optimize_survey,
     plan_survey,
     sample_simulation_track,
 )
@@ -465,3 +466,67 @@ def test_start_vertex_index_selects_clicked_corner() -> None:
     for a in range(4):
         for b in range(a + 1, 4):
             assert geo_distance(seen_starts[a], seen_starts[b]) > 50.0
+
+
+def test_optimize_survey_finds_shortest_angle_and_matches_js_parity() -> None:
+    origin = GeoPoint(lat=37.9512, lon=32.5648)
+    proj = LocalProjection(origin)
+    survey_polygon = [proj.to_geo((x, y)) for x, y in [(0, 0), (240, 22), (255, -150), (25, -175), (-18, -80)]]
+    barn = PolygonObstacle(
+        name="Depo",
+        vertices=[proj.to_geo((x, y)) for x, y in [(62, -45), (118, -40), (114, -84), (58, -88)]],
+    )
+    tree_center = proj.to_geo((178.0, -96.0))
+    home = proj.to_geo((-45.0, -25.0))
+    obstacles = [barn, CircleObstacle(center=tree_center, radius=22.0, name="Tree")]
+    base_opts = SurveyOptions(
+        grid_angle=5.0,
+        spacing=18.0,
+        turnaround_distance=5.0,
+        clearance=2.0,
+        home_position=home,
+        route_approach=True,
+        route_return=True,
+    )
+
+    opt = optimize_survey(survey_polygon=survey_polygon, obstacles=obstacles, options=base_opts)
+    assert opt.ok is True
+    assert opt.result.auto_optimized is True
+    assert opt.result.stats is not None
+    assert opt.baseline_distance is not None
+    assert opt.best_angle == 84.0
+    assert opt.improvement_meters > 600.0
+    assert opt.result.stats.total_distance < opt.baseline_distance
+    assert_all_segments_clear_circle([w.coord for w in opt.result.waypoints], tree_center, 22.0, 1.95)
+
+    # auto_optimize=True via plan_survey returns identical result
+    direct = plan_survey(
+        survey_polygon=survey_polygon,
+        obstacles=obstacles,
+        options=SurveyOptions(
+            grid_angle=5.0,
+            spacing=18.0,
+            turnaround_distance=5.0,
+            clearance=2.0,
+            home_position=home,
+            route_approach=True,
+            route_return=True,
+            auto_optimize=True,
+        ),
+    )
+    assert direct.ok and direct.auto_optimized is True
+    assert direct.optimal_angle == opt.best_angle
+    assert direct.stats is not None and abs(direct.stats.total_distance - opt.result.stats.total_distance) < 0.1
+
+    # Respects pinned start_vertex_index unless clear_start_vertex=True
+    pinned_opts = SurveyOptions(grid_angle=5.0, spacing=18.0, clearance=2.0, start_vertex_index=2)
+    pinned = optimize_survey(survey_polygon=survey_polygon, obstacles=obstacles, options=pinned_opts)
+    assert pinned.ok and pinned.result.start_vertex_index == 2
+
+    cleared = optimize_survey(
+        survey_polygon=survey_polygon,
+        obstacles=obstacles,
+        options=pinned_opts,
+        clear_start_vertex=True,
+    )
+    assert cleared.ok and cleared.result.start_vertex_index is None

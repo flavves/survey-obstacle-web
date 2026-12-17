@@ -77,6 +77,11 @@
       lblBoundaryInset: 'Boundary Inset (Shrink)',
       boundaryInsetHint: 'Click any survey corner to start from it and shrink/expand that corner individually.',
       cornerStartActive: 'Start Point ✓',
+      cornerClearStartBtn: 'Clear Start',
+      cornerSetStartBtn: 'Set as Start',
+      btnClearStartCorner: 'Clear Selection',
+      btnAutoOptimize: 'Create Optimal Route',
+      autoOptActivePill: 'Active',
       cornerOffsetLabel: 'Corner Inset / Expand',
       cornerExpandBtn: '-5 m Expand',
       cornerResetBtn: '0 m',
@@ -142,7 +147,14 @@
         return `Corner #${n}${off}${startTag} — Click: start here & resize, drag: move`;
       },
       annCornerSelected: (n) => `Corner #${n} set as route start point.`,
+      annStartCornerCleared: 'Start corner selection cleared.',
       annCornersReset: 'All corner offsets reset.',
+      autoOptStatusSaved: (angle, distStr, savedStr) =>
+        `Best angle: ${angle}° · ${distStr} (-${savedStr} shorter)`,
+      autoOptStatusOptimal: (angle, distStr) =>
+        `Best angle: ${angle}° · ${distStr} (shortest route)`,
+      annAutoOptApplied: (angle, distStr) =>
+        `Optimal route created at ${angle}° (${distStr}).`,
       drawSurveyStart: 'Survey Area: Click vertices on the map (at least 3 points).',
       drawSurveyProgress: (n) => `Survey Area: ${n} vertices — Double-click, click the first vertex, or press Enter to finish.`,
       drawObsStart: 'Polygon Obstacle: Click obstacle vertices on the map (at least 3 points).',
@@ -252,6 +264,11 @@
       lblBoundaryInset: 'Alan Küçültme Payı (İçeri)',
       boundaryInsetHint: 'Bir köşeye tıklayarak sürüşü o köşeden başlatabilir ve o köşeyi ayrı küçültüp büyütebilirsiniz.',
       cornerStartActive: 'Başlangıç Noktası ✓',
+      cornerClearStartBtn: 'Seçimi Kaldır',
+      cornerSetStartBtn: 'Başlangıç Yap',
+      btnClearStartCorner: 'Seçimi Kaldır',
+      btnAutoOptimize: 'En Optimize Rotayı Oluştur',
+      autoOptActivePill: 'Aktif',
       cornerOffsetLabel: 'Köşe Küçült / Büyüt',
       cornerExpandBtn: '-5 m Büyüt',
       cornerResetBtn: '0 m',
@@ -317,7 +334,14 @@
         return `Köşe #${n}${off}${startTag} — Tıkla: buradan başlat & büyüt/küçült, sürükle: taşı`;
       },
       annCornerSelected: (n) => `Köşe #${n} başlangıç noktası olarak seçildi.`,
+      annStartCornerCleared: 'Başlangıç köşesi seçimi kaldırıldı.',
       annCornersReset: 'Tüm köşe payları sıfırlandı.',
+      autoOptStatusSaved: (angle, distStr, savedStr) =>
+        `En uygun açı: ${angle}° · ${distStr} (-${savedStr} tasarruf)`,
+      autoOptStatusOptimal: (angle, distStr) =>
+        `En uygun açı: ${angle}° · ${distStr} (en kısa rota)`,
+      annAutoOptApplied: (angle, distStr) =>
+        `En optimize rota ${angle}° açıyla oluşturuldu (${distStr}).`,
       drawSurveyStart: 'Tarama Alanı: Haritada köşe noktalarına tıklayın (en az 3 nokta).',
       drawSurveyProgress: (n) => `Tarama Alanı: ${n} köşe — Çift tıkla, ilk noktaya tıkla veya Enter ile bitir.`,
       drawObsStart: 'Poligon Engel: Engel köşelerini işaretleyin (en az 3 nokta).',
@@ -391,6 +415,14 @@
     draftCircleCenter: null,
     draftCirclePreviewRadius: 0,
     lastResult: null,
+    autoOptimize: {
+      active: false,
+      bestAngle: null,
+      bestEntryPoint: null,
+      bestDistance: null,
+      improvementMeters: 0,
+      evaluatedCount: 0,
+    },
     options: {
       gridAngle: 0,
       spacing: 15,
@@ -595,6 +627,7 @@
     cornerBanner: document.getElementById('corner-banner'),
     cornerBannerTitle: document.getElementById('corner-banner-title'),
     cornerStartBadge: document.getElementById('corner-start-badge'),
+    btnCornerToggleStart: document.getElementById('btn-corner-toggle-start'),
     btnCornerClose: document.getElementById('btn-corner-close'),
     inputCornerOffset: document.getElementById('input-corner-offset'),
     numCornerOffset: document.getElementById('num-corner-offset'),
@@ -602,6 +635,11 @@
     cornerResetOneBtn: document.querySelector('[data-corner-reset="one"]'),
     btnCornersResetAll: document.getElementById('btn-corners-reset-all'),
     startCornerStatus: document.getElementById('start-corner-status'),
+    startCornerStatusText: document.getElementById('start-corner-status-text'),
+    btnClearStartCorner: document.getElementById('btn-clear-start-corner'),
+    btnAutoOptimize: document.getElementById('btn-auto-optimize'),
+    autoOptimizePill: document.getElementById('auto-optimize-pill'),
+    autoOptimizeStatus: document.getElementById('auto-optimize-status'),
     inputTurnaround: document.getElementById('input-turnaround'),
     numTurnaround: document.getElementById('num-turnaround'),
     inputAltitude: document.getElementById('input-altitude'),
@@ -712,6 +750,7 @@
 
     updateDrawBanner();
     updateCornerBanner();
+    updateAutoOptimizeUI();
     if (state.surveyPolygon.length > 0 || state.lastResult) {
       recomputeAndRender();
     } else {
@@ -813,6 +852,7 @@
   function finishDraftPolygon() {
     if (state.draftPoints.length < 3) return;
     const dict = t();
+    deactivateAutoOptimize();
     if (state.mode === 'survey') {
       state.surveyPolygon = state.draftPoints.map((p) => ({ lat: p.lat, lon: p.lon }));
       state.vertexOffsets = new Array(state.surveyPolygon.length).fill(0);
@@ -908,6 +948,7 @@
     obstacleDrag = null;
     map.dragging.enable();
     el.mapContainer.classList.remove('dragging-obstacle');
+    if (wasMoved) deactivateAutoOptimize();
     recomputeAndRender();
     if (wasMoved) {
       // Suppress accidental map click right after drag release
@@ -961,6 +1002,7 @@
         renderDraft(e.latlng);
       } else {
         const radius = Math.max(3, Math.round(P.geoDistance(state.draftCircleCenter, coord)));
+        deactivateAutoOptimize();
         state.obstacles.push({
           id: nextObsId++,
           type: 'circle',
@@ -974,6 +1016,7 @@
         recomputeAndRender();
       }
     } else if (state.mode === 'home') {
+      deactivateAutoOptimize();
       state.homePosition = coord;
       announce(t().annHomeUpdated);
       setMode('select');
@@ -987,6 +1030,7 @@
       const dLon = e.latlng.lng - obstacleDrag.startLatLng.lng;
       if (Math.abs(dLat) > 1e-8 || Math.abs(dLon) > 1e-8) {
         obstacleDrag.moved = true;
+        deactivateAutoOptimize();
       }
       if (obstacleDrag.obs.type === 'polygon') {
         obstacleDrag.obs.vertices = obstacleDrag.origVertices.map((v) => ({
@@ -1056,6 +1100,84 @@
     }
   }
 
+  function updateAutoOptimizeUI() {
+    const dict = t();
+    const canOptimize = state.surveyPolygon.length >= 3;
+    el.btnAutoOptimize.setAttribute('aria-disabled', canOptimize ? 'false' : 'true');
+    const active = Boolean(state.autoOptimize.active && canOptimize);
+    el.btnAutoOptimize.setAttribute('aria-pressed', active ? 'true' : 'false');
+    el.autoOptimizePill.hidden = !active;
+
+    if (active && state.autoOptimize.bestDistance !== null) {
+      el.autoOptimizeStatus.hidden = false;
+      const distStr = formatDist(state.autoOptimize.bestDistance);
+      if (state.autoOptimize.improvementMeters > 0.5) {
+        el.autoOptimizeStatus.textContent = dict.autoOptStatusSaved(
+          state.autoOptimize.bestAngle,
+          distStr,
+          formatDist(state.autoOptimize.improvementMeters)
+        );
+      } else {
+        el.autoOptimizeStatus.textContent = dict.autoOptStatusOptimal(state.autoOptimize.bestAngle, distStr);
+      }
+    } else {
+      el.autoOptimizeStatus.hidden = true;
+    }
+  }
+
+  function deactivateAutoOptimize() {
+    if (!state.autoOptimize.active) return;
+    state.autoOptimize.active = false;
+    updateAutoOptimizeUI();
+  }
+
+  function runAutoOptimize() {
+    if (state.surveyPolygon.length < 3) return;
+    ensureVertexOffsetsAligned();
+    const opt = P.findOptimalSurveyPlan({
+      surveyPolygon: state.surveyPolygon,
+      obstacles: state.obstacles,
+      options: {
+        ...state.options,
+        vertexOffsets: state.vertexOffsets,
+        lang: state.lang,
+        homePosition: state.homePosition,
+      },
+    });
+    if (!opt.ok) {
+      deactivateAutoOptimize();
+      recomputeAndRender();
+      return;
+    }
+
+    state.options.gridAngle = opt.bestAngle;
+    if (state.options.startVertexIndex === null) {
+      state.options.entryPoint = opt.bestEntryPoint;
+    }
+    state.options.optimizeOrder = true;
+    syncControlsFromOptions();
+
+    state.autoOptimize = {
+      active: true,
+      bestAngle: opt.bestAngle,
+      bestEntryPoint: opt.bestEntryPoint,
+      bestDistance: opt.result.stats.totalDistance,
+      improvementMeters: opt.improvementMeters,
+      evaluatedCount: opt.evaluatedCount,
+    };
+    updateAutoOptimizeUI();
+    recomputeAndRender();
+    announce(t().annAutoOptApplied(opt.bestAngle, formatDist(opt.result.stats.totalDistance)));
+  }
+
+  function clearStartCorner() {
+    if (state.options.startVertexIndex === null) return;
+    state.options.startVertexIndex = null;
+    deactivateAutoOptimize();
+    announce(t().annStartCornerCleared);
+    recomputeAndRender();
+  }
+
   function updateCornerBanner() {
     ensureVertexOffsetsAligned();
     const dict = t();
@@ -1064,7 +1186,7 @@
     const startIdx = state.options.startVertexIndex;
     if (startIdx !== null && startIdx < state.surveyPolygon.length) {
       el.startCornerStatus.hidden = false;
-      el.startCornerStatus.textContent = dict.cornerStartStatus(startIdx + 1);
+      el.startCornerStatusText.textContent = dict.cornerStartStatus(startIdx + 1);
       el.entryBtns.forEach((b) => b.setAttribute('aria-pressed', 'false'));
     } else {
       el.startCornerStatus.hidden = true;
@@ -1081,7 +1203,10 @@
 
     el.cornerBanner.hidden = false;
     el.cornerBannerTitle.textContent = dict.cornerTitle(idx + 1);
-    el.cornerStartBadge.hidden = state.options.startVertexIndex !== idx;
+    const isStartCorner = state.options.startVertexIndex === idx;
+    el.cornerStartBadge.hidden = !isStartCorner;
+    el.btnCornerToggleStart.dataset.action = isStartCorner ? 'clear' : 'set';
+    el.btnCornerToggleStart.textContent = isStartCorner ? dict.cornerClearStartBtn : dict.cornerSetStartBtn;
 
     const val = Number(state.vertexOffsets[idx]) || 0;
     el.inputCornerOffset.value = String(Math.max(-25, Math.min(30, val)));
@@ -1179,6 +1304,7 @@
     renderStats(result);
     renderObstacleList();
     updateCornerBanner();
+    updateAutoOptimizeUI();
     updateExportState(result);
     syncSimulationTrack(result);
   }
@@ -1355,6 +1481,7 @@
         });
         marker.on('drag', (e) => {
           wasDragged = true;
+          deactivateAutoOptimize();
           const ll = e.target.getLatLng();
           poly[i] = { lat: ll.lat, lon: ll.lng };
           recomputeAndRenderLight();
@@ -1370,13 +1497,17 @@
           if (wasDragged) return;
           state.selectedObstacleId = null;
           state.selectedVertexIndex = i;
-          state.options.startVertexIndex = i;
-          announce(dict.annCornerSelected(i + 1));
+          if (state.options.startVertexIndex !== i) {
+            deactivateAutoOptimize();
+            state.options.startVertexIndex = i;
+            announce(dict.annCornerSelected(i + 1));
+          }
           recomputeAndRender();
         });
         marker.on('contextmenu', (e) => {
           L.DomEvent.stopPropagation(e);
           if (poly.length > 3) {
+            deactivateAutoOptimize();
             poly.splice(i, 1);
             state.vertexOffsets.splice(i, 1);
             if (state.selectedVertexIndex === i) state.selectedVertexIndex = null;
@@ -1399,6 +1530,7 @@
           .addTo(layers.handles);
         midMarker.on('click', (e) => {
           L.DomEvent.stopPropagation(e);
+          deactivateAutoOptimize();
           poly.splice(i + 1, 0, mid);
           state.vertexOffsets.splice(i + 1, 0, 0);
           if (state.selectedVertexIndex !== null && state.selectedVertexIndex > i) state.selectedVertexIndex++;
@@ -1447,6 +1579,7 @@
           });
           moveMarker.on('drag', (e) => {
             if (!moveStart || !origVerts) return;
+            deactivateAutoOptimize();
             const ll = e.target.getLatLng();
             const dLat = ll.lat - moveStart.lat;
             const dLon = ll.lng - moveStart.lng;
@@ -1472,6 +1605,7 @@
             state.selectedObstacleId = obs.id;
           });
           m.on('drag', (e) => {
+            deactivateAutoOptimize();
             const ll = e.target.getLatLng();
             obs.vertices[i] = { lat: ll.lat, lon: ll.lng };
             recomputeAndRenderLight();
@@ -1480,6 +1614,7 @@
           m.on('contextmenu', (e) => {
             L.DomEvent.stopPropagation(e);
             if (obs.vertices.length > 3) {
+              deactivateAutoOptimize();
               obs.vertices.splice(i, 1);
               recomputeAndRender();
             }
@@ -1499,6 +1634,7 @@
           el.mapContainer.classList.add('dragging-obstacle');
         });
         centerMarker.on('drag', (e) => {
+          deactivateAutoOptimize();
           const ll = e.target.getLatLng();
           obs.center = { lat: ll.lat, lon: ll.lng };
           recomputeAndRenderLight();
@@ -1517,6 +1653,7 @@
           .bindTooltip(dict.circleRadiusTooltip(obs.radius))
           .addTo(layers.handles);
         radiusMarker.on('drag', (e) => {
+          deactivateAutoOptimize();
           const ll = e.target.getLatLng();
           obs.radius = Math.max(2, Math.round(P.geoDistance(obs.center, { lat: ll.lat, lon: ll.lng })));
           recomputeAndRenderLight();
@@ -1540,6 +1677,7 @@
         .bindTooltip(dict.homeTooltip)
         .addTo(layers.handles);
       hm.on('drag', (e) => {
+        deactivateAutoOptimize();
         const ll = e.target.getLatLng();
         state.homePosition = { lat: ll.lat, lon: ll.lng };
         recomputeAndRenderLight();
@@ -1547,6 +1685,7 @@
       hm.on('dragend', () => recomputeAndRender());
       hm.on('contextmenu', (e) => {
         L.DomEvent.stopPropagation(e);
+        deactivateAutoOptimize();
         state.homePosition = null;
         recomputeAndRender();
       });
@@ -1736,6 +1875,7 @@
       delBtn.textContent = dict.deleteBtn;
       delBtn.setAttribute('aria-label', dict.deleteObsAria(label));
       delBtn.addEventListener('click', () => {
+        deactivateAutoOptimize();
         state.obstacles = state.obstacles.filter((o) => o.id !== obs.id);
         if (state.selectedObstacleId === obs.id) state.selectedObstacleId = null;
         announce(dict.annObsDeleted(label));
@@ -1762,6 +1902,7 @@
         valSpan.textContent = `${obs.radius} m`;
 
         slider.addEventListener('input', () => {
+          deactivateAutoOptimize();
           obs.radius = Number(slider.value);
           valSpan.textContent = `${obs.radius} m`;
           nameText.textContent = `${label} (${obs.radius} m)`;
@@ -2155,6 +2296,7 @@
     const apply = (val) => {
       const n = Number(val);
       if (!Number.isFinite(n)) return;
+      deactivateAutoOptimize();
       state.options[optionKey] = n;
       rangeEl.value = String(n);
       numEl.value = String(n);
@@ -2176,6 +2318,7 @@
     if (idx === null || idx < 0 || idx >= state.surveyPolygon.length) return;
     const n = Number(val);
     if (!Number.isFinite(n)) return;
+    deactivateAutoOptimize();
     ensureVertexOffsetsAligned();
     state.vertexOffsets[idx] = Math.max(-50, Math.min(80, n));
     el.inputCornerOffset.value = String(Math.max(-25, Math.min(30, state.vertexOffsets[idx])));
@@ -2198,9 +2341,30 @@
   el.cornerResetOneBtn.addEventListener('click', () => applySelectedCornerOffset(0));
 
   el.btnCornersResetAll.addEventListener('click', () => {
+    deactivateAutoOptimize();
     state.vertexOffsets = new Array(state.surveyPolygon.length).fill(0);
     announce(t().annCornersReset);
     recomputeAndRender();
+  });
+
+  el.btnCornerToggleStart.addEventListener('click', () => {
+    const idx = state.selectedVertexIndex;
+    if (idx === null || idx < 0 || idx >= state.surveyPolygon.length) return;
+    if (state.options.startVertexIndex === idx) {
+      clearStartCorner();
+    } else {
+      deactivateAutoOptimize();
+      state.options.startVertexIndex = idx;
+      announce(t().annCornerSelected(idx + 1));
+      recomputeAndRender();
+    }
+  });
+
+  el.btnClearStartCorner.addEventListener('click', () => clearStartCorner());
+
+  el.btnAutoOptimize.addEventListener('click', () => {
+    if (el.btnAutoOptimize.getAttribute('aria-disabled') === 'true') return;
+    runAutoOptimize();
   });
 
   el.btnCornerClose.addEventListener('click', () => {
@@ -2212,6 +2376,7 @@
   el.quickAngleBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       const ang = Number(btn.dataset.angle);
+      deactivateAutoOptimize();
       state.options.gridAngle = ang;
       el.inputAngle.value = String(ang);
       el.numAngle.value = String(ang);
@@ -2220,6 +2385,7 @@
   });
 
   function setEntryPoint(entry) {
+    deactivateAutoOptimize();
     state.options.entryPoint = entry;
     state.options.startVertexIndex = null;
     el.entryBtns.forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.entry) === entry ? 'true' : 'false'));
@@ -2231,26 +2397,29 @@
   });
   el.btnRotateEntry.addEventListener('click', () => setEntryPoint((state.options.entryPoint + 1) % 4));
 
-  function bindCheckbox(chk, key) {
+  function bindCheckbox(chk, key, affectsRoute = true) {
     chk.addEventListener('change', () => {
+      if (affectsRoute) deactivateAutoOptimize();
       state.options[key] = chk.checked;
       recomputeAndRender();
     });
   }
-  bindCheckbox(el.chk2Opt, 'optimizeOrder');
-  bindCheckbox(el.chkRefly, 'refly90Degrees');
-  bindCheckbox(el.chkAlternate, 'flyAlternateTransects');
-  bindCheckbox(el.chkApproach, 'routeApproach');
-  bindCheckbox(el.chkReturn, 'routeReturn');
-  bindCheckbox(el.chkHover, 'hoverAndCapture');
-  bindCheckbox(el.chkShowClearance, 'showClearance');
-  bindCheckbox(el.chkShowWp, 'showWaypoints');
+  bindCheckbox(el.chk2Opt, 'optimizeOrder', true);
+  bindCheckbox(el.chkRefly, 'refly90Degrees', true);
+  bindCheckbox(el.chkAlternate, 'flyAlternateTransects', true);
+  bindCheckbox(el.chkApproach, 'routeApproach', true);
+  bindCheckbox(el.chkReturn, 'routeReturn', true);
+  bindCheckbox(el.chkHover, 'hoverAndCapture', true);
+  bindCheckbox(el.chkShowClearance, 'showClearance', false);
+  bindCheckbox(el.chkShowWp, 'showWaypoints', false);
 
   el.numTrigger.addEventListener('change', () => {
+    deactivateAutoOptimize();
     state.options.triggerDistance = Math.max(1, Number(el.numTrigger.value) || 15);
     recomputeAndRender();
   });
   el.numSpeed.addEventListener('change', () => {
+    deactivateAutoOptimize();
     state.options.speed = Math.max(0.5, Number(el.numSpeed.value) || 6);
     recomputeAndRender();
   });
@@ -2272,6 +2441,7 @@
 
   el.btnClearAll.addEventListener('click', () => {
     stopSim();
+    deactivateAutoOptimize();
     state.surveyPolygon = [];
     state.vertexOffsets = [];
     state.selectedVertexIndex = null;
@@ -2314,6 +2484,7 @@
 
   function loadPreset(name) {
     stopSim();
+    deactivateAutoOptimize();
     state.selectedObstacleId = null;
     state.selectedVertexIndex = null;
     const preset = buildPreset(name);
@@ -2346,6 +2517,7 @@
         el.errorBox.textContent = dict.annKmlNoPoly;
         return;
       }
+      deactivateAutoOptimize();
       state.surveyPolygon = polygons[0];
       state.vertexOffsets = new Array(state.surveyPolygon.length).fill(0);
       state.selectedVertexIndex = null;

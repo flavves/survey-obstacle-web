@@ -32,25 +32,36 @@ QGroundControl `.plan`, `.kml`, `.geojson` veya `.waypoints` dosyasını verip e
 ```python
 from survey_obstacle_planner import route_mission, convert_mission
 
-# 1. QGC .plan dosyasını (Survey + GeoFence engelleri) yükle, engellere göre düzenle ve kaydet
+# 1. QGC .plan dosyasını (Survey + GeoFence engelleri) yükle, en kısa mesafeyi veren
+#    en uygun açıyı otomatik bul, engellere göre düzenle ve kaydet
 routed = route_mission(
     "tarla.plan",
     output_path="tarla_guvenli.plan",
     clearance=2.5,       # engeller etrafındaki güvenlik payı (m)
     boundary_inset=3.0,  # dış tarama alanını içeri küçültme (m)
+    auto_optimize=True,  # en kısa mesafeyi veren açıyı otomatik bul
 )
 
+print(f"En uygun açı: {routed.optimal_angle:.0f}° (aktif={routed.auto_optimized})")
 print(f"Tarama hattı sayısı: {routed.stats.transect_count}")
 print(f"Toplam mesafe: {routed.stats.total_distance:.1f} m")
 print(f"2-Opt tasarrufu: {routed.stats.saved_by_2opt:.1f} m (%{routed.stats.saved_by_2opt_percent:.1f})")
 
-# Aynı düzenlenmiş rotayı farklı standart formatlarda dışa aktar
-routed.save("tarla_guvenli.kml")
-routed.save("tarla_guvenli.waypoints")  # MAVLink QGC WPL 110
-gpx_xml = routed.export("gpx")
+# Değer değiştirince otomatik optimizasyon pasife düşer; .optimize() ile yeniden en optimize hale döner
+ozel = routed.with_options(grid_angle=30.0)           # ozel.auto_optimized -> False
+yeniden_opt = ozel.optimize()                         # yeniden_opt.auto_optimized -> True
 
-# 2. Doğrudan format dönüştürme (varsayılan olarak engelden kaçınma uygulanır)
-kml_metni = convert_mission("tarla.plan", to_format="kml", output_path="tarla_guvenli.kml")
+# Başlangıç köşesi seçme, köşe payı değiştirme ve başlangıç seçimini kaldırma
+koseden = yeniden_opt.set_start_vertex(0).set_vertex_offset(0, 6.0)
+temiz = koseden.clear_start_vertex().optimize()
+
+# Düzenlenmiş rotayı farklı standart formatlarda dışa aktar
+temiz.save("tarla_guvenli.kml")
+temiz.save("tarla_guvenli.waypoints")  # MAVLink QGC WPL 110
+gpx_xml = temiz.export("gpx")
+
+# 2. Doğrudan format dönüştürme (engelden kaçınma ve opsiyonel otomatik açı optimizasyonuyla)
+kml_metni = convert_mission("tarla.plan", to_format="kml", output_path="tarla_guvenli.kml", auto_optimize=True)
 
 # Engelden kaçınma uygulamadan yalnızca format dönüştürme (GeoFence verisi korunur)
 ham_wpl = convert_mission("tarla.plan", to_format="waypoints", reroute=False)
@@ -111,13 +122,14 @@ if result.ok:
 ### Komut Satırı Aracı (CLI)
 
 ```bash
-# QGC .plan dosyasını GeoFence engellerine göre yeniden planla ve KML olarak kaydet
-survey-obstacle-planner route tarla.plan -o tarla_guvenli.kml --clearance 2.5 --inset 3
+# QGC .plan dosyasını otomatik en uygun açıyla ve GeoFence engellerinden kaçınarak KML'e aktar
+survey-obstacle-planner route tarla.plan -o tarla_guvenli.kml --auto-optimize --clearance 2.5 --inset 3
 
-# KML -> MAVLink WPL 110 dönüşümü (özel hat aralığı ve başlangıç köşesiyle)
-survey-obstacle-planner convert tarla.kml -o gorev.waypoints --spacing 18 --start-vertex 2
+# KML -> MAVLink WPL 110 dönüşümü (özel hat aralığı, köşe payları ve başlangıç köşesiyle)
+survey-obstacle-planner convert tarla.kml -o gorev.waypoints --spacing 18 --vertex-offsets 6,0,0,0 --start-vertex 2
 
-# Engelden kaçınma uygulamadan format dönüştürme
+# Başlangıç köşesi seçimini kaldırıp en optimize rotayı üretme / engelden kaçınmadan dönüştürme
+survey-obstacle-planner route tarla.plan -o optimize.plan --clear-start-vertex --auto-optimize
 survey-obstacle-planner convert tarla.plan -o onizleme.geojson --no-reroute
 ```
 
@@ -126,7 +138,8 @@ survey-obstacle-planner convert tarla.plan -o onizleme.geojson --no-reroute
 Kurulum veya sunucu gerektirmeden doğrudan tarayıcınızdan **[flavves.github.io/survey-obstacle-web](https://flavves.github.io/survey-obstacle-web/)** adresini kullanabilirsiniz:
 
 - **Etkileşimli Harita Çizimi ve Düzenleme:** Tarama alanı poligonu, içbükey veya dışbükey poligon engeller, dairesel engeller ve opsiyonel Home / RTL noktası ekleyin. Herhangi bir engele tıklayıp sürükleyerek yerini anlık değiştirin; köşeleri sürükleyerek şekillendirin, kenar orta noktalarına tıklayarak yeni köşe ekleyin veya sağ tıkla köşe silin.
-- **Alan Küçültme, Köşe Payı ve Başlangıç Köşesi:** Dış tarama alanını tüm kenarlardan eşit miktarda içeri küçültün, herhangi bir köşeye tıklayıp yalnızca o köşeyi ek küçültün/büyütün veya sürüşü doğrudan tıklanan köşeden başlatın.
+- **Tek Tıkla En Optimize Rota:** **En Optimize Rotayı Oluştur** butonuna bastığınızda algoritma en kısa toplam uçuş mesafesini veren hat açısını ve giriş köşesini otomatik bulup uygular; herhangi bir parametreyi değiştirdiğinizde pasife düşer ve tekrar bastığınızda yeniden en optimize rotayı oluşturur.
+- **Alan Küçültme, Köşe Payı ve Başlangıç Köşesi:** Dış tarama alanını tüm kenarlardan eşit miktarda içeri küçültün, herhangi bir köşeye tıklayıp yalnızca o köşeyi ek küçültün/büyütün, sürüşü doğrudan o köşeden başlatın veya tek tıkla başlangıç seçimini kaldırın.
 - **Canlı Sürüş / Uçuş Simülasyonu:** Aracın hangi noktaya hangi açıyla ve hangi fazda (Tarama, Engel Kaçınma, Dönüş, Yaklaşma, RTL, Hover & Capture) gittiğini canlı izleyin; `1×–10×` hız seçimi, nokta nokta ileri/geri adım, zaman çizelgesi kaydırma çubuğu ve aracı takip etme modu içerir.
 - **Canlı Görev Kontrolleri:** Hat açısı, hat aralığı, engel güvenlik payı, dönüş payı, uçuş irtifası, giriş köşesi, 90° çapraz ikinci tarama, atlamalı hatlar, `Hover & Capture` modu ve `2-Opt` rota kısaltmasını anlık görsel geri bildirimle ayarlayın.
 - **İçe ve Dışa Aktarma:** KML 2.2 (`.kml`), QGroundControl (`.plan`) veya GeoJSON (`.geojson`) indirin; mevcut `.kml` poligonlarını doğrudan haritaya yükleyin.
