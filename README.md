@@ -4,9 +4,10 @@
 [![Python versions](https://img.shields.io/pypi/pyversions/survey-obstacle-planner.svg)](https://pypi.org/project/survey-obstacle-planner/)
 [![Live Web App](https://img.shields.io/badge/Live%20Web%20App-GitHub%20Pages-22c55e)](https://flavves.github.io/survey-obstacle-web/)
 [![Tests](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml/badge.svg)](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml)
+[![Translate on Crowdin](https://img.shields.io/badge/Translate-Crowdin-2e3340?logo=crowdin)](https://crowdin.com/project/survey-obstacle-planner)
 [![License: MIT](https://img.shields.io/badge/License-MIT-facc15.svg)](https://github.com/flavves/survey-obstacle-web/blob/main/LICENSE)
 
-**English** | [Türkçe](https://github.com/flavves/survey-obstacle-web/blob/main/README.tr.md) | [Live Web App](https://flavves.github.io/survey-obstacle-web/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [Contribute](https://github.com/flavves/survey-obstacle-web/blob/main/CONTRIBUTING.md) | [Translate](https://github.com/flavves/survey-obstacle-web/blob/main/TRANSLATING.md)
+**English** | [Türkçe](https://github.com/flavves/survey-obstacle-web/blob/main/README.tr.md) | [Live Web App](https://flavves.github.io/survey-obstacle-web/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [Contribute](https://github.com/flavves/survey-obstacle-web/blob/main/CONTRIBUTING.md) | [Translate on Crowdin](https://crowdin.com/project/survey-obstacle-planner)
 
 ![Survey Obstacle Planner — obstacle-avoiding UAV survey transects, clearance halos, and detour routing](https://flavves.github.io/survey-obstacle-web/og-preview.png)
 
@@ -159,7 +160,7 @@ Open the interactive planner directly in your browser at **[flavves.github.io/su
 - **Live Flight / Route Simulation:** Play back the full mission with an animated heading-aligned vehicle marker, color-coded flown trail (coverage vs. obstacle detour vs. approach/RTL), pulsing next-waypoint target ring, waypoint-by-waypoint stepping, timeline scrubbing, `1×–10×` speed control, and optional vehicle camera follow.
 - **Real-Time Mission Controls:** Adjust grid angle, transect spacing, obstacle safety clearance, turnaround extension, flight altitude, entry corner, 90° cross-grid refly, alternate transects, Hover & Capture mode, and 2-Opt route shortening with instant visual feedback.
 - **Import & Export:** Download KML 2.2 (`.kml`), QGroundControl (`.plan`), or GeoJSON (`.geojson`), and import existing `.kml` polygons directly onto the map.
-- **Built-in Visual Guide & 6 Languages (`EN` · `TR` · `ES` · `FR` · `AZ` · `DE`):** Click **How to Use** in the top bar anytime for the step-by-step visual guide, switch between English, Turkish, Spanish, French, Azerbaijani, and German (with [Crowdin / Weblate community translation support](https://github.com/flavves/survey-obstacle-web/blob/main/TRANSLATING.md)), and choose Satellite, OpenStreetMap, or Offline Dark Grid basemaps.
+- **Built-in Visual Guide & 6 Languages (`EN` · `TR` · `ES` · `FR` · `AZ` · `DE`):** Click **How to Use** in the top bar anytime for the step-by-step visual guide, switch between English, Turkish, Spanish, French, Azerbaijani, and German (help translate on [Crowdin](https://crowdin.com/project/survey-obstacle-planner) or see [`TRANSLATING.md`](https://github.com/flavves/survey-obstacle-web/blob/main/TRANSLATING.md)), and choose Satellite, OpenStreetMap, or Offline Dark Grid basemaps.
 
 ### Visual Walkthrough (How to Use)
 
@@ -235,7 +236,7 @@ Everyone is always welcome to support and contribute to **Survey Obstacle Planne
 
 - **Open an Issue:** Choose a structured template ([Bug Report](https://github.com/flavves/survey-obstacle-web/issues/new?template=bug_report.yml), [Feature Request](https://github.com/flavves/survey-obstacle-web/issues/new?template=feature_request.yml), [Translation Request](https://github.com/flavves/survey-obstacle-web/issues/new?template=translation_request.yml), or [Question / Help](https://github.com/flavves/survey-obstacle-web/issues/new?template=question.yml)) on the [New Issue page](https://github.com/flavves/survey-obstacle-web/issues/new/choose).
 - **Open a Pull Request:** Follow our global-standard workflow (fork, branch naming, local checks, JS/Python algorithm parity, and Conventional Commits) in [`CONTRIBUTING.md`](https://github.com/flavves/survey-obstacle-web/blob/main/CONTRIBUTING.md).
-- **Translate the App:** Add a new language or improve translations via JSON PR, Crowdin, or Hosted Weblate — see [`TRANSLATING.md`](https://github.com/flavves/survey-obstacle-web/blob/main/TRANSLATING.md).
+- **Translate the App:** Translate directly in your browser on [Crowdin](https://crowdin.com/project/survey-obstacle-planner), or submit a JSON PR — see [`TRANSLATING.md`](https://github.com/flavves/survey-obstacle-web/blob/main/TRANSLATING.md).
 - **Support & Policies:** [`SUPPORT.md`](https://github.com/flavves/survey-obstacle-web/blob/main/SUPPORT.md) · [`CODE_OF_CONDUCT.md`](https://github.com/flavves/survey-obstacle-web/blob/main/CODE_OF_CONDUCT.md) · [`SECURITY.md`](https://github.com/flavves/survey-obstacle-web/blob/main/SECURITY.md).
 
 ## Third-Party Libraries

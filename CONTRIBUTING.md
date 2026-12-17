@@ -12,7 +12,7 @@ By participating in this project, you agree to abide by our [Code of Conduct](CO
 
 - **Report a bug:** Found a routing edge case, format conversion issue, or UI glitch? Open a [Bug Report](https://github.com/flavves/survey-obstacle-web/issues/new?template=bug_report.yml).
 - **Suggest a feature or format:** Have an idea for a new autopilot/GIS format, algorithm improvement, or web workflow? Open a [Feature Request](https://github.com/flavves/survey-obstacle-web/issues/new?template=feature_request.yml).
-- **Translate the interface:** Help add or improve languages in `locales/*.json` or via Crowdin / Hosted Weblate — see [TRANSLATING.md](TRANSLATING.md).
+- **Translate the interface:** Help add or improve languages in your browser on [Crowdin](https://crowdin.com/project/survey-obstacle-planner) or via JSON PR — see [TRANSLATING.md](TRANSLATING.md).
 - **Submit code & tests:** Fix bugs, implement enhancements, or improve JS/Python test coverage via a Pull Request.
 - **Improve documentation & examples:** Clarify guides, add real-world Python/CLI snippets, or expand FAQs.
 - **Help other users:** Answer questions, verify bug reproductions, or share sample mission layouts.

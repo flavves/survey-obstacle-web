@@ -6,9 +6,12 @@ contact_links:
   - name: Contributing Guide (Issues & Pull Requests)
     url: https://github.com/flavves/survey-obstacle-web/blob/main/CONTRIBUTING.md
     about: Read our global-standard guide for local setup, tests, Conventional Commits, and Pull Requests.
-  - name: Translation Guide (Crowdin / Weblate / JSON)
+  - name: Translate on Crowdin (Browser UI)
+    url: https://crowdin.com/project/survey-obstacle-planner
+    about: Translate the Web App, Python library, and CLI directly in your browser on Crowdin.
+  - name: Translation Guide (JSON / Pull Request)
     url: https://github.com/flavves/survey-obstacle-web/blob/main/TRANSLATING.md
-    about: Add a new language or improve translations for the Web App, Python library, and CLI.
+    about: Add a new language or improve translations via Crowdin or a GitHub Pull Request.
   - name: Support & Community
     url: https://github.com/flavves/survey-obstacle-web/blob/main/SUPPORT.md
     about: See FAQ resources and ways to get help or support the project.
