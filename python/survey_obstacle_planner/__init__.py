@@ -57,7 +57,7 @@ from .planner import (
     sample_simulation_track,
 )
 
-__version__ = "0.2.3"
+__version__ = "0.2.4"
 
 __all__ = [
     "CIRCLE_SIDES",
