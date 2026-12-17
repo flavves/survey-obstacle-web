@@ -42,7 +42,7 @@ Once connected, translators can suggest or approve strings directly in the brows
    npm run sync-locales
    npm test
    ```
-5. Open a Pull Request on GitHub (or open an Issue requesting a new language).
+5. Open a Pull Request on GitHub following [CONTRIBUTING.md](CONTRIBUTING.md) (or open a [Translation Request issue](https://github.com/flavves/survey-obstacle-web/issues/new?template=translation_request.yml) to request a new language).
 
 ## Guidelines for Translators
 

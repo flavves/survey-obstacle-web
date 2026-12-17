@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **6-Language Internationalization (`en`, `tr`, `es`, `fr`, `az`, `de`):** Full English, Turkish, Spanish, French, Azerbaijani, and German translations across the web app, visual How-to-Use guide, JavaScript planner, Python library, and CLI (`--lang`).
 - **Community Translation Infrastructure:** Standard JSON locale files (`locales/*.json`), `crowdin.yml` (Crowdin), `.weblate` (Hosted Weblate), [`TRANSLATING.md`](TRANSLATING.md), `scripts/sync-locales.mjs`, and automated placeholder/key parity CI tests.
 - **Visual Walkthrough & In-App Guide:** Real satellite-imagery demo screenshots & animated GIFs (`assets/demos/`) plus a native `<dialog>` visual **How to Use** guide inside the web app.
+- **Open-Source Community & Contribution Standards:** Added `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`, structured GitHub Issue Forms (`.github/ISSUE_TEMPLATE/`), and `.github/PULL_REQUEST_TEMPLATE.md`.
 
 ### Fixed
 - Hidden SVG icon specificity in the simulation play/pause button and timeline scrubber initialization when scrubbing prior to playback.
