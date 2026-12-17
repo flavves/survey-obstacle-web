@@ -2,13 +2,14 @@
 
 [![PyPI sürümü](https://img.shields.io/pypi/v/survey-obstacle-planner.svg)](https://pypi.org/project/survey-obstacle-planner/)
 [![npm sürümü](https://img.shields.io/npm/v/survey-obstacle-planner.svg)](https://www.npmjs.com/package/survey-obstacle-planner)
+[![crates.io sürümü](https://img.shields.io/crates/v/survey-obstacle-planner.svg)](https://crates.io/crates/survey-obstacle-planner)
 [![Python sürümleri](https://img.shields.io/pypi/pyversions/survey-obstacle-planner.svg)](https://pypi.org/project/survey-obstacle-planner/)
 [![Canlı Web Uygulaması](https://img.shields.io/badge/Canl%C4%B1%20Uygulama-planner.batuhanokmen.com-22c55e)](https://planner.batuhanokmen.com/)
 [![Testler](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml/badge.svg)](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml)
 [![Crowdin ile Çevir](https://img.shields.io/badge/Translate-Crowdin-2e3340?logo=crowdin)](https://crowdin.com/project/survey-obstacle-planner)
 [![Lisans: MIT](https://img.shields.io/badge/License-MIT-facc15.svg)](LICENSE)
 
-[English](README.md) | **Türkçe** | [Canlı Web Uygulaması](https://planner.batuhanokmen.com/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [npm](https://www.npmjs.com/package/survey-obstacle-planner) | [Katkıda Bulun](CONTRIBUTING.md) | [Crowdin ile Çevir](https://crowdin.com/project/survey-obstacle-planner)
+[English](README.md) | **Türkçe** | [Canlı Web Uygulaması](https://planner.batuhanokmen.com/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [npm](https://www.npmjs.com/package/survey-obstacle-planner) | [crates.io](https://crates.io/crates/survey-obstacle-planner) | [Katkıda Bulun](CONTRIBUTING.md) | [Crowdin ile Çevir](https://crowdin.com/project/survey-obstacle-planner)
 
 ![Survey Engel Planlayıcı — engelden kaçınan İHA tarama hatları, güvenlik payları ve kaçınma bacakları](https://planner.batuhanokmen.com/og-preview.png)
 
@@ -202,13 +203,12 @@ ros2 launch survey_obstacle_planner_ros planner.launch.py auto_optimize:=true fr
 
 Topic şemaları ve örnek çağrılar için [`ros2/survey_obstacle_planner_ros/README.md`](ros2/survey_obstacle_planner_ros/README.md) dosyasına bakın.
 
-## Saf Rust Paketi (`rust/`)
+## Saf Rust Paketi (`crates.io`)
 
 [`rust/`](rust/) altında **`clipper2-rust`** kullanan %100 güvenli (`#![forbid(unsafe_code)]`) saf Rust uygulaması (C/C++ FFI gerektirmez; Linux, macOS, Windows, ARM ve `wasm32` uyumlu):
 
 ```bash
-cargo test --manifest-path rust/Cargo.toml
-cargo run --manifest-path rust/Cargo.toml --example basic_survey
+cargo add survey-obstacle-planner
 ```
 
 Ayrıntılar için [`rust/README.md`](rust/README.md) dosyasına bakın.
