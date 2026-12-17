@@ -502,9 +502,13 @@ def test_optimize_survey_finds_shortest_angle_and_matches_js_parity() -> None:
     assert opt.result.auto_optimized is True
     assert opt.result.stats is not None
     assert opt.baseline_distance is not None
-    assert opt.best_angle == 84.0
-    assert opt.improvement_meters > 600.0
+    assert opt.best_angle == 87.0
+    assert opt.improvement_meters > 200.0
     assert opt.result.stats.total_distance < opt.baseline_distance
+    sim = build_simulation_track(opt.result, opt.best_options)
+    assert sim is not None
+    assert abs(opt.result.stats.total_distance - sim.total_distance) < 1e-4
+    assert abs(opt.result.stats.estimated_time_seconds - sim.total_time) < 1e-4
     assert_all_segments_clear_circle([w.coord for w in opt.result.waypoints], tree_center, 22.0, 1.95)
 
     # auto_optimize=True via plan_survey returns identical result
@@ -602,3 +606,53 @@ def test_multi_battery_split_preserves_coverage_and_clears_obstacles() -> None:
     for part in split.missions:
         assert len(part.waypoints) >= 2
         assert_all_segments_clear_circle([w.coord for w in part.waypoints], circle_center, 22.0, 1.9)
+
+
+def test_plan_survey_distance_and_time_match_simulation_track_with_home() -> None:
+    origin = GeoPoint(lat=37.9512, lon=32.5648)
+    proj = LocalProjection(origin)
+    survey_polygon = [proj.to_geo((x, y)) for x, y in [(0, 0), (240, 22), (255, -150), (25, -175), (-18, -80)]]
+    barn = PolygonObstacle(
+        name="Depo",
+        vertices=[proj.to_geo((x, y)) for x, y in [(62, -45), (118, -40), (114, -84), (58, -88)]],
+    )
+    home = proj.to_geo((-45.0, -25.0))
+    obstacles = [barn, CircleObstacle(center=proj.to_geo((178.0, -96.0)), radius=22.0, name="Tree")]
+
+    for hover in (False, True):
+        for angle in (5.0, 45.0, 87.0):
+            opts = SurveyOptions(
+                grid_angle=angle,
+                spacing=18.0,
+                turnaround_distance=5.0,
+                clearance=2.0,
+                speed=6.0,
+                hover_and_capture=hover,
+                trigger_distance=25.0,
+                home_position=home,
+                route_approach=True,
+                route_return=True,
+            )
+            res = plan_survey(survey_polygon=survey_polygon, obstacles=obstacles, options=opts)
+            assert res.ok and res.stats is not None
+            sim = build_simulation_track(res, opts)
+            assert sim is not None
+            assert abs(res.stats.total_distance - sim.total_distance) < 1e-4
+            assert abs(res.stats.estimated_time_seconds - sim.total_time) < 1e-4
+            assert abs(res.stats.total_distance - (res.stats.coverage_distance + res.stats.transit_distance)) < 1e-4
+
+
+def test_optimize_survey_coverage_completeness_guard() -> None:
+    proj = LocalProjection(GeoPoint(lat=47.397742, lon=8.545594))
+    rect = [proj.to_geo((x, y)) for x, y in [(0, 0), (60, 0), (60, -100), (0, -100)]]
+    opts = SurveyOptions(grid_angle=0.0, spacing=35.0, clearance=2.0)
+
+    unguarded = optimize_survey(survey_polygon=rect, obstacles=[], options=opts, min_coverage_ratio=0.0)
+    guarded = optimize_survey(survey_polygon=rect, obstacles=[], options=opts, min_coverage_ratio=0.95)
+    assert unguarded.ok and unguarded.result.stats is not None
+    assert guarded.ok and guarded.result.stats is not None
+
+    expected_cov = guarded.result.stats.effective_area_sqm / opts.spacing
+    assert unguarded.result.stats.coverage_distance < expected_cov * 0.85
+    assert guarded.result.stats.coverage_distance >= expected_cov * 0.95 - 1e-3
+    assert guarded.result.stats.coverage_distance > unguarded.result.stats.coverage_distance + 30.0

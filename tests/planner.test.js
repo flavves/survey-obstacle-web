@@ -676,3 +676,89 @@ test('exportToDJIKMZ generates a valid PKZIP WPML 1.0.2 archive with camera acti
   assert.ok(waylinesWpml.includes('<wpml:actionTriggerType>multipleDistance</wpml:actionTriggerType>'));
   assert.ok(waylinesWpml.includes('<wpml:actionTriggerParam>12.0</wpml:actionTriggerParam>'));
 });
+
+test('planSurvey totalDistance and estimatedTimeSeconds match buildSimulationTrack identically with Home legs', () => {
+  const origin = { lat: 37.9512, lon: 32.5648 };
+  const proj = makeLocalProjection(origin);
+  const surveyPolygon = [
+    [0, 0],
+    [240, 22],
+    [255, -150],
+    [25, -175],
+    [-18, -80],
+  ].map(([x, y]) => proj.toGeo({ x, y }));
+  const barn = [
+    [62, -45],
+    [118, -40],
+    [114, -84],
+    [58, -88],
+  ].map(([x, y]) => proj.toGeo({ x, y }));
+  const home = proj.toGeo({ x: -45, y: -25 });
+  const obstacles = [
+    { type: 'polygon', name: 'Depo', vertices: barn },
+    { type: 'circle', name: 'Tree', center: proj.toGeo({ x: 178, y: -96 }), radius: 22 },
+  ];
+
+  for (const hoverAndCapture of [false, true]) {
+    for (const angle of [5, 45, 87]) {
+      const options = {
+        gridAngle: angle,
+        spacing: 18,
+        turnaroundDistance: 5,
+        clearance: 2.0,
+        speed: 6,
+        hoverAndCapture,
+        triggerDistance: 25,
+        homePosition: home,
+        routeApproach: true,
+        routeReturn: true,
+      };
+      const res = planSurvey({ surveyPolygon, obstacles, options });
+      assert.equal(res.ok, true);
+      const sim = planner.buildSimulationTrack(res, options);
+      assert.ok(sim !== null);
+      assert.ok(
+        Math.abs(res.stats.totalDistance - sim.totalDistance) < 1e-4,
+        `Angle ${angle} hover=${hoverAndCapture}: plan=${res.stats.totalDistance} vs sim=${sim.totalDistance}`
+      );
+      assert.ok(
+        Math.abs(res.stats.estimatedTimeSeconds - sim.totalTime) < 1e-4,
+        `Time mismatch: plan=${res.stats.estimatedTimeSeconds} vs sim=${sim.totalTime}`
+      );
+      assert.ok(
+        Math.abs(res.stats.totalDistance - (res.stats.coverageDistance + res.stats.transitDistance)) < 1e-4
+      );
+    }
+  }
+});
+
+test('findOptimalSurveyPlan rejects under-covered shortcut angles via minCoverageRatio guard', () => {
+  const proj = makeLocalProjection({ lat: 47.397742, lon: 8.545594 });
+  const rect = [
+    [0, 0],
+    [60, 0],
+    [60, -100],
+    [0, -100],
+  ].map(([x, y]) => proj.toGeo({ x, y }));
+  const opts = { gridAngle: 0, spacing: 35, clearance: 2.0 };
+
+  const unguarded = planner.findOptimalSurveyPlan({
+    surveyPolygon: rect,
+    obstacles: [],
+    options: opts,
+    minCoverageRatio: 0,
+  });
+  const guarded = planner.findOptimalSurveyPlan({
+    surveyPolygon: rect,
+    obstacles: [],
+    options: opts,
+    minCoverageRatio: 0.95,
+  });
+
+  const expectedCoverage = guarded.result.stats.effectiveAreaSqM / opts.spacing;
+  assert.equal(unguarded.ok, true);
+  assert.equal(guarded.ok, true);
+  assert.ok(unguarded.result.stats.coverageDistance < expectedCoverage * 0.85);
+  assert.ok(guarded.result.stats.coverageDistance >= expectedCoverage * 0.95 - 1e-3);
+  assert.ok(guarded.result.stats.coverageDistance > unguarded.result.stats.coverageDistance + 30);
+});

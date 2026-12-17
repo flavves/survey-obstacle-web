@@ -204,7 +204,7 @@ Both the browser engine (`planner.js`) and the Python library (`survey_obstacle_
 | Benchmark Scenario | JavaScript (`planner.js`) | Python (`survey_obstacle_planner`) |
 | --- | --- | --- |
 | 100×100 m square + 80×20 m central barrier (`spacing=10 m`, `clearance=2 m`, 2-Opt) | `1092.5 m` total · `806.4 m` coverage · **-24.3%** saved (`40 WP`) | `1092.5 m` total · `806.4 m` coverage · **-24.3%** saved (`40 WP`) |
-| 250×180 m field + barn + 22 m tree circle + Home (`auto_optimize=True`) | `84°` optimal · `2485.1 m` (**-697.8 m / -21.9%** vs `5°`, ~`105 ms`) | `84°` optimal · `2485.1 m` (**-697.8 m / -21.9%** vs `5°`, `38` evals) |
+| 250×180 m field + barn + 22 m tree circle + Home (`auto_optimize=True`) | `87°` optimal · `3025.9 m` full mission (**-241.5 m / -7.4%** vs `5°`, ~`105 ms`) | `87°` optimal · `3025.9 m` full mission (**-241.5 m / -7.4%** vs `5°`, `42` evals) |
 
 ## Frequently Asked Questions
 

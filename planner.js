@@ -1665,6 +1665,25 @@
       }
     }
 
+    // Include outer Home -> first WP and last WP -> Home legs so totalDistance, transitDistance,
+    // and estimatedTimeSeconds match the full flight path & buildSimulationTrack() identically.
+    let homeApproachExtra = 0;
+    let homeReturnExtra = 0;
+    if (opts.homePosition && waypoints.length > 0) {
+      if (opts.routeApproach) {
+        const dStart = geoDistance(opts.homePosition, waypoints[0].coord);
+        if (dStart > 0.05) homeApproachExtra = dStart;
+      }
+      if (opts.routeReturn) {
+        const dEnd = geoDistance(waypoints[waypoints.length - 1].coord, opts.homePosition);
+        if (dEnd > 0.05) homeReturnExtra = dEnd;
+      }
+    }
+    const homeTransitionExtra = homeApproachExtra + homeReturnExtra;
+    totalDistance += homeTransitionExtra;
+    transitDistance += homeTransitionExtra;
+    transitionDistance += homeTransitionExtra;
+
     const hoverDelaySeconds = opts.hoverAndCapture ? captureStops * 1.0 : 0;
     const speed = Math.max(0.5, Number(opts.speed) || 5);
     const estimatedTimeSeconds = totalDistance / speed + hoverDelaySeconds;
@@ -1771,6 +1790,35 @@
     return Math.abs(cand.angle) < Math.abs(best.angle);
   }
 
+  function computeMinCoverageThreshold(candidates, opts, minCoverageRatio = 0.95) {
+    if (!candidates || candidates.length === 0) return 0;
+    const ratio = Math.max(0, Math.min(1, Number(minCoverageRatio)));
+    if (ratio <= 0) return 0;
+
+    let peakCoverage = 0;
+    for (const c of candidates) {
+      if (c.result.stats.coverageDistance > peakCoverage) {
+        peakCoverage = c.result.stats.coverageDistance;
+      }
+    }
+    if (peakCoverage <= 0) return 0;
+
+    const effArea = candidates[0].result.stats.effectiveAreaSqM || 0;
+    const spacing = Math.max(1e-3, Number(opts.spacing) || 20);
+    const reflyFactor = opts.refly90Degrees ? 2 : 1;
+    const expectedCoverage = effArea > 0 ? (effArea / spacing) * reflyFactor : peakCoverage;
+    const referenceCoverage = Math.min(peakCoverage, expectedCoverage > 0 ? expectedCoverage : peakCoverage);
+    return referenceCoverage * ratio - 1e-6;
+  }
+
+  function selectCoverageQualifiedCandidates(candidates, opts, minCoverageRatio = 0.95) {
+    if (!candidates || candidates.length === 0) return [];
+    const minCoverage = computeMinCoverageThreshold(candidates, opts, minCoverageRatio);
+    if (minCoverage <= 0) return candidates;
+    const qualified = candidates.filter((c) => c.result.stats.coverageDistance >= minCoverage);
+    return qualified.length > 0 ? qualified : candidates;
+  }
+
   function findOptimalSurveyPlan(input) {
     const surveyPolygon = input.surveyPolygon || [];
     const obstacles = input.obstacles || [];
@@ -1802,6 +1850,8 @@
     const coarseStep = Math.max(1, Math.round(Number(input.coarseStep) || 15));
     const fineRadius = Math.max(0, Math.round(input.fineRadius !== undefined ? Number(input.fineRadius) : 7));
     const fineStep = Math.max(1, Math.round(Number(input.fineStep) || 1));
+    const minCoverageRatio =
+      input.minCoverageRatio !== undefined ? Math.max(0, Math.min(1, Number(input.minCoverageRatio))) : 0.95;
 
     const effectiveOpts = {
       ...baseOpts,
@@ -1871,9 +1921,10 @@
 
     const compareCandidates = (a, b) => (isBetterCandidate(a, b) ? -1 : isBetterCandidate(b, a) ? 1 : 0);
 
-    // Phase 2: Fine 1-degree refinement around top 2 distinct coarse winners
+    // Phase 2: Fine 1-degree refinement around top 2 distinct coverage-qualified coarse winners
     if (validCandidates.length > 0 && fineRadius > 0) {
-      const sortedCoarse = [...validCandidates].sort(compareCandidates);
+      const qualifiedCoarse = selectCoverageQualifiedCandidates(validCandidates, effectiveOpts, minCoverageRatio);
+      const sortedCoarse = [...qualifiedCoarse].sort(compareCandidates);
       const centers = [sortedCoarse[0].angle];
       for (let i = 1; i < sortedCoarse.length && centers.length < 2; ++i) {
         if (circularAngleDiffDeg(sortedCoarse[i].angle, centers[0]) >= 5) {
@@ -1896,7 +1947,8 @@
     const homeControlsEntry = Boolean(effectiveOpts.homePosition && effectiveOpts.routeApproach);
 
     if (optimizeEntry && !hasValidStartVertex && !homeControlsEntry && validCandidates.length > 0) {
-      const sortedRefined = [...validCandidates].sort(compareCandidates);
+      const qualifiedRefined = selectCoverageQualifiedCandidates(validCandidates, effectiveOpts, minCoverageRatio);
+      const sortedRefined = [...qualifiedRefined].sort(compareCandidates);
       const topAngles = [];
       for (const c of sortedRefined) {
         if (!topAngles.includes(c.angle)) {
@@ -1925,15 +1977,22 @@
       };
     }
 
-    let best = validCandidates[0];
-    for (let i = 1; i < validCandidates.length; ++i) {
-      if (isBetterCandidate(validCandidates[i], best)) {
-        best = validCandidates[i];
+    const finalMinCoverage = computeMinCoverageThreshold(validCandidates, effectiveOpts, minCoverageRatio);
+    const finalPool = selectCoverageQualifiedCandidates(validCandidates, effectiveOpts, minCoverageRatio);
+    let best = finalPool[0];
+    for (let i = 1; i < finalPool.length; ++i) {
+      if (isBetterCandidate(finalPool[i], best)) {
+        best = finalPool[i];
       }
     }
 
-    // Guarantee we never worsen the user's current route due to floating-point ties
-    if (baseline.ok && baseline.stats && baseline.stats.totalDistance + 1e-4 < best.result.stats.totalDistance) {
+    // Guarantee we never worsen the user's current route when baseline also satisfies coverage completeness
+    const baselineQualifies =
+      baseline.ok &&
+      baseline.stats &&
+      !clearStartVertex &&
+      baseline.stats.coverageDistance >= finalMinCoverage;
+    if (baselineQualifies && baseline.stats.totalDistance + 1e-4 < best.result.stats.totalDistance) {
       best = {
         angle: normalizeOptimalAngle(baseOpts.gridAngle),
         entryPoint: defaultEntry,
@@ -3005,14 +3064,17 @@
 
       let transitionDist = 0;
       if ((useHomeLegs || gIdx > 0) && waypoints.length > 0) {
-        transitionDist += geoDistance(home, waypoints[0].coord);
+        const dStart = geoDistance(home, waypoints[0].coord);
+        if (dStart > 0.05) transitionDist += dStart;
       }
       if ((useHomeLegs || gIdx < totalBatteries - 1) && waypoints.length > 0) {
-        transitionDist += geoDistance(waypoints[waypoints.length - 1].coord, home);
+        const dEnd = geoDistance(waypoints[waypoints.length - 1].coord, home);
+        if (dEnd > 0.05) transitionDist += dEnd;
       }
       totalDist += transitionDist;
+      transitDist += transitionDist;
 
-      const hoverDelaySec = hoverShots * 2.0;
+      const hoverDelaySec = hoverMode ? (hoverShots + transects.length * 2) * 1.0 : 0;
       const estimatedTimeSec = totalDist / speed + hoverDelaySec;
       const cameraShots = hoverMode
         ? hoverShots + transects.length * 2
