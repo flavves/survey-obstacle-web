@@ -1,12 +1,40 @@
 {
-  "name": "survey-obstacle-web",
-  "version": "1.1.0",
-  "private": true,
-  "description": "Standalone obstacle-avoiding UAV survey mission planner (Visibility Graph + Dijkstra + 2-Opt + Auto-Angle) with QGC .plan, KML, GeoJSON, MAVLink WPL 110, GPX, and CSV support.",
+  "name": "survey-obstacle-planner",
+  "version": "0.4.0",
+  "description": "Obstacle-avoiding UAV/drone survey mission planner (Visibility Graph + Dijkstra + 2-Opt + Auto-Angle + GSD + Multi-Battery) with QGC .plan, DJI Pilot 2 .kmz (WPML), KML, and GeoJSON export.",
   "homepage": "https://planner.batuhanokmen.com/",
   "repository": {
     "type": "git",
     "url": "https://github.com/flavves/survey-obstacle-web.git"
+  },
+  "bugs": {
+    "url": "https://github.com/flavves/survey-obstacle-web/issues"
+  },
+  "main": "./index.cjs",
+  "module": "./index.mjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs",
+      "require": "./index.cjs"
+    }
+  },
+  "files": [
+    "index.cjs",
+    "index.mjs",
+    "index.d.ts",
+    "planner.js",
+    "vendor/clipper.js",
+    "locales/bundle.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "keywords": [
     "uav",
@@ -15,16 +43,21 @@
     "obstacle-avoidance",
     "coverage-path-planning",
     "qgroundcontrol",
+    "dji-pilot-2",
+    "wpml",
+    "kmz",
     "mavlink",
     "kml",
     "geojson",
     "visibility-graph",
-    "2-opt"
+    "2-opt",
+    "photogrammetry"
   ],
   "scripts": {
-    "test": "node --test tests/planner.test.js tests/i18n.test.js",
+    "test": "node --test tests/planner.test.js tests/i18n.test.js tests/npm-package.test.mjs",
     "sync-locales": "node scripts/sync-locales.mjs",
     "serve": "python3 -m http.server 8080"
   },
+  "author": "Batuhan",
   "license": "MIT"
 }

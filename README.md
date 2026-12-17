@@ -11,7 +11,7 @@
 
 ![Survey Obstacle Planner — obstacle-avoiding UAV survey transects, clearance halos, and detour routing](https://planner.batuhanokmen.com/og-preview.png)
 
-**Survey Obstacle Planner** (`survey-obstacle-planner`) is an open-source, deterministic **UAV / drone survey mission planner and multi-format flight-plan converter** that routes parallel survey transects around polygon and circular exclusion obstacles — available both as a **zero-backend browser application** ([planner.batuhanokmen.com](https://planner.batuhanokmen.com/)) and as a **typed Python library & CLI**.
+**Survey Obstacle Planner** (`survey-obstacle-planner`) is an open-source, deterministic **UAV / drone survey mission planner and multi-format flight-plan converter** that routes parallel survey transects around polygon and circular exclusion obstacles — available as a **zero-backend browser application** ([planner.batuhanokmen.com](https://planner.batuhanokmen.com/)), **Python library & CLI (`PyPI`)**, **JavaScript / TypeScript package (`npm`)**, **pure C++20 Qt-free library (`CMake`)**, and **ROS 2 wrapper node (`ament_python`)**.
 
 Design your survey area and no-fly obstacles in any standard GCS or GIS tool (**QGroundControl `.plan`**, **KML 2.2**, **GeoJSON**, **MAVLink WPL 110**), automatically compute the shortest collision-free route (with Visibility Graph + Dijkstra + 2-Opt + automatic optimal grid-angle search), and export ready-to-fly missions for **PX4**, **ArduPilot**, **QGroundControl**, **Mission Planner**, **QGIS**, **Google Earth**, or **DJI** workflows.
 
@@ -21,7 +21,7 @@ Design your survey area and no-fly obstacles in any standard GCS or GIS tool (**
 - **Auto-Optimal Grid Angle & 2-Opt Route Shortening:** Searches polygon and obstacle edge orientations with 1° fine refinement and bounded 2-Opt segment reordering to minimize total flight distance and battery consumption.
 - **Boundary Inset & Per-Corner Control:** Shrink the entire survey boundary inward uniformly, adjust individual corners inward/outward, pin a starting corner, or clear the selection at any time.
 - **Autopilot-Ready Camera Triggers:** Emits `MAV_CMD_DO_SET_CAM_TRIGG_DIST` (`206`) ON at `SURVEY_ENTRY` and OFF at `SURVEY_EXIT` and during obstacle detours so cameras never waste frames while bypassing hazards.
-- **Lightweight & Deterministic:** Identical results in browser JavaScript (`planner.js`) and Python (`shapely>=2.0` only — no `pyproj`, GDAL, Qt, or cloud backend required).
+- **Lightweight & Deterministic:** Identical results across browser/Node.js JavaScript (`planner.js` + `ClipperLib`), Python (`shapely>=2.0`), and pure Qt-free C++20 (`Clipper2`) — no `pyproj`, GDAL, Qt, or cloud backend required.
 
 ## Supported Formats
 
@@ -154,6 +154,79 @@ survey-obstacle-planner route field.plan -o optimal.plan --clear-start-vertex --
 survey-obstacle-planner convert field.plan -o preview.geojson --no-reroute
 ```
 
+## JavaScript / TypeScript (`npm`)
+
+Full ESM + CommonJS + TypeScript definitions (`index.d.ts`) wrapping `planner.js` with automatic `ClipperLib` initialization:
+
+```bash
+npm install survey-obstacle-planner
+```
+
+```ts
+import {
+  findOptimalSurveyPlan,
+  computeCameraFootprint,
+  exportToDJIKMZ,
+  exportToQGCPlan,
+} from "survey-obstacle-planner";
+
+const cam = computeCameraFootprint({ preset: "mavic3e", altitude: 50, frontOverlap: 80, sideOverlap: 70 });
+const opt = findOptimalSurveyPlan(
+  [
+    { lat: 37.9512, lon: 32.5648 },
+    { lat: 37.9514, lon: 32.5675 },
+    { lat: 37.9498, lon: 32.5677 },
+    { lat: 37.9496, lon: 32.5650 },
+  ],
+  [{ type: "circle", center: { lat: 37.9505, lon: 32.5663 }, radius: 18, name: "Tower" }],
+  { spacing: cam.spacing, triggerDistance: cam.triggerDistance, clearance: 2.0, altitude: 50 },
+);
+
+console.log(opt.bestAngle, opt.result.stats.totalDistance);
+const qgcPlanJson = exportToQGCPlan(opt.result, { surveyPolygon: [], obstacles: [], options: opt.bestOptions });
+const djiKmzBytes = exportToDJIKMZ(opt.result, { options: opt.bestOptions, droneProfile: "mavic3e" });
+```
+
+## Pure C++20 Library (Qt-Free)
+
+Standalone C++20 implementation under [`cpp/`](https://github.com/flavves/survey-obstacle-web/tree/main/cpp) with **zero Qt dependencies** (uses **Clipper2** via CMake `FetchContent` or system `find_package(Clipper2)`), built-in KML / GeoJSON / QGC `.plan` / MAVLink WPL 110 exporters, and exact deterministic parity with JS & Python:
+
+```bash
+cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release
+cmake --build cpp/build -j
+ctest --test-dir cpp/build --output-on-failure
+```
+
+```cpp
+#include "survey_obstacle_planner/export.hpp"
+#include "survey_obstacle_planner/planner.hpp"
+
+using namespace survey_obstacle_planner;
+
+MissionInput mission;
+mission.survey_polygon = {{37.9512, 32.5648}, {37.9514, 32.5675}, {37.9498, 32.5677}, {37.9496, 32.5650}};
+mission.obstacles = {CircleObstacle{{37.9505, 32.5663}, 18.0, "Tower"}};
+mission.options.spacing = 18.0;
+mission.options.clearance = 2.0;
+
+OptimizationResult opt = optimize_survey(mission);
+std::string qgc_plan = export_qgc_plan(opt.result, mission);
+```
+
+See [`cpp/README.md`](https://github.com/flavves/survey-obstacle-web/blob/main/cpp/README.md) for CMake `FetchContent` integration.
+
+## ROS 2 Package (`survey_obstacle_planner_ros`)
+
+Standard ROS 2 `ament_python` wrapper package under [`ros2/survey_obstacle_planner_ros/`](https://github.com/flavves/survey-obstacle-web/tree/main/ros2/survey_obstacle_planner_ros) delegating to `survey-obstacle-planner`, publishing REP-103 ENU `nav_msgs/Path` and optional `mavros_msgs/WaypointList`:
+
+```bash
+pip install survey-obstacle-planner
+colcon build --packages-select survey_obstacle_planner_ros
+ros2 launch survey_obstacle_planner_ros planner.launch.py auto_optimize:=true frame_id:=map
+```
+
+See [`ros2/survey_obstacle_planner_ros/README.md`](https://github.com/flavves/survey-obstacle-web/blob/main/ros2/survey_obstacle_planner_ros/README.md) for topic definitions and launch parameters.
+
 ## Web Application
 
 Open the interactive planner directly in your browser at **[planner.batuhanokmen.com](https://planner.batuhanokmen.com/)** — no installation or backend required (desktop & mobile friendly):
@@ -201,10 +274,10 @@ Both the browser engine (`planner.js`) and the Python library (`survey_obstacle_
 6. **Bounded 2-Opt Optimization (`optimize_order`):** Reorders clipped segments with cached visibility-graph costs and Euclidean lower-bound pruning to minimize repeated obstacle crossings while preserving coverage and entry/exit endpoints.
 7. **Automatic Optimal Angle Search & Home/RTL Routing:** Evaluates geometry-aligned edge angles and a coarse-to-fine `1°` sweep to minimize total flight distance, and routes `Home → Entry` / `Exit → Home` through the same visibility planner.
 
-| Benchmark Scenario | JavaScript (`planner.js`) | Python (`survey_obstacle_planner`) |
-| --- | --- | --- |
-| 100×100 m square + 80×20 m central barrier (`spacing=10 m`, `clearance=2 m`, 2-Opt) | `1092.5 m` total · `806.4 m` coverage · **-24.3%** saved (`40 WP`) | `1092.5 m` total · `806.4 m` coverage · **-24.3%** saved (`40 WP`) |
-| 250×180 m field + barn + 22 m tree circle + Home (`auto_optimize=True`) | `87°` optimal · `3025.9 m` full mission (**-241.5 m / -7.4%** vs `5°`, ~`105 ms`) | `87°` optimal · `3025.9 m` full mission (**-241.5 m / -7.4%** vs `5°`, `42` evals) |
+| Benchmark Scenario | JavaScript / TS (`npm`) | Python (`PyPI`) | Pure C++20 (`cpp/`, Qt-Free) |
+| --- | --- | --- | --- |
+| 100×100 m square + 80×20 m central barrier (`spacing=10 m`, `clearance=2 m`, 2-Opt) | `1092.5 m` · `806.4 m` cov · **-24.3%** (`40 WP`) | `1092.5 m` · `806.4 m` cov · **-24.3%** (`40 WP`) | `1092.5 m` · `806.4 m` cov · **-24.3%** (`40 WP`) |
+| 250×180 m field + barn + 22 m tree circle + Home (`auto_optimize=True`) | `87°` · `3025.86 m` (**-241.5 m / -7.4%**) | `87°` · `3025.86 m` (**-241.5 m / -7.4%**) | `87°` · `3025.86 m` (**-241.5 m / -7.4%**) |
 
 ## Frequently Asked Questions
 
@@ -229,10 +302,15 @@ Yes. The browser app bundles Leaflet and ClipperLib locally with an offline coor
 npm run serve
 npm test
 
-# Install Python package in editable mode & run tests / linter
+# Install Python package in editable mode & run Python + ROS 2 converter tests / linter
 pip install -e ".[dev]"
-pytest -v
-ruff check python
+pytest -v python/tests ros2/survey_obstacle_planner_ros/test
+ruff check python ros2/survey_obstacle_planner_ros
+
+# Build and test the Qt-free C++20 library
+cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release
+cmake --build cpp/build -j
+ctest --test-dir cpp/build --output-on-failure
 ```
 
 ## Contributing & Community
@@ -247,8 +325,9 @@ Everyone is always welcome to support and contribute to **Survey Obstacle Planne
 ## Third-Party Libraries
 
 - [Shapely](https://shapely.readthedocs.io/) — BSD-3-Clause License (Python geometry backend)
+- [Clipper2](https://github.com/AngusJohnson/Clipper2) — Boost Software License 1.0 (pure C++20 geometry backend)
 - [Leaflet](https://leafletjs.com/) — BSD-2-Clause License (`vendor/leaflet.*`, web map)
-- [clipper-lib](https://sourceforge.net/projects/jsclipper/) — Boost Software License 1.0 (`vendor/clipper.js`, browser geometry backend)
+- [clipper-lib](https://sourceforge.net/projects/jsclipper/) — Boost Software License 1.0 (`vendor/clipper.js`, browser/Node.js geometry backend)
 
 ## License
 

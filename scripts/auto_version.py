@@ -95,6 +95,23 @@ def update_version_files(new_version: str, root: Path = ROOT) -> list[str]:
             r'(^__version__\s*=\s*")[^"]+(")',
             rf"\g<1>{new_version}\g<2>",
         ),
+        ("package.json", r'(^\s*"version":\s*")[^"]+(")', rf"\g<1>{new_version}\g<2>"),
+        ("cpp/CMakeLists.txt", r'(^\s*VERSION\s+)[0-9]+\.[0-9]+\.[0-9]+', rf"\g<1>{new_version}"),
+        (
+            "ros2/survey_obstacle_planner_ros/package.xml",
+            r'(<version>)[^<]+(</version>)',
+            rf"\g<1>{new_version}\g<2>",
+        ),
+        (
+            "ros2/survey_obstacle_planner_ros/setup.py",
+            r'(^\s*version=")[^"]+(")',
+            rf"\g<1>{new_version}\g<2>",
+        ),
+        (
+            "ros2/survey_obstacle_planner_ros/survey_obstacle_planner_ros/__init__.py",
+            r'(^__version__\s*=\s*")[^"]+(")',
+            rf"\g<1>{new_version}\g<2>",
+        ),
         ("CITATION.cff", r'(^version:\s*")[^"]+(")', rf"\g<1>{new_version}\g<2>"),
         ("index.html", r'("softwareVersion":\s*")[^"]+(")', rf"\g<1>{new_version}\g<2>"),
         ("index.html", r'("version":\s*")[^"]+(")', rf"\g<1>{new_version}\g<2>"),
