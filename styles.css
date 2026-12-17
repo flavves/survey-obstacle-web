@@ -50,7 +50,13 @@
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Inter, sans-serif;
     font-size: 14px;
     line-height: 1.4;
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
+  }
+
+  a,
+  code {
+    overflow-wrap: anywhere;
   }
 
   button,
@@ -76,6 +82,7 @@
     font-size: 1rem;
     font-weight: 700;
     letter-spacing: -0.01em;
+    text-wrap: balance;
   }
 
   h2 {
@@ -85,10 +92,16 @@
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--text-secondary);
+    text-wrap: balance;
+  }
+
+  h3 {
+    text-wrap: balance;
   }
 
   p {
     margin: 0;
+    text-wrap: pretty;
   }
 }
 
@@ -812,6 +825,8 @@
   .panel-body {
     flex: 1;
     overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
     padding: 14px 16px 24px;
     display: flex;
     flex-direction: column;
@@ -1672,6 +1687,14 @@
     display: none;
   }
 
+  .sheet-handle {
+    inline-size: 36px;
+    block-size: 4px;
+    margin: 0 auto;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.42);
+  }
+
   .icon-btn {
     min-inline-size: 32px;
     min-block-size: 32px;
@@ -1680,18 +1703,44 @@
     border: 1px solid var(--border-subtle);
   }
 
-  /* Responsive layout for narrow screens */
+  /* Coarse touch pointer target sizing (WCAG 2.5.5) */
+  @media (pointer: coarse) {
+    .tool-btn,
+    .optimize-btn,
+    .primary-btn,
+    .secondary-btn,
+    .guide-trigger-btn,
+    .lang-select,
+    .icon-btn {
+      min-block-size: 40px;
+    }
+
+    .icon-btn {
+      min-inline-size: 40px;
+    }
+
+    .vertex-handle {
+      inline-size: 26px;
+      block-size: 26px;
+      font-size: 11px;
+    }
+
+    .vertex-handle.vertex-obstacle {
+      inline-size: 18px;
+      block-size: 18px;
+    }
+
+    .poly-move-handle {
+      inline-size: 28px;
+      block-size: 28px;
+    }
+  }
+
+  /* Responsive mobile & tablet layout */
   @media (max-width: 900px) {
     .app-shell {
       grid-template-columns: 1fr;
-      grid-template-rows: minmax(50dvh, 1fr) auto;
-    }
-
-    .control-panel {
-      block-size: auto;
-      max-block-size: 48dvh;
-      border-inline-start: 0;
-      border-block-start: 1px solid var(--border-strong);
+      grid-template-rows: minmax(0, 1fr) auto;
     }
 
     .mobile-only {
@@ -1699,13 +1748,242 @@
       place-items: center;
     }
 
+    .sheet-handle.mobile-only {
+      display: block;
+    }
+
+    /* Top bar: full-width single-row horizontally scrollable strip above zoom controls */
+    .map-hud-top {
+      inset-block-start: max(8px, env(safe-area-inset-top, 0px));
+      inset-inline-start: max(8px, env(safe-area-inset-left, 0px));
+      inset-inline-end: max(8px, env(safe-area-inset-right, 0px));
+      gap: 6px;
+    }
+
+    .floating-toolbar {
+      display: flex;
+      flex-wrap: nowrap;
+      inline-size: 100%;
+      max-inline-size: 100%;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding: 4px;
+      gap: 3px;
+      border-radius: var(--radius-md);
+      box-sizing: border-box;
+    }
+
+    .floating-toolbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .toolbar-group {
+      flex: none;
+      gap: 3px;
+    }
+
+    .toolbar-sep {
+      flex: none;
+      block-size: 20px;
+      margin-inline: 2px;
+    }
+
+    .tool-btn {
+      min-block-size: 36px;
+      padding: 0 9px;
+      gap: 5px;
+      font-size: 0.78rem;
+    }
+
+    /* Keep active draw / corner banners clear of the right-side zoom buttons */
+    .draw-banner,
+    .corner-banner {
+      max-inline-size: calc(100% - 46px);
+      padding: 7px 10px;
+      font-size: 0.78rem;
+    }
+
+    .corner-banner-controls {
+      grid-template-columns: 1fr auto;
+    }
+
+    .corner-offset-label {
+      grid-column: 1 / -1;
+    }
+
+    /* Bottom map HUD: compact 1-row pill when idle; full player when simulation is active */
+    .map-hud-bottom {
+      inset-block-end: 22px;
+      inset-inline-start: max(8px, env(safe-area-inset-left, 0px));
+      inset-inline-end: max(8px, env(safe-area-inset-right, 0px));
+      gap: 6px;
+    }
+
+    .map-legend {
+      display: none;
+    }
+
+    .map-hud-bottom:not(.sim-active) {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .map-hud-bottom:not(.sim-active) .sim-dock {
+      align-self: auto;
+      inline-size: auto;
+      padding: 3px;
+      border-radius: var(--radius-md);
+      gap: 0;
+    }
+
+    .map-hud-bottom:not(.sim-active) .sim-controls > :not(.sim-btn-primary),
+    .map-hud-bottom:not(.sim-active) .sim-telemetry,
+    .map-hud-bottom:not(.sim-active) .sim-right-controls,
+    .map-hud-bottom:not(.sim-active) .sim-progress-row {
+      display: none;
+    }
+
+    .map-hud-bottom:not(.sim-active) .sim-btn-primary {
+      min-block-size: 32px;
+      padding-inline: 10px;
+      font-size: 0.78rem;
+    }
+
+    .map-hud-bottom:not(.sim-active) .map-hud-bottom-row {
+      flex: none;
+      justify-content: flex-end;
+    }
+
+    /* Active simulation dock on mobile */
+    .map-hud-bottom.sim-active .sim-dock {
+      padding: 7px 10px 6px;
+      gap: 5px;
+      border-radius: var(--radius-md);
+    }
+
+    .map-hud-bottom.sim-active .sim-top-row {
+      gap: 6px 8px;
+    }
+
+    .map-hud-bottom.sim-active .sim-telemetry {
+      font-size: 0.74rem;
+      gap: 6px;
+    }
+
+    .map-hud-bottom.sim-active .map-hud-bottom-row {
+      display: none;
+    }
+
+    .basemap-switcher {
+      padding: 2px;
+    }
+
+    .basemap-btn {
+      min-block-size: 30px;
+      padding: 0 8px;
+      font-size: 0.75rem;
+    }
+
+    /* Bottom sheet control panel */
+    .control-panel {
+      block-size: auto;
+      max-block-size: 64dvh;
+      border-inline-start: 0;
+      border-block-start: 1px solid var(--border-strong);
+      border-radius: 14px 14px 0 0;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45);
+      z-index: 950;
+    }
+
+    .panel-header {
+      gap: 7px;
+      padding: 7px 12px 9px;
+      cursor: pointer;
+    }
+
+    .control-panel.collapsed .panel-header {
+      padding-block-end: max(10px, env(safe-area-inset-bottom, 0px));
+    }
+
+    .control-panel.collapsed .subtitle {
+      display: none;
+    }
+
+    .brand-mark {
+      inline-size: 30px;
+      block-size: 30px;
+      flex: none;
+    }
+
+    .brand-row h1 {
+      font-size: 0.9rem;
+    }
+
+    .header-actions {
+      gap: 6px;
+    }
+
+    .guide-trigger-btn {
+      min-block-size: 34px;
+      padding: 0 9px;
+      font-size: 0.74rem;
+    }
+
+    .lang-select {
+      min-block-size: 34px;
+      font-size: 0.74rem;
+      max-inline-size: 132px;
+    }
+
+    #btn-toggle-sidebar {
+      min-inline-size: 34px;
+      min-block-size: 34px;
+      background: var(--bg-surface-elevated);
+      border-color: var(--border-strong);
+      color: var(--accent-amber);
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
     .control-panel.collapsed .panel-body {
       display: none;
     }
 
-    .map-hud-top {
-      inset-inline-start: 10px;
-      inset-inline-end: 10px;
+    .panel-body {
+      padding: 12px 12px max(22px, env(safe-area-inset-bottom, 0px));
+      gap: 12px;
+    }
+
+    /* Mobile-friendly How-to-Use <dialog> */
+    .guide-dialog {
+      inline-size: calc(100dvw - 16px);
+      max-block-size: calc(100dvh - 24px);
+      border-radius: var(--radius-md);
+    }
+
+    .guide-dialog-shell {
+      max-block-size: calc(100dvh - 24px);
+    }
+
+    .guide-dialog-header {
+      padding: 12px 14px;
+    }
+
+    .guide-dialog-body {
+      padding: 12px 14px;
+      gap: 14px;
+    }
+
+    .guide-step {
+      padding: 10px 12px;
+    }
+
+    .guide-dialog-footer {
+      flex-wrap: wrap;
+      padding: 10px 14px max(12px, env(safe-area-inset-bottom, 0px));
     }
   }
 
@@ -1771,5 +2049,18 @@
     padding: 0 !important;
     border: 0 !important;
     white-space: nowrap !important;
+  }
+}
+
+/* Unlayered override to beat unlayered vendor/leaflet.css positioning on narrow screens */
+@media (max-width: 900px) {
+  .map-canvas .leaflet-top.leaflet-left {
+    top: calc(56px + env(safe-area-inset-top, 0px));
+    left: auto;
+    right: max(8px, env(safe-area-inset-right, 0px));
+  }
+
+  .map-canvas .leaflet-top.leaflet-left .leaflet-control-zoom {
+    margin: 0;
   }
 }

@@ -384,6 +384,8 @@
     btnOpenGuide: document.getElementById('btn-open-guide'),
     guideDialog: document.getElementById('guide-dialog'),
     controlPanel: document.querySelector('.control-panel'),
+    panelHeader: document.querySelector('.panel-header'),
+    mapHudBottom: document.querySelector('.map-hud-bottom'),
     simDock: document.getElementById('sim-dock'),
     btnSimPlay: document.getElementById('btn-sim-play'),
     iconSimPlay: document.getElementById('icon-sim-play'),
@@ -1783,6 +1785,10 @@
     });
     el.simScrubber.disabled = !hasTrack;
 
+    if (el.mapHudBottom) {
+      el.mapHudBottom.classList.toggle('sim-active', Boolean(sim.active));
+    }
+
     const atEnd = hasTrack && sim.active && sim.elapsedSec >= sim.track.totalTime - 1e-4;
     el.iconSimPlay.hidden = sim.running;
     el.iconSimPause.hidden = !sim.running;
@@ -1950,6 +1956,9 @@
     sim.active = true;
     sim.running = true;
     sim.lastFrameMs = 0;
+    if (window.matchMedia('(max-width: 900px)').matches && !el.controlPanel.classList.contains('collapsed')) {
+      setSidebarCollapsed(true);
+    }
     const sample = P.sampleSimulationTrack(sim.track, sim.elapsedSec);
     renderSimFrame(sample);
     sim.rafId = requestAnimationFrame(simTick);
@@ -2366,12 +2375,29 @@
     trackEvent('export-geojson', 'Download GeoJSON');
   });
 
-  el.btnToggleSidebar.addEventListener('click', () => {
-    const collapsed = el.controlPanel.classList.toggle('collapsed');
+  function setSidebarCollapsed(collapsed, immediate = false) {
+    el.controlPanel.classList.toggle('collapsed', collapsed);
     el.btnToggleSidebar.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     el.btnToggleSidebar.textContent = collapsed ? '▴' : '▾';
-    setTimeout(() => map.invalidateSize(), 60);
+    if (immediate) {
+      map.invalidateSize();
+    } else {
+      setTimeout(() => map.invalidateSize(), 60);
+    }
+  }
+
+  el.btnToggleSidebar.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    setSidebarCollapsed(!el.controlPanel.classList.contains('collapsed'));
   });
+
+  if (el.panelHeader) {
+    el.panelHeader.addEventListener('click', (ev) => {
+      if (!window.matchMedia('(max-width: 900px)').matches) return;
+      if (ev.target && ev.target.closest('button, select, a, input')) return;
+      setSidebarCollapsed(!el.controlPanel.classList.contains('collapsed'));
+    });
+  }
 
   if (el.btnOpenGuide && el.guideDialog) {
     el.btnOpenGuide.addEventListener('click', () => {
@@ -2387,6 +2413,11 @@
         el.guideDialog.close();
       }
     });
+  }
+
+  // Start with the bottom sheet collapsed on mobile so the map gets primary screen real estate
+  if (window.matchMedia('(max-width: 900px)').matches) {
+    setSidebarCollapsed(true, true);
   }
 
   // Boot with detected language + realistic default scenario
