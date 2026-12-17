@@ -3,7 +3,7 @@
   "version": "1.1.0",
   "private": true,
   "description": "Standalone obstacle-avoiding UAV survey mission planner (Visibility Graph + Dijkstra + 2-Opt + Auto-Angle) with QGC .plan, KML, GeoJSON, MAVLink WPL 110, GPX, and CSV support.",
-  "homepage": "https://flavves.github.io/survey-obstacle-web/",
+  "homepage": "https://planner.batuhanokmen.com/",
   "repository": {
     "type": "git",
     "url": "https://github.com/flavves/survey-obstacle-web.git"

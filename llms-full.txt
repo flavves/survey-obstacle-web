@@ -1,11 +1,11 @@
 # Survey Obstacle Planner — Complete LLM & Developer Reference
 
-> Self-contained technical reference for `survey-obstacle-planner` (PyPI / Python 3.9+ / CLI) and the standalone web app (`https://flavves.github.io/survey-obstacle-web/`).
+> Self-contained technical reference for `survey-obstacle-planner` (PyPI / Python 3.9+ / CLI) and the standalone web app (`https://planner.batuhanokmen.com/`).
 
 - **Package Name (PyPI):** `survey-obstacle-planner` (`pip install survey-obstacle-planner`)
 - **Import Module:** `survey_obstacle_planner`
 - **CLI Entrypoint:** `survey-obstacle-planner`
-- **Live Web App:** `https://flavves.github.io/survey-obstacle-web/`
+- **Live Web App:** `https://planner.batuhanokmen.com/`
 - **Repository:** `https://github.com/flavves/survey-obstacle-web`
 - **License:** MIT
 - **Runtime Dependencies:** `shapely>=2.0` (zero `pyproj`/GDAL/Qt requirement; built-in WGS84 ECEF ↔ Local NED projection).

@@ -157,13 +157,17 @@ def decide_release(
     # 2. Loop & opt-out guards for branch pushes
     if event_name == "push":
         first_line = commit_message.splitlines()[0].strip() if commit_message else ""
-        if first_line.startswith("chore(release):") or "[skip release]" in commit_message:
+        if (
+            first_line.startswith("chore(release):")
+            or first_line in {"Create CNAME", "Update CNAME", "Delete CNAME"}
+            or "[skip release]" in commit_message
+        ):
             return {
                 "action": "skip",
                 "should_publish": "false",
                 "release_version": current_version,
                 "release_tag": f"v{current_version}",
-                "reason": "Release commit or [skip release] marker detected; skipping.",
+                "reason": "Release commit, GitHub Pages CNAME commit, or [skip release] marker detected; skipping.",
             }
 
     # 3. If HEAD already carries a SemVer tag, never auto-bump

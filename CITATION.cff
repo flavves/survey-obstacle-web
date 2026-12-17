@@ -6,7 +6,7 @@ authors:
   - given-names: Batuhan
     alias: flavves
 repository-code: "https://github.com/flavves/survey-obstacle-web"
-url: "https://flavves.github.io/survey-obstacle-web/"
+url: "https://planner.batuhanokmen.com/"
 abstract: "An open-source obstacle-avoiding UAV survey mission planner and Python library implementing 2D CSG obstacle expansion, parametric transect clipping, lazy Visibility Graph + Dijkstra shortest-path detours, bounded 2-Opt segment reordering, and automatic optimal grid-angle search with multi-format mission conversion (QGroundControl .plan, KML 2.2, GeoJSON, MAVLink WPL 110, GPX, CSV)."
 keywords:
   - uav

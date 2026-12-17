@@ -2,16 +2,16 @@
 
 [![PyPI sürümü](https://img.shields.io/pypi/v/survey-obstacle-planner.svg)](https://pypi.org/project/survey-obstacle-planner/)
 [![Python sürümleri](https://img.shields.io/pypi/pyversions/survey-obstacle-planner.svg)](https://pypi.org/project/survey-obstacle-planner/)
-[![Canlı Web Uygulaması](https://img.shields.io/badge/Canl%C4%B1%20Uygulama-GitHub%20Pages-22c55e)](https://flavves.github.io/survey-obstacle-web/)
+[![Canlı Web Uygulaması](https://img.shields.io/badge/Canl%C4%B1%20Uygulama-planner.batuhanokmen.com-22c55e)](https://planner.batuhanokmen.com/)
 [![Testler](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml/badge.svg)](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml)
 [![Crowdin ile Çevir](https://img.shields.io/badge/Translate-Crowdin-2e3340?logo=crowdin)](https://crowdin.com/project/survey-obstacle-planner)
 [![Lisans: MIT](https://img.shields.io/badge/License-MIT-facc15.svg)](LICENSE)
 
-[English](README.md) | **Türkçe** | [Canlı Web Uygulaması](https://flavves.github.io/survey-obstacle-web/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [Katkıda Bulun](CONTRIBUTING.md) | [Crowdin ile Çevir](https://crowdin.com/project/survey-obstacle-planner)
+[English](README.md) | **Türkçe** | [Canlı Web Uygulaması](https://planner.batuhanokmen.com/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [Katkıda Bulun](CONTRIBUTING.md) | [Crowdin ile Çevir](https://crowdin.com/project/survey-obstacle-planner)
 
-![Survey Engel Planlayıcı — engelden kaçınan İHA tarama hatları, güvenlik payları ve kaçınma bacakları](https://flavves.github.io/survey-obstacle-web/og-preview.png)
+![Survey Engel Planlayıcı — engelden kaçınan İHA tarama hatları, güvenlik payları ve kaçınma bacakları](https://planner.batuhanokmen.com/og-preview.png)
 
-Hem **tarayıcı tabanlı web uygulaması** ([flavves.github.io/survey-obstacle-web](https://flavves.github.io/survey-obstacle-web/)) hem de **Python kütüphanesi & CLI** (`survey-obstacle-planner`) olarak kullanılabilen, İHA tarama (survey) alanlarındaki poligon ve dairesel engellerin etrafından güvenli ve en kısa uçuş rotası üreten açık kaynak planlayıcı.
+Hem **tarayıcı tabanlı web uygulaması** ([planner.batuhanokmen.com](https://planner.batuhanokmen.com/)) hem de **Python kütüphanesi & CLI** (`survey-obstacle-planner`) olarak kullanılabilen, İHA tarama (survey) alanlarındaki poligon ve dairesel engellerin etrafından güvenli ve en kısa uçuş rotası üreten açık kaynak planlayıcı.
 
 Tarama alanınızı ve engellerinizi dünyanın kabul ettiği standart formatlarda (**QGroundControl `.plan`**, **KML 2.2**, **GeoJSON**, **MAVLink WPL 110**) hazırlayın; API, CLI veya tarayıcı üzerinden engelden kaçınan rotayı otomatik en uygun açıyla hesaplayın ve **PX4**, **ArduPilot**, **QGroundControl**, **Mission Planner**, **QGIS**, **Google Earth** ya da **DJI** iş akışlarınıza uygun formatta dışa aktarın.
 
@@ -150,7 +150,7 @@ survey-obstacle-planner convert tarla.plan -o onizleme.geojson --no-reroute
 
 ## Web Uygulaması
 
-Kurulum veya sunucu gerektirmeden doğrudan tarayıcınızdan **[flavves.github.io/survey-obstacle-web](https://flavves.github.io/survey-obstacle-web/)** adresini kullanabilirsiniz:
+Kurulum veya sunucu gerektirmeden doğrudan tarayıcınızdan **[planner.batuhanokmen.com](https://planner.batuhanokmen.com/)** adresini kullanabilirsiniz:
 
 - **Etkileşimli Harita Çizimi ve Düzenleme:** Tarama alanı poligonu, içbükey veya dışbükey poligon engeller, dairesel engeller ve opsiyonel Home / RTL noktası ekleyin. Herhangi bir engele tıklayıp sürükleyerek yerini anlık değiştirin; köşeleri sürükleyerek şekillendirin, kenar orta noktalarına tıklayarak yeni köşe ekleyin veya sağ tıkla köşe silin.
 - **Tek Tıkla En Optimize Rota:** **En Optimize Rotayı Oluştur** butonuna bastığınızda algoritma en kısa toplam uçuş mesafesini veren hat açısını ve giriş köşesini otomatik bulup uygular; herhangi bir parametreyi değiştirdiğinizde pasife düşer ve tekrar bastığınızda yeniden en optimize rotayı oluşturur.
@@ -164,22 +164,22 @@ Kurulum veya sunucu gerektirmeden doğrudan tarayıcınızdan **[flavves.github.
 #### 1. Tarama Alanı Çizimi ve Engel Kaçınma Genel Görünümü
 Tarama alanını çizin, poligon veya dairesel engeller ekleyin, herhangi bir engeli sürükleyip yerini değiştirin; sarı tarama hatları ile mavi engel kaçınma bacakları anlık güncellenir.
 
-![Tarama alanı, engeller ve engelden kaçınan rota genel görünümü](https://flavves.github.io/survey-obstacle-web/assets/demos/demo-overview.png)
+![Tarama alanı, engeller ve engelden kaçınan rota genel görünümü](https://planner.batuhanokmen.com/assets/demos/demo-overview.png)
 
 #### 2. Tek Tıkla En Optimize Rota (`En Optimize Rotayı Oluştur`)
 **En Optimize Rotayı Oluştur** butonuna bastığınızda en kısa toplam uçuş mesafesini veren hat açısı otomatik bulunur. Herhangi bir değer değiştirildiğinde buton pasife düşer; tekrar bastığınızda en optimize rotaya geri döner.
 
-![En Optimize Rotayı Oluştur butonunun en kısa açıyı bulmasını ve manuel değişiklikte pasife düşmesini gösteren animasyonlu demo](https://flavves.github.io/survey-obstacle-web/assets/demos/demo-auto-optimize.gif)
+![En Optimize Rotayı Oluştur butonunun en kısa açıyı bulmasını ve manuel değişiklikte pasife düşmesini gösteren animasyonlu demo](https://planner.batuhanokmen.com/assets/demos/demo-auto-optimize.gif)
 
 #### 3. Alan Küçültme, Köşe Bazlı Pay ve Başlangıç Seçimini Kaldırma
 **Alan Küçültme Payı** ile tüm sınırı içeri daraltın, numaralı bir köşeye tıklayıp sürüşü doğrudan o köşeden başlatın ve o köşeyi ayrı küçültüp büyütün; **Seçimi Kaldır** düğmesiyle başlangıç köşesini istediğiniz an temizleyin.
 
-![Alan küçültme, köşe bazlı küçültme/büyütme ve başlangıç köşesi seçimini kaldırma animasyonlu demosu](https://flavves.github.io/survey-obstacle-web/assets/demos/demo-corner-controls.gif)
+![Alan küçültme, köşe bazlı küçültme/büyütme ve başlangıç köşesi seçimini kaldırma animasyonlu demosu](https://planner.batuhanokmen.com/assets/demos/demo-corner-controls.gif)
 
 #### 4. Canlı Uçuş / Sürüş Simülasyonu
 Alt çubuktan **Simülasyon** butonuna basarak aracın Yaklaşma, Tarama, Engel Kaçınma ve Eve Dönüş (RTL) fazlarındaki hareketini `1×–10×` hızda veya zaman çubuğuyla adım adım izleyip ardından rotayı indirin.
 
-![U-şekilli ve dairesel engeller etrafında canlı İHA sürüş simülasyonu animasyonlu demosu](https://flavves.github.io/survey-obstacle-web/assets/demos/demo-simulation.gif)
+![U-şekilli ve dairesel engeller etrafında canlı İHA sürüş simülasyonu animasyonlu demosu](https://planner.batuhanokmen.com/assets/demos/demo-simulation.gif)
 
 ## Algoritma Özeti & Karşılaştırma Ölçümleri
 

@@ -8,7 +8,7 @@ Whether you need help using **Survey Obstacle Planner** or want to support the p
 
 Before opening a new issue, these resources often answer common questions right away:
 
-- **Visual Step-by-Step Guide:** Click **How to Use** inside the [Live Web App](https://flavves.github.io/survey-obstacle-web/) or browse the walkthrough GIFs in the [README](README.md) ([Türkçe](README.tr.md)).
+- **Visual Step-by-Step Guide:** Click **How to Use** inside the [Live Web App](https://planner.batuhanokmen.com/) or browse the walkthrough GIFs in the [README](README.md) ([Türkçe](README.tr.md)).
 - **Python & CLI Examples:** See the [README](README.md#python-library--cli) for complete API usage and CLI flags.
 - **Existing Issues:** Search [GitHub Issues](https://github.com/flavves/survey-obstacle-web/issues) to see if your question or issue has already been answered.
 

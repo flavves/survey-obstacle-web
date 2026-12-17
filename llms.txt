@@ -45,8 +45,8 @@ survey-obstacle-planner convert field.kml -o mission.waypoints --spacing 18 --in
 
 ## Key Links & Documentation
 
-- [Full LLM & Agent Reference (llms-full.txt)](https://flavves.github.io/survey-obstacle-web/llms-full.txt): Complete self-contained Python API signatures, data models, CLI flags, JS API, format specifications, and verified benchmarks.
-- [Live Browser Web Application](https://flavves.github.io/survey-obstacle-web/): Interactive map editor, live route simulation, KML/QGC `.plan`/GeoJSON export, and 6-language UI (`EN`, `TR`, `ES`, `FR`, `AZ`, `DE`).
+- [Full LLM & Agent Reference (llms-full.txt)](https://planner.batuhanokmen.com/llms-full.txt): Complete self-contained Python API signatures, data models, CLI flags, JS API, format specifications, and verified benchmarks.
+- [Live Browser Web Application](https://planner.batuhanokmen.com/): Interactive map editor, live route simulation, KML/QGC `.plan`/GeoJSON export, and 6-language UI (`EN`, `TR`, `ES`, `FR`, `AZ`, `DE`).
 - [PyPI Package (`survey-obstacle-planner`)](https://pypi.org/project/survey-obstacle-planner/): Python `>=3.9`, pure-Python wheel, single dependency `shapely>=2.0`, PEP 561 typed (`py.typed`).
 - [GitHub Repository](https://github.com/flavves/survey-obstacle-web): Source code (MIT license), automated JS & Python test suites, CI workflows.
 - [Contributing Guide](https://github.com/flavves/survey-obstacle-web/blob/main/CONTRIBUTING.md): Issue forms, Pull Request standards, local test commands, and JS/Python parity guidelines.
