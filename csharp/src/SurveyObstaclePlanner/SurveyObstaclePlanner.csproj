@@ -16,7 +16,7 @@
     <PackageTags>uav;drone;survey;obstacle-avoidance;mavlink;mission-planner;qgroundcontrol;ardupilot;px4;kml;geojson;clipper2</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://planner.batuhanokmen.com/</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/flavves/survey-obstacle-web.git</RepositoryUrl>
+    <RepositoryUrl>https://github.com/flavves/survey-obstacle-web</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>

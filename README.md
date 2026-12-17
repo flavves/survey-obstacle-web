@@ -281,7 +281,7 @@ OptimizationResult opt = SurveyPlanner.OptimizeSurvey(mission);
 string qgcPlan = MissionExporter.ExportQgcPlan(opt.Result, mission);
 ```
 
-See [`csharp/README.md`](https://github.com/flavves/survey-obstacle-web/blob/main/csharp/README.md) for NuGet packaging and integration.
+See [`csharp/README.md`](https://github.com/flavves/survey-obstacle-web/blob/main/csharp/README.md) for [GitHub Releases `.nupkg`](https://github.com/flavves/survey-obstacle-web/releases) download and [GitHub Packages (NuGet)](https://github.com/flavves/survey-obstacle-web/packages) installation.
 
 ## Web Application
 

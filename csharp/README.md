@@ -4,8 +4,15 @@
 
 ## Quick Start
 
+Download `SurveyObstaclePlanner.<version>.nupkg` directly from [GitHub Releases](https://github.com/flavves/survey-obstacle-web/releases) or install from [GitHub Packages (NuGet)](https://github.com/flavves/survey-obstacle-web/packages):
+
 ```bash
+# Option A: GitHub Packages NuGet feed
+dotnet nuget add source "https://nuget.pkg.github.com/flavves/index.json" --name github-flavves
 dotnet add package SurveyObstaclePlanner
+
+# Option B: Direct .nupkg from GitHub Releases (offline / Mission Planner)
+dotnet add package SurveyObstaclePlanner --source ./path/to/downloaded-nupkg-folder
 ```
 
 ```csharp
