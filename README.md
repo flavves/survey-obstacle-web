@@ -6,7 +6,7 @@
 [![Tests](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml/badge.svg)](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-facc15.svg)](https://github.com/flavves/survey-obstacle-web/blob/main/LICENSE)
 
-**English** | [Türkçe](https://github.com/flavves/survey-obstacle-web/blob/main/README.tr.md) | [Live Web App](https://flavves.github.io/survey-obstacle-web/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [Contribute](https://github.com/flavves/survey-obstacle-web/blob/main/CONTRIBUTING.md) | [Translate](https://github.com/flavves/survey-obstacle-web/blob/main/TRANSLATING.md) | [LLM Reference (`llms.txt`)](https://flavves.github.io/survey-obstacle-web/llms.txt)
+**English** | [Türkçe](https://github.com/flavves/survey-obstacle-web/blob/main/README.tr.md) | [Live Web App](https://flavves.github.io/survey-obstacle-web/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [Contribute](https://github.com/flavves/survey-obstacle-web/blob/main/CONTRIBUTING.md) | [Translate](https://github.com/flavves/survey-obstacle-web/blob/main/TRANSLATING.md)
 
 ![Survey Obstacle Planner — obstacle-avoiding UAV survey transects, clearance halos, and detour routing](https://flavves.github.io/survey-obstacle-web/og-preview.png)
 
@@ -211,9 +211,8 @@ Yes. Both `load_kml` (`<innerBoundaryIs>`) and `load_geojson` (interior polygon 
 **Does it work completely offline without external GIS libraries?**
 Yes. The browser app bundles Leaflet and ClipperLib locally with an offline coordinate grid basemap, and the Python package depends only on `shapely>=2.0` (no `pyproj`, GDAL, or network access required).
 
-## AI Agents, Documentation & Citation
+## Documentation & Citation
 
-- **LLM-ready documentation:** Machine-friendly summaries and full API specs are published at [`llms.txt`](https://flavves.github.io/survey-obstacle-web/llms.txt) and [`llms-full.txt`](https://flavves.github.io/survey-obstacle-web/llms-full.txt).
 - **Academic citation:** See [`CITATION.cff`](https://github.com/flavves/survey-obstacle-web/blob/main/CITATION.cff) or use GitHub's **Cite this repository** button.
 - **Release history:** See [`CHANGELOG.md`](https://github.com/flavves/survey-obstacle-web/blob/main/CHANGELOG.md).
 

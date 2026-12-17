@@ -6,7 +6,7 @@
 [![Testler](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml/badge.svg)](https://github.com/flavves/survey-obstacle-web/actions/workflows/test.yml)
 [![Lisans: MIT](https://img.shields.io/badge/License-MIT-facc15.svg)](LICENSE)
 
-[English](README.md) | **Türkçe** | [Canlı Web Uygulaması](https://flavves.github.io/survey-obstacle-web/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [Katkıda Bulun](CONTRIBUTING.md) | [Çeviriye Katkıda Bulun](TRANSLATING.md) | [LLM Referansı (`llms.txt`)](https://flavves.github.io/survey-obstacle-web/llms.txt)
+[English](README.md) | **Türkçe** | [Canlı Web Uygulaması](https://flavves.github.io/survey-obstacle-web/) | [PyPI](https://pypi.org/project/survey-obstacle-planner/) | [Katkıda Bulun](CONTRIBUTING.md) | [Çeviriye Katkıda Bulun](TRANSLATING.md)
 
 ![Survey Engel Planlayıcı — engelden kaçınan İHA tarama hatları, güvenlik payları ve kaçınma bacakları](https://flavves.github.io/survey-obstacle-web/og-preview.png)
 
@@ -208,9 +208,8 @@ Evet. Hem `load_kml` (`<innerBoundaryIs>`) hem `load_geojson` (iç halkalar) del
 **İnternet bağlantısı veya harici CBS kütüphaneleri olmadan çalışır mı?**
 Evet. Web uygulaması Leaflet ve ClipperLib'i yerel olarak içerir (çevrimdışı ızgara harita katmanıyla); Python kütüphanesi ise yalnızca `shapely>=2.0` bağımlılığıyla tamamen çevrimdışı çalışır.
 
-## AI Ajanları, Dokümantasyon ve Atıf
+## Dokümantasyon ve Atıf
 
-- **LLM uyumlu dokümantasyon:** Yapay zeka araçları ve ajanlar için özet ve tam API referansı [`llms.txt`](https://flavves.github.io/survey-obstacle-web/llms.txt) ile [`llms-full.txt`](https://flavves.github.io/survey-obstacle-web/llms-full.txt) adreslerinde sunulur.
 - **Akademik atıf:** [`CITATION.cff`](CITATION.cff) dosyasını veya GitHub üzerindeki **Cite this repository** butonunu kullanabilirsiniz.
 - **Değişiklik günlüğü:** [`CHANGELOG.md`](CHANGELOG.md).
 
