@@ -1,9 +1,12 @@
 {
   "ui": {
-    "pageTitle": "Survey Obstacle Planner — UAV Survey Route Planner with Obstacle Avoidance (Web & Python)",
-    "pageDescription": "Free open-source UAV/drone survey mission planner and Python library (survey-obstacle-planner) with Visibility Graph + Dijkstra + 2-Opt obstacle avoidance, auto-optimal grid angle, and QGroundControl .plan, KML, GeoJSON, MAVLink WPL 110, GPX, and CSV export.",
+    "pageTitle": "Survey Obstacle Planner — Free UAV Survey & Obstacle Avoidance",
+    "pageDescription": "Free open-source UAV survey planner with obstacle avoidance, auto-optimal angle, GSD calculator, multi-battery split & QGC .plan, DJI KMZ, KML export.",
     "appTitle": "Survey Obstacle Planner",
     "projectLinksAria": "Project links",
+    "navGuideFaq": "Guide & FAQ",
+    "navConverter": "Converter",
+    "navSdks": "SDKs",
     "translateLink": "Help Translate",
     "btnGuide": "How to Use",
     "btnGuideTitle": "Open visual How to Use guide",

@@ -1,15 +1,21 @@
-<script data-goatcounter="https://flavves.goatcounter.com/count"
-        async src="//gc.zgo.at/count.js"></script><!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" data-page-lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b111b">
-  <title>Survey Obstacle Planner — UAV Survey Route Planner with Obstacle Avoidance (Web &amp; Python)</title>
-  <meta name="description" content="Free open-source UAV/drone survey mission planner and Python library (survey-obstacle-planner) with Visibility Graph + Dijkstra + 2-Opt obstacle avoidance, auto-optimal grid angle, camera overlap/GSD calculator, multi-battery split, and QGroundControl .plan, DJI Pilot 2 .kmz (WPML), KML, GeoJSON, MAVLink WPL 110, GPX, and CSV export.">
+  <title>Survey Obstacle Planner — Free UAV Survey &amp; Obstacle Avoidance</title>
+  <meta name="description" content="Free open-source UAV survey planner with obstacle avoidance, auto-optimal angle, GSD calculator, multi-battery split &amp; QGC .plan, DJI KMZ, KML export.">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <link rel="canonical" href="https://planner.batuhanokmen.com/">
+  <link rel="alternate" hreflang="en" href="https://planner.batuhanokmen.com/">
+  <link rel="alternate" hreflang="tr" href="https://planner.batuhanokmen.com/tr/">
+  <link rel="alternate" hreflang="es" href="https://planner.batuhanokmen.com/es/">
+  <link rel="alternate" hreflang="fr" href="https://planner.batuhanokmen.com/fr/">
+  <link rel="alternate" hreflang="az" href="https://planner.batuhanokmen.com/az/">
+  <link rel="alternate" hreflang="de" href="https://planner.batuhanokmen.com/de/">
+  <link rel="alternate" hreflang="x-default" href="https://planner.batuhanokmen.com/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="site.webmanifest">
   <link rel="alternate" type="text/markdown" title="LLM Documentation" href="https://planner.batuhanokmen.com/llms.txt">
@@ -19,8 +25,8 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Survey Obstacle Planner">
   <meta property="og:url" content="https://planner.batuhanokmen.com/">
-  <meta property="og:title" content="Survey Obstacle Planner — Obstacle-Avoiding UAV Survey Mission Planner">
-  <meta property="og:description" content="Route drone survey transects around polygon and circular obstacles with Visibility Graph + Dijkstra + 2-Opt and auto-optimal grid angle. Runs in browser or via pip install survey-obstacle-planner.">
+  <meta property="og:title" content="Survey Obstacle Planner — Free UAV Survey &amp; Obstacle Avoidance">
+  <meta property="og:description" content="Route drone survey transects around polygon and circular obstacles with Visibility Graph + Dijkstra + 2-Opt, GSD calculator, multi-battery split, and QGC .plan, DJI Pilot 2 .kmz (WPML), KML, and GeoJSON export.">
   <meta property="og:image" content="https://planner.batuhanokmen.com/og-preview.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -34,8 +40,8 @@
 
   <!-- Twitter / X Card -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Survey Obstacle Planner — UAV Survey Mission Planner (Web &amp; Python)">
-  <meta name="twitter:description" content="Automatic obstacle-avoiding UAV survey route planning (Visibility Graph + Dijkstra + 2-Opt) with QGC .plan, KML, GeoJSON, MAVLink WPL 110, GPX, and CSV conversion.">
+  <meta name="twitter:title" content="Survey Obstacle Planner — Free UAV Survey &amp; Obstacle Avoidance">
+  <meta name="twitter:description" content="Automatic obstacle-avoiding UAV survey mission planner (Visibility Graph + Dijkstra + 2-Opt, GSD, multi-battery) with QGC .plan, DJI .kmz (WPML), KML, GeoJSON, MAVLink WPL 110, GPX, and CSV export.">
   <meta name="twitter:image" content="https://planner.batuhanokmen.com/og-preview.png">
   <meta name="twitter:image:alt" content="Survey Obstacle Planner interactive mission map with obstacle avoidance detours">
 
@@ -45,13 +51,25 @@
       "@context": "https://schema.org",
       "@graph": [
         {
+          "@type": "Person",
+          "@id": "https://batuhanokmen.com/#author",
+          "name": "Batuhan Okmen",
+          "url": "https://batuhanokmen.com/",
+          "sameAs": [
+            "https://github.com/flavves"
+          ]
+        },
+        {
           "@type": "WebApplication",
           "@id": "https://planner.batuhanokmen.com/#webapp",
           "name": "Survey Obstacle Planner",
           "alternateName": "survey-obstacle-planner",
           "url": "https://planner.batuhanokmen.com/",
           "image": "https://planner.batuhanokmen.com/og-preview.png",
-          "description": "Standalone browser-based UAV/drone survey mission planner that routes grid transects around polygon and circular exclusion obstacles using 2D CSG, Visibility Graph, Dijkstra shortest paths, 2-Opt optimization, and automatic optimal grid-angle search.",
+          "author": {
+            "@id": "https://batuhanokmen.com/#author"
+          },
+          "description": "Free browser-based UAV/drone survey mission planner that routes grid transects around polygon and circular exclusion obstacles using 2D CSG, Visibility Graph, Dijkstra shortest paths, 2-Opt optimization, auto-optimal grid-angle search, GSD/overlap calculator, and multi-battery split.",
           "applicationCategory": "UtilitiesApplication",
           "operatingSystem": "Any",
           "browserRequirements": "Requires a modern JavaScript-enabled web browser.",
@@ -69,73 +87,46 @@
             "Visibility Graph + Dijkstra shortest collision-free detour routing",
             "Bounded 2-Opt segment reordering to minimize obstacle crossings",
             "Automatic optimal grid angle finder for shortest total flight distance",
+            "Camera footprint, GSD, and front/side overlap calculator (DJI Mavic 3E, Phantom 4 RTK, Matrice 30, Sony RX1R II, Sony A6000, custom)",
+            "Multi-battery mission splitting with configurable flight time and safety reserve",
             "Uniform inward boundary inset, per-corner shrink/expand, and click-to-start corner selection",
             "Real-time interactive route playback simulation",
-            "QGroundControl .plan, KML 2.2, GeoJSON, MAVLink QGC WPL 110, GPX 1.1, and CSV support"
+            "QGroundControl .plan, DJI Pilot 2 .kmz (WPML 1.0.2), KML 2.2, GeoJSON, MAVLink QGC WPL 110, GPX 1.1, and CSV support"
           ],
           "sameAs": [
             "https://github.com/flavves/survey-obstacle-web",
-            "https://pypi.org/project/survey-obstacle-planner/"
+            "https://pypi.org/project/survey-obstacle-planner/",
+            "https://www.npmjs.com/package/survey-obstacle-planner",
+            "https://crates.io/crates/survey-obstacle-planner"
           ]
         },
         {
           "@type": "SoftwareSourceCode",
-          "@id": "https://planner.batuhanokmen.com/#python-package",
+          "@id": "https://planner.batuhanokmen.com/#source-code",
           "name": "survey-obstacle-planner",
-          "description": "Python library and CLI for obstacle-avoiding UAV survey mission planning and multi-format mission conversion (QGroundControl .plan, KML, GeoJSON, MAVLink WPL 110, GPX, CSV).",
+          "author": {
+            "@id": "https://batuhanokmen.com/#author"
+          },
+          "description": "Deterministic multi-language UAV survey mission planner and format converter (JavaScript/TypeScript, Python, C++20, Rust, C#, ROS 2) supporting QGroundControl .plan, DJI Pilot 2 .kmz (WPML), KML, GeoJSON, MAVLink WPL 110, GPX, and CSV.",
           "codeRepository": "https://github.com/flavves/survey-obstacle-web",
           "downloadUrl": "https://pypi.org/project/survey-obstacle-planner/",
           "programmingLanguage": ["Python", "JavaScript", "TypeScript", "C++", "Rust", "C#"],
-          "runtimePlatform": "Python >= 3.9, Node.js >= 18, C++20, Rust >= 1.77, .NET Standard 2.0, ROS 2",
+          "runtimePlatform": "Browser, Node.js >= 18, Python >= 3.9, C++20, Rust >= 1.77, .NET Standard 2.0, ROS 2",
           "license": "https://opensource.org/licenses/MIT",
           "version": "0.5.1",
           "keywords": [
             "UAV survey planner",
             "drone obstacle avoidance",
             "QGroundControl plan",
+            "DJI Pilot 2 KMZ WPML",
             "MAVLink WPL 110",
+            "drone GSD calculator",
+            "multi-battery drone mission",
             "KML mission converter",
             "coverage path planning",
             "visibility graph",
-            "2-opt"
-          ]
-        },
-        {
-          "@type": "FAQPage",
-          "@id": "https://planner.batuhanokmen.com/#faq",
-          "mainEntity": [
-            {
-              "@type": "Question",
-              "name": "How can I route a QGroundControl survey mission around exclusion obstacles automatically?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "Use Survey Obstacle Planner in the browser or install the Python library via pip install survey-obstacle-planner and call route_mission('field.plan', output_path='safe.plan', clearance=2.5, auto_optimize=True). It parses Survey ComplexItem polygons and GeoFence exclusion polygons or circles, clips transects around expanded obstacle halos, and computes shortest collision-free detours using a Visibility Graph, Dijkstra, and 2-Opt."
-              }
-            },
-            {
-              "@type": "Question",
-              "name": "Which drone mission and GIS file formats are supported?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "The Python library and CLI read QGroundControl .plan, KML 2.2 (including polygon holes), GeoJSON, and MAVLink QGC WPL 110 (.waypoints), and export routed missions to QGroundControl .plan, KML 2.2, GeoJSON, MAVLink QGC WPL 110, GPX 1.1, and CSV. The browser app supports KML import and KML, QGC .plan, and GeoJSON export."
-              }
-            },
-            {
-              "@type": "Question",
-              "name": "Can Survey Obstacle Planner automatically find the optimal grid angle for the shortest flight distance?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "Yes. Click Create Optimal Route in the web app or pass auto_optimize=True in Python (or --auto-optimize in the CLI). The planner evaluates polygon and obstacle edge orientations with a coarse-to-fine 1-degree search and 2-Opt reordering to select the grid angle and entry corner with the shortest collision-free total flight distance."
-              }
-            },
-            {
-              "@type": "Question",
-              "name": "Does the planner work offline without a backend server?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "Yes. Both the browser application and the Python package run completely locally with deterministic geometry math (ClipperLib in JavaScript, Shapely in Python) and require no cloud API or desktop GCS."
-              }
-            }
+            "2-opt",
+            "ROS 2"
           ]
         }
       ]
@@ -660,11 +651,30 @@
         </section>
 
         <nav class="panel-links" data-i18n-aria="projectLinksAria" aria-label="Project links">
-          <a href="https://pypi.org/project/survey-obstacle-planner/" target="_blank" rel="noopener noreferrer">PyPI</a>
-          <span aria-hidden="true">·</span>
-          <a href="https://github.com/flavves/survey-obstacle-web" target="_blank" rel="noopener noreferrer">GitHub</a>
-          <span aria-hidden="true">·</span>
-          <a href="https://crowdin.com/project/survey-obstacle-planner" target="_blank" rel="noopener noreferrer" data-i18n="translateLink">Help Translate</a>
+          <div class="panel-links-row">
+            <a href="guide/" data-i18n="navGuideFaq">Guide &amp; FAQ</a>
+            <span aria-hidden="true">·</span>
+            <a href="dji-pilot-2-kmz/">DJI .kmz</a>
+            <span aria-hidden="true">·</span>
+            <a href="qgroundcontrol-obstacle-avoidance/">QGC</a>
+            <span aria-hidden="true">·</span>
+            <a href="drone-gsd-calculator/">GSD</a>
+            <span aria-hidden="true">·</span>
+            <a href="mission-converter/" data-i18n="navConverter">Converter</a>
+            <span aria-hidden="true">·</span>
+            <a href="sdks/" data-i18n="navSdks">SDKs</a>
+          </div>
+          <div class="panel-links-row">
+            <a href="https://pypi.org/project/survey-obstacle-planner/" target="_blank" rel="noopener noreferrer">PyPI</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://www.npmjs.com/package/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">npm</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://crates.io/crates/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">crates.io</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://github.com/flavves/survey-obstacle-web" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://crowdin.com/project/survey-obstacle-planner" target="_blank" rel="noopener noreferrer" data-i18n="translateLink">Help Translate</a>
+          </div>
         </nav>
       </div>
     </aside>
@@ -679,13 +689,17 @@
         optimal grid-angle search.
       </p>
       <p>
-        Enable JavaScript to use the interactive map planner, or install the Python library and CLI via
-        <code>pip install survey-obstacle-planner</code> (supports QGroundControl <code>.plan</code>, KML 2.2, GeoJSON,
-        MAVLink WPL 110, GPX 1.1, and CSV).
+        Enable JavaScript to use the interactive map planner, browse our
+        <a href="guide/">complete guide &amp; FAQ</a>, <a href="dji-pilot-2-kmz/">DJI Pilot 2 KMZ planner</a>,
+        <a href="qgroundcontrol-obstacle-avoidance/">QGroundControl obstacle avoidance guide</a>,
+        <a href="drone-gsd-calculator/">drone GSD calculator</a>, <a href="mission-converter/">mission converter</a>,
+        or <a href="sdks/">multi-language SDK docs</a> (Python, npm, C++20, Rust, C#, ROS 2).
       </p>
       <p>
-        <a href="https://pypi.org/project/survey-obstacle-planner/">PyPI Package</a> ·
-        <a href="https://github.com/flavves/survey-obstacle-web">GitHub Repository</a>
+        <a href="https://pypi.org/project/survey-obstacle-planner/">PyPI</a> ·
+        <a href="https://www.npmjs.com/package/survey-obstacle-planner">npm</a> ·
+        <a href="https://crates.io/crates/survey-obstacle-planner">crates.io</a> ·
+        <a href="https://github.com/flavves/survey-obstacle-web">GitHub</a>
       </p>
     </section>
   </noscript>
@@ -713,7 +727,10 @@
             </div>
           </div>
           <figure class="guide-figure">
-            <img src="assets/demos/demo-overview.png" width="960" height="540" loading="lazy" data-i18n-alt="guideStep1Alt" alt="Overview of the interactive map with survey area, polygon and circular obstacles, yellow coverage transects, and cyan obstacle detour routes">
+            <picture>
+              <source srcset="assets/demos/demo-overview.webp" type="image/webp">
+              <img src="assets/demos/demo-overview.png" width="960" height="540" loading="lazy" data-i18n-alt="guideStep1Alt" alt="Overview of the interactive map with survey area, polygon and circular obstacles, yellow coverage transects, and cyan obstacle detour routes">
+            </picture>
           </figure>
         </article>
 
@@ -726,7 +743,11 @@
             </div>
           </div>
           <figure class="guide-figure">
-            <img src="assets/demos/demo-auto-optimize.gif" width="960" height="540" loading="lazy" data-i18n-alt="guideStep2Alt" alt="Animated demo showing Create Optimal Route activating, shortening the mission distance automatically, turning passive on manual angle edits, and re-optimizing on click">
+            <video controls muted loop playsinline preload="none" width="960" height="540" poster="assets/demos/demo-auto-optimize-poster.webp" data-i18n-aria="guideStep2Alt" aria-label="Animated demo showing Create Optimal Route activating, shortening the mission distance automatically, turning passive on manual angle edits, and re-optimizing on click">
+              <source src="assets/demos/demo-auto-optimize.webm" type="video/webm">
+              <source src="assets/demos/demo-auto-optimize.mp4" type="video/mp4">
+              <img src="assets/demos/demo-auto-optimize.gif" width="960" height="540" loading="lazy" data-i18n-alt="guideStep2Alt" alt="Animated demo showing Create Optimal Route activating, shortening the mission distance automatically, turning passive on manual angle edits, and re-optimizing on click">
+            </video>
           </figure>
         </article>
 
@@ -739,7 +760,11 @@
             </div>
           </div>
           <figure class="guide-figure">
-            <img src="assets/demos/demo-corner-controls.gif" width="960" height="540" loading="lazy" data-i18n-alt="guideStep3Alt" alt="Animated demo showing uniform boundary inset shrinking, clicking Corner #1 to adjust its offset individually, and clearing the start corner selection">
+            <video controls muted loop playsinline preload="none" width="960" height="540" poster="assets/demos/demo-corner-controls-poster.webp" data-i18n-aria="guideStep3Alt" aria-label="Animated demo showing uniform boundary inset shrinking, clicking Corner #1 to adjust its offset individually, and clearing the start corner selection">
+              <source src="assets/demos/demo-corner-controls.webm" type="video/webm">
+              <source src="assets/demos/demo-corner-controls.mp4" type="video/mp4">
+              <img src="assets/demos/demo-corner-controls.gif" width="960" height="540" loading="lazy" data-i18n-alt="guideStep3Alt" alt="Animated demo showing uniform boundary inset shrinking, clicking Corner #1 to adjust its offset individually, and clearing the start corner selection">
+            </video>
           </figure>
         </article>
 
@@ -752,7 +777,11 @@
             </div>
           </div>
           <figure class="guide-figure">
-            <img src="assets/demos/demo-simulation.gif" width="960" height="540" loading="lazy" data-i18n-alt="guideStep4Alt" alt="Animated demo of the UAV flight simulation traversing approach, yellow coverage transects, cyan obstacle detours, and return-to-launch">
+            <video controls muted loop playsinline preload="none" width="960" height="540" poster="assets/demos/demo-simulation-poster.webp" data-i18n-aria="guideStep4Alt" aria-label="Animated demo of the UAV flight simulation traversing approach, yellow coverage transects, cyan obstacle detours, and return-to-launch">
+              <source src="assets/demos/demo-simulation.webm" type="video/webm">
+              <source src="assets/demos/demo-simulation.mp4" type="video/mp4">
+              <img src="assets/demos/demo-simulation.gif" width="960" height="540" loading="lazy" data-i18n-alt="guideStep4Alt" alt="Animated demo of the UAV flight simulation traversing approach, yellow coverage transects, cyan obstacle detours, and return-to-launch">
+            </video>
           </figure>
           <div class="guide-python-box">
             <span class="guide-python-label" data-i18n="guidePythonLabel">Python Library &amp; CLI (QGC .plan · KML · GeoJSON · WPL 110 · GPX · CSV)</span>
@@ -764,7 +793,15 @@ survey-obstacle-planner route field.plan -o field_safe.kml --auto-optimize --cle
 
       <footer class="guide-dialog-footer">
         <div class="guide-footer-links">
+          <a href="guide/" data-i18n="navGuideFaq">Guide &amp; FAQ</a>
+          <span aria-hidden="true">·</span>
+          <a href="sdks/" data-i18n="navSdks">SDKs</a>
+          <span aria-hidden="true">·</span>
           <a href="https://pypi.org/project/survey-obstacle-planner/" target="_blank" rel="noopener noreferrer">PyPI</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://www.npmjs.com/package/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">npm</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://crates.io/crates/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">crates.io</a>
           <span aria-hidden="true">·</span>
           <a href="https://github.com/flavves/survey-obstacle-web" target="_blank" rel="noopener noreferrer">GitHub</a>
           <span aria-hidden="true">·</span>
@@ -780,11 +817,11 @@ survey-obstacle-planner route field.plan -o field_safe.kml --auto-optimize --cle
   <!-- Screen reader live status region -->
   <p id="status-region" class="visually-hidden" role="status"></p>
 
-  <script src="vendor/leaflet.js"></script>
-  <script src="vendor/clipper.js"></script>
-  <script src="locales/bundle.js"></script>
-  <script src="planner.js"></script>
-  <script src="app.js"></script>
-  <script data-goatcounter="https://flavves.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+  <script defer src="vendor/leaflet.js"></script>
+  <script defer src="vendor/clipper.js"></script>
+  <script defer src="locales/lang-en.js"></script>
+  <script defer fetchpriority="high" src="planner.js"></script>
+  <script defer fetchpriority="high" src="app.js"></script>
+  <script data-goatcounter="https://flavves.goatcounter.com/count" defer fetchpriority="low" src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b111b">
+  <title>İHA Haritalama &amp; Engel Kaçınma Rehberi — Survey Planlayıcı</title>
+  <meta name="description" content="Engelden kaçınan ücretsiz drone/İHA haritalama rota planlama rehberi: QGroundControl .plan, DJI Pilot 2 .kmz (WPML), GSD hesaplama, çoklu batarya ve SSS.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://planner.batuhanokmen.com/tr/rehber/">
+  <link rel="alternate" hreflang="tr" href="https://planner.batuhanokmen.com/tr/rehber/">
+  <link rel="alternate" hreflang="en" href="https://planner.batuhanokmen.com/guide/">
+  <link rel="alternate" hreflang="x-default" href="https://planner.batuhanokmen.com/guide/">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/pages.css">
+
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:site_name" content="Survey Engel Planlayıcı">
+  <meta property="og:url" content="https://planner.batuhanokmen.com/tr/rehber/">
+  <meta property="og:title" content="İHA Haritalama &amp; Engel Kaçınma Rehberi — QGC .plan, DJI .kmz, GSD ve SSS">
+  <meta property="og:description" content="Visibility Graph + Dijkstra + 2-Opt algoritmalarıyla drone tarama görevlerini poligon ve dairesel engellerin etrafından güvenle planlayın.">
+  <meta property="og:image" content="https://planner.batuhanokmen.com/og-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="İHA Haritalama &amp; Engel Kaçınma Rehberi — Survey Engel Planlayıcı">
+  <meta name="twitter:description" content="QGroundControl, DJI Pilot 2 .kmz, KML, GSD hesaplama ve çoklu batarya bölme için ücretsiz açık kaynak İHA planlama rehberi.">
+  <meta name="twitter:image" content="https://planner.batuhanokmen.com/og-preview.png">
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Survey Engel Planlayıcı", "item": "https://planner.batuhanokmen.com/tr/" },
+            { "@type": "ListItem", "position": 2, "name": "Rehber & SSS", "item": "https://planner.batuhanokmen.com/tr/rehber/" }
+          ]
+        },
+        {
+          "@type": "TechArticle",
+          "headline": "İHA Haritalama ve Engel Kaçınmalı Rota Planlama Rehberi",
+          "description": "Drone fotogrametri ve tarama görevlerinde poligon ve dairesel engeller etrafından otomatik rota üretimi, QGroundControl .plan ve DJI Pilot 2 .kmz dışa aktarımı.",
+          "url": "https://planner.batuhanokmen.com/tr/rehber/",
+          "image": "https://planner.batuhanokmen.com/og-preview.png",
+          "inLanguage": "tr",
+          "author": { "@type": "Person", "name": "Batuhan Okmen", "url": "https://batuhanokmen.com/" }
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "QGroundControl tarama görevinde engellerin (GeoFence) etrafından otomatik rota nasıl oluşturulur?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Survey Engel Planlayıcı web uygulamasında tarama alanınızı ve poligon/daire engellerinizi çizip QGC .plan olarak indirebilir veya Python kütüphanesi (pip install survey-obstacle-planner) ile route_mission('tarla.plan', output_path='guvenli.plan', clearance=2.5, auto_optimize=True) komutunu çalıştırabilirsiniz. Algoritma engelleri güvenlik payı kadar genişletir, hatları kırpar ve Visibility Graph + Dijkstra + 2-Opt ile çarpışmasız en kısa rotayı üretir."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "DJI Mavic 3E, Matrice 30 veya M300/350 için ücretsiz .kmz (WPML) görev dosyası oluşturabilir miyim?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Evet. Web uygulamasında sağ panelden DJI modelinizi (Mavic 3E, 3T, 3M, Matrice 30/30T, M300/350 + P1) seçip DJI .kmz butonuna basarak DJI Pilot 2 ile doğrudan uyumlu WPML 1.0.2 görev paketi indirebilirsiniz."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "En kısa uçuş mesafesini veren hat açısı otomatik bulunabiliyor mu?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Evet. En Optimize Rotayı Oluştur düğmesine bastığınızda planlayıcı, saha ve engel kenar açılarını 1 derece hassasiyetle tarar ve 2-Opt sıralama ile toplam uçuş mesafesini en aza indiren açıyı ve giriş köşesini otomatik uygular."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Uygulama ücretsiz mi ve verilerim sunucuya yükleniyor mu?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Tamamen ücretsiz ve MIT lisanslı açık kaynaktır. Hem tarayıcı uygulaması hem de Python, JavaScript, C++20, Rust, C# ve ROS 2 kütüphaneleri hiçbir sunucuya veri göndermeden %100 yerel ve çevrimdışı çalışır."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">İçeriğe geç</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-brand" href="../">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18L10 6l4 8 6-10"/><circle cx="10" cy="6" r="2"/><circle cx="20" cy="4" r="2"/></svg>
+        </span>
+        <span>Survey Engel Planlayıcı</span>
+      </a>
+      <nav class="site-nav" aria-label="Ana gezinme">
+        <ul class="nav-list">
+          <li><a href="./" aria-current="page">Rehber &amp; SSS</a></li>
+          <li><a href="../../dji-pilot-2-kmz/">DJI .kmz</a></li>
+          <li><a href="../../qgroundcontrol-obstacle-avoidance/">QGC</a></li>
+          <li><a href="../../drone-gsd-calculator/">GSD</a></li>
+          <li><a href="../../mission-converter/">Dönüştürücü</a></li>
+          <li><a href="../../sdks/">SDK'lar</a></li>
+          <li><a class="nav-cta" href="../">Planlayıcıyı Aç</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="page-main">
+    <nav class="breadcrumb" aria-label="Sayfa yolu">
+      <ol>
+        <li><a href="../">Ana Sayfa (TR)</a></li>
+        <li aria-current="page">Rehber &amp; SSS</li>
+      </ol>
+    </nav>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">Türkçe İHA Haritalama Rehberi</span>
+        <h1>Engelden Kaçınan Ücretsiz Drone / İHA Tarama Rota Planlayıcı</h1>
+        <p class="hero-lead">
+          <strong>Survey Engel Planlayıcı</strong>, drone haritalama ve fotogrametri görevlerinde bina, ağaç kümesi, yüksek gerilim direği ve yasaklı bölge (GeoFence) engellerinin etrafından <strong>Visibility Graph + Dijkstra + 2-Opt</strong> algoritmalarıyla çarpışmasız en kısa rotayı otomatik hesaplar.
+        </p>
+        <div class="cta-row">
+          <a class="btn-primary" href="../?optimize=1">Türkçe Planlayıcıyı Başlat</a>
+          <a class="btn-secondary" href="../../guide/">English Guide</a>
+        </div>
+      </div>
+      <figure class="hero-media">
+        <picture>
+          <source srcset="../../og-preview.webp" type="image/webp">
+          <img src="../../og-preview.png" width="1200" height="630" fetchpriority="high" alt="Sarı tarama hatları ve mavi engel kaçınma geçişlerini gösteren İHA haritalama ekranı">
+        </picture>
+        <figcaption>Sarı hatlar: kamera tetiği açık tarama uçuşu. Mavi hatlar: kamera kapalı engel kaçınma geçişleri.</figcaption>
+      </figure>
+    </section>
+
+    <section class="content-section" aria-labelledby="tr-features-heading">
+      <h2 id="tr-features-heading">Temel Özellikler</h2>
+      <div class="card-grid">
+        <article class="card">
+          <h3>Poligon &amp; Daire Engel Kaçınma</h3>
+          <p>Konkav/konveks poligonları ve dairesel engelleri belirlediğiniz güvenlik payı (clearance) kadar genişletir; tarama hatlarını engellerin içinden geçirmeyecek şekilde kırpar ve en kısa çevresel geçişi bulur.</p>
+        </article>
+        <article class="card">
+          <h3>Otomatik En Uygun Açı &amp; 2-Opt</h3>
+          <p>Tek tıkla tüm kenar yönelimlerini ve 1° ince açıları tarayıp 2-Opt segment sıralamasıyla batarya tüketimini %15–25 oranında düşüren en kısa rotayı seçer.</p>
+        </article>
+        <article class="card">
+          <h3>Kamera GSD, Bindirme &amp; Çoklu Batarya</h3>
+          <p>Mavic 3E, Phantom 4 RTK, Matrice 30, Sony sensörler veya özel kameralar için GSD (cm/px), hat aralığı ve fotoğraf tetik mesafesini hesaplar; uzun görevleri çoklu bataryaya böler.</p>
+        </article>
+        <article class="card">
+          <h3>QGC .plan, DJI Pilot 2 .kmz &amp; GIS Desteği</h3>
+          <p>PX4 ve ArduPilot için QGroundControl <code>.plan</code> ve MAVLink <code>WPL 110</code>, DJI Enterprise için <code>.kmz</code> (WPML 1.0.2), ayrıca KML 2.2, GeoJSON, GPX ve CSV çıktıları üretir.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="content-section" aria-labelledby="tr-cli-heading">
+      <h2 id="tr-cli-heading">Python, JavaScript, Rust, C++20, C# ve ROS 2 Desteği</h2>
+      <p>Tarayıcıdaki deterministik geometrik motor, Python (PyPI), Node.js/TypeScript (npm), saf Rust (crates.io), Qt'siz C++20, C# (.NET) ve ROS 2 paketlerinde birebir aynı sonuçları üretir:</p>
+      <pre role="region" aria-label="Python kurulum ve görev dönüştürme örneği" tabindex="0"><code>pip install survey-obstacle-planner
+
+# Mevcut QGC .plan veya KML görevini engellerden kaçırıp DJI .kmz veya .plan olarak kaydet
+survey-obstacle-planner route tarla.plan -o tarla_guvenli.plan --clearance 2.5 --auto-optimize --lang tr
+survey-obstacle-planner route tarla.kml -o tarla_dji.kmz --altitude 50 --auto-optimize</code></pre>
+    </section>
+
+    <section class="faq-section" aria-labelledby="faq-heading">
+      <h2 id="faq-heading">Sık Sorulan Sorular (SSS)</h2>
+
+      <details class="faq-item" open>
+        <summary>QGroundControl tarama görevinde engellerin (GeoFence) etrafından otomatik rota nasıl oluşturulur?</summary>
+        <div class="faq-answer">
+          <p><a href="../">Survey Engel Planlayıcı</a> web uygulamasında tarama alanınızı ve poligon/daire engellerinizi çizip <strong>QGC .plan</strong> olarak indirebilir veya Python kütüphanesi (<code>pip install survey-obstacle-planner</code>) ile <code>route_mission('tarla.plan', output_path='guvenli.plan', clearance=2.5, auto_optimize=True)</code> komutunu çalıştırabilirsiniz. Algoritma engelleri güvenlik payı kadar genişletir, hatları kırpar ve Visibility Graph + Dijkstra + 2-Opt ile çarpışmasız en kısa rotayı üretir.</p>
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>DJI Mavic 3E, Matrice 30 veya M300/350 için ücretsiz .kmz (WPML) görev dosyası oluşturabilir miyim?</summary>
+        <div class="faq-answer">
+          <p>Evet. Web uygulamasında sağ panelden DJI modelinizi (Mavic 3E, 3T, 3M, Matrice 30/30T, M300/350 + P1) seçip <strong>DJI .kmz</strong> butonuna basarak DJI Pilot 2 ile doğrudan uyumlu WPML 1.0.2 görev paketi indirebilirsiniz.</p>
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>En kısa uçuş mesafesini veren hat açısı otomatik bulunabiliyor mu?</summary>
+        <div class="faq-answer">
+          <p>Evet. <strong>En Optimize Rotayı Oluştur</strong> düğmesine bastığınızda planlayıcı, saha ve engel kenar açılarını 1 derece hassasiyetle tarar ve 2-Opt sıralama ile toplam uçuş mesafesini en aza indiren açıyı ve giriş köşesini otomatik uygular.</p>
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>Uygulama ücretsiz mi ve verilerim sunucuya yükleniyor mu?</summary>
+        <div class="faq-answer">
+          <p>Tamamen ücretsiz ve MIT lisanslı açık kaynaktır. Hem tarayıcı uygulaması hem de <a href="../../sdks/">Python, JavaScript, C++20, Rust, C# ve ROS 2 kütüphaneleri</a> hiçbir sunucuya veri göndermeden %100 yerel ve çevrimdışı çalışır.</p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-col">
+        <h2>Rehberler &amp; Araçlar</h2>
+        <ul>
+          <li><a href="../">Türkçe Harita Planlayıcı</a></li>
+          <li><a href="./">Türkçe Rehber &amp; SSS</a></li>
+          <li><a href="../../guide/">English Guide &amp; FAQ</a></li>
+          <li><a href="../../dji-pilot-2-kmz/">DJI Pilot 2 .kmz Planlayıcı</a></li>
+          <li><a href="../../qgroundcontrol-obstacle-avoidance/">QGroundControl Engel Kaçınma</a></li>
+          <li><a href="../../drone-gsd-calculator/">Drone GSD Hesaplayıcı</a></li>
+          <li><a href="../../mission-converter/">Görev Dosyası Dönüştürücü</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Geliştirici Kütüphaneleri</h2>
+        <ul>
+          <li><a href="../../sdks/">Tüm SDK'lar &amp; ROS 2</a></li>
+          <li><a href="https://pypi.org/project/survey-obstacle-planner/" target="_blank" rel="noopener noreferrer">Python (PyPI)</a></li>
+          <li><a href="https://www.npmjs.com/package/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">JavaScript / TypeScript (npm)</a></li>
+          <li><a href="https://crates.io/crates/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">Rust (crates.io)</a></li>
+          <li><a href="https://github.com/flavves/survey-obstacle-web" target="_blank" rel="noopener noreferrer">GitHub Deposu</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Diller</h2>
+        <ul>
+          <li><a href="../../">English</a></li>
+          <li><a href="../">Türkçe</a></li>
+          <li><a href="../../es/">Español</a></li>
+          <li><a href="../../fr/">Français</a></li>
+          <li><a href="../../az/">Azərbaycanca</a></li>
+          <li><a href="../../de/">Deutsch</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>MIT Lisanslı Açık Kaynak · Geliştirici: <a href="https://batuhanokmen.com/" target="_blank" rel="noopener noreferrer">Batuhan Ökmen</a></span>
+      <span><a href="../../llms.txt">llms.txt</a> · <a href="https://crowdin.com/project/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">Çeviriye Katkıda Bulun</a></span>
+    </div>
+  </footer>
+
+  <script data-goatcounter="https://flavves.goatcounter.com/count" defer fetchpriority="low" src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b111b">
+  <title>Free Drone GSD, Overlap &amp; Survey Spacing Calculator (Mavic 3E)</title>
+  <meta name="description" content="Calculate drone photogrammetry GSD (cm/px), footprint, transect spacing, and trigger distance for Mavic 3E, Phantom 4 RTK, Matrice 30, Sony, and custom sensors.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://planner.batuhanokmen.com/drone-gsd-calculator/">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/pages.css">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Survey Obstacle Planner">
+  <meta property="og:url" content="https://planner.batuhanokmen.com/drone-gsd-calculator/">
+  <meta property="og:title" content="Free Drone GSD, Camera Footprint &amp; Overlap Spacing Calculator">
+  <meta property="og:description" content="Instant UAV Ground Sample Distance (GSD), transect spacing, and photo trigger calculator with direct one-click transfer into Survey Obstacle Planner.">
+  <meta property="og:image" content="https://planner.batuhanokmen.com/og-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Free Drone GSD &amp; Overlap Calculator (Mavic 3E, P4 RTK, M30)">
+  <meta name="twitter:description" content="Compute exact drone GSD, ground footprint, transect spacing, and photo trigger distance, then launch an obstacle-avoiding mission directly.">
+  <meta name="twitter:image" content="https://planner.batuhanokmen.com/og-preview.png">
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Survey Obstacle Planner", "item": "https://planner.batuhanokmen.com/" },
+            { "@type": "ListItem", "position": 2, "name": "Drone GSD Calculator", "item": "https://planner.batuhanokmen.com/drone-gsd-calculator/" }
+          ]
+        },
+        {
+          "@type": "WebApplication",
+          "name": "Drone GSD & Overlap Spacing Calculator",
+          "applicationCategory": "UtilitiesApplication",
+          "operatingSystem": "Any",
+          "url": "https://planner.batuhanokmen.com/drone-gsd-calculator/",
+          "isAccessibleForFree": true,
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "How is drone Ground Sample Distance (GSD) calculated?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Ground Sample Distance is calculated as GSD (cm/px) = (Altitude in meters * Sensor Width in mm) / (Focal Length in mm * Image Width in pixels) * 100. For example, a DJI Mavic 3 Enterprise flying at 60 meters altitude produces approximately 1.60 cm/px GSD."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What front and side overlap percentages should I use for drone photogrammetry?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "For standard orthomosaic mapping over flat fields, 75% to 80% front overlap and 65% to 70% side overlap is typical. For dense vegetation, forestry, buildings, or 3D reconstruction, use 80% to 85% front overlap and 75% to 80% side overlap."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How does Multi-Battery Split work for large high-overlap surveys?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "When high overlap or low altitude increases total flight distance beyond a single battery, enable Multi-Battery Split in Survey Obstacle Planner. Set your maximum flight time and safety reserve percentage, and the planner divides the survey into safe per-battery sub-missions with obstacle-aware return and resume legs."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-brand" href="../">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18L10 6l4 8 6-10"/><circle cx="10" cy="6" r="2"/><circle cx="20" cy="4" r="2"/></svg>
+        </span>
+        <span>Survey Obstacle Planner</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="../guide/">Guide &amp; FAQ</a></li>
+          <li><a href="../dji-pilot-2-kmz/">DJI .kmz</a></li>
+          <li><a href="../qgroundcontrol-obstacle-avoidance/">QGC</a></li>
+          <li><a href="./" aria-current="page">GSD</a></li>
+          <li><a href="../mission-converter/">Converter</a></li>
+          <li><a href="../sdks/">SDKs</a></li>
+          <li><a class="nav-cta" href="../?panel=camera">Open Planner</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="page-main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="../">Home</a></li>
+        <li aria-current="page">Drone GSD &amp; Overlap Calculator</li>
+      </ol>
+    </nav>
+
+    <section class="hero hero-single">
+      <div class="hero-copy">
+        <span class="eyebrow">Photogrammetry &amp; Multi-Battery Planning</span>
+        <h1>Drone GSD, Camera Footprint &amp; Overlap Calculator</h1>
+        <p class="hero-lead">
+          Calculate exact <strong>Ground Sample Distance (GSD cm/px)</strong>, ground footprint width/height, parallel <strong>transect spacing</strong>, and <strong>camera trigger interval</strong> for popular enterprise mapping cameras — then open your obstacle-avoiding mission directly in the interactive map planner.
+        </p>
+      </div>
+    </section>
+
+    <section class="content-section" aria-labelledby="calc-heading">
+      <h2 id="calc-heading">Interactive GSD &amp; Spacing Calculator</h2>
+      <div class="calc-panel">
+        <form id="gsd-calc-form" class="calc-form">
+          <div class="calc-field span-2">
+            <label for="calc-preset">Camera Sensor Preset</label>
+            <select id="calc-preset">
+              <option value="mavic3e">DJI Mavic 3 Enterprise (M3E)</option>
+              <option value="p4rtk">DJI Phantom 4 RTK</option>
+              <option value="matrice30">DJI Matrice 30 Wide</option>
+              <option value="sony_rx1r2">Sony RX1R II (35mm Full-Frame)</option>
+              <option value="sony_a6000">Sony A6000 (20mm APS-C)</option>
+              <option value="custom">Custom Sensor</option>
+            </select>
+          </div>
+          <div class="calc-field">
+            <label for="calc-altitude">Flight Altitude AGL (m)</label>
+            <input type="number" id="calc-altitude" min="2" max="400" step="1" value="60">
+          </div>
+          <div class="calc-field">
+            <label for="calc-speed">Cruise Speed (m/s)</label>
+            <input type="number" id="calc-speed" min="1" max="30" step="0.5" value="8">
+          </div>
+          <div class="calc-field">
+            <label for="calc-front">Front Overlap (%)</label>
+            <input type="number" id="calc-front" min="0" max="95" step="5" value="80">
+          </div>
+          <div class="calc-field">
+            <label for="calc-side">Side Overlap (%)</label>
+            <input type="number" id="calc-side" min="0" max="95" step="5" value="70">
+          </div>
+          <div class="calc-field">
+            <label for="calc-sw">Sensor Width (mm)</label>
+            <input type="number" id="calc-sw" min="1" max="100" step="0.1" value="17.3">
+          </div>
+          <div class="calc-field">
+            <label for="calc-sh">Sensor Height (mm)</label>
+            <input type="number" id="calc-sh" min="1" max="100" step="0.1" value="13.0">
+          </div>
+          <div class="calc-field">
+            <label for="calc-fl">Focal Length (mm)</label>
+            <input type="number" id="calc-fl" min="1" max="300" step="0.01" value="12.29">
+          </div>
+          <div class="calc-field">
+            <label for="calc-iw">Image Width (px)</label>
+            <input type="number" id="calc-iw" min="320" max="20000" step="1" value="5280">
+          </div>
+        </form>
+
+        <div class="calc-results" aria-live="polite">
+          <div class="metric-grid">
+            <div class="metric-box">
+              <span class="metric-label">Ground Sample Distance</span>
+              <strong id="out-gsd" class="metric-value">1.60 cm/px</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Transect Spacing</span>
+              <strong id="out-spacing" class="metric-value cyan">25.3 m</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Photo Trigger Interval</span>
+              <strong id="out-trigger" class="metric-value green">12.7 m</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Image Footprint (W × H)</span>
+              <strong id="out-footprint" class="metric-value">84.5 × 63.5 m</strong>
+            </div>
+          </div>
+          <p id="out-shutter-note">At 8.0 m/s cruise speed, the camera triggers every <strong>1.59 s</strong>.</p>
+          <div class="cta-row">
+            <a id="btn-launch-with-gsd" class="btn-primary" href="../?camera=mavic3e&altitude=60&frontOverlap=80&sideOverlap=70&panel=camera&applyCamera=1">Open Planner With These Settings</a>
+            <a class="btn-secondary" href="../?panel=battery">Try Multi-Battery Split</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="content-section" aria-labelledby="presets-heading">
+      <h2 id="presets-heading">Reference GSD Table at 60 m &amp; 100 m Altitude (80% / 70% Overlap)</h2>
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="gsd-table-caption">
+        <table class="data-table">
+          <caption id="gsd-table-caption">Quick Photogrammetry Reference for Built-in Drone Cameras</caption>
+          <thead>
+            <tr>
+              <th scope="col">Camera Sensor</th>
+              <th scope="col">Sensor / Focal</th>
+              <th scope="col">GSD @ 60 m</th>
+              <th scope="col">Spacing @ 60 m (70% side)</th>
+              <th scope="col">GSD @ 100 m</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">DJI Mavic 3 Enterprise (M3E)</th>
+              <td data-label="Sensor / Focal">17.3×13.0 mm · 12.29 mm · 5280 px</td>
+              <td data-label="GSD @ 60 m">1.60 cm/px</td>
+              <td data-label="Spacing @ 60 m">25.3 m</td>
+              <td data-label="GSD @ 100 m">2.67 cm/px</td>
+            </tr>
+            <tr>
+              <th scope="row">DJI Phantom 4 RTK</th>
+              <td data-label="Sensor / Focal">13.2×8.8 mm · 8.8 mm · 5472 px</td>
+              <td data-label="GSD @ 60 m">1.64 cm/px</td>
+              <td data-label="Spacing @ 60 m">27.0 m</td>
+              <td data-label="GSD @ 100 m">2.74 cm/px</td>
+            </tr>
+            <tr>
+              <th scope="row">DJI Matrice 30 Wide</th>
+              <td data-label="Sensor / Focal">6.4×4.8 mm · 4.5 mm · 4000 px</td>
+              <td data-label="GSD @ 60 m">2.13 cm/px</td>
+              <td data-label="Spacing @ 60 m">25.6 m</td>
+              <td data-label="GSD @ 100 m">3.56 cm/px</td>
+            </tr>
+            <tr>
+              <th scope="row">Sony RX1R II (35mm FF)</th>
+              <td data-label="Sensor / Focal">35.9×24.0 mm · 35.0 mm · 7952 px</td>
+              <td data-label="GSD @ 60 m">0.77 cm/px</td>
+              <td data-label="Spacing @ 60 m">18.5 m</td>
+              <td data-label="GSD @ 100 m">1.29 cm/px</td>
+            </tr>
+            <tr>
+              <th scope="row">Sony A6000 (20mm APS-C)</th>
+              <td data-label="Sensor / Focal">23.5×15.6 mm · 20.0 mm · 6000 px</td>
+              <td data-label="GSD @ 60 m">1.18 cm/px</td>
+              <td data-label="Spacing @ 60 m">21.2 m</td>
+              <td data-label="GSD @ 100 m">1.96 cm/px</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="faq-section" aria-labelledby="faq-heading">
+      <h2 id="faq-heading">GSD &amp; Multi-Battery Frequently Asked Questions</h2>
+
+      <details class="faq-item" open>
+        <summary>How is drone Ground Sample Distance (GSD) calculated?</summary>
+        <div class="faq-answer">
+          <p>Ground Sample Distance is calculated as <code>GSD (cm/px) = (Altitude_m × SensorWidth_mm) / (FocalLength_mm × ImageWidth_px) × 100</code>. For example, a DJI Mavic 3 Enterprise flying at 60 meters altitude produces approximately 1.60 cm/px GSD.</p>
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>What front and side overlap percentages should I use for drone photogrammetry?</summary>
+        <div class="faq-answer">
+          <p>For standard orthomosaic mapping over flat fields, 75% to 80% front overlap and 65% to 70% side overlap is typical. For dense vegetation, forestry, buildings, or 3D reconstruction, use 80% to 85% front overlap and 75% to 80% side overlap.</p>
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>How does Multi-Battery Split work for large high-overlap surveys?</summary>
+        <div class="faq-answer">
+          <p>When high overlap or low altitude increases total flight distance beyond a single battery, enable <strong>Multi-Battery Split</strong> in <a href="../?panel=battery">Survey Obstacle Planner</a>. Set your maximum flight time and safety reserve percentage, and the planner divides the survey into safe per-battery sub-missions with obstacle-aware return and resume legs.</p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-col">
+        <h2>Guides &amp; Tools</h2>
+        <ul>
+          <li><a href="../">Interactive Map Planner</a></li>
+          <li><a href="../guide/">Complete Guide &amp; FAQ</a></li>
+          <li><a href="../dji-pilot-2-kmz/">DJI Pilot 2 .kmz Planner</a></li>
+          <li><a href="../qgroundcontrol-obstacle-avoidance/">QGroundControl Obstacle Avoidance</a></li>
+          <li><a href="./">Drone GSD &amp; Overlap Calculator</a></li>
+          <li><a href="../mission-converter/">Mission File Converter</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Developer SDKs</h2>
+        <ul>
+          <li><a href="../sdks/">All SDKs &amp; ROS 2 Hub</a></li>
+          <li><a href="https://pypi.org/project/survey-obstacle-planner/" target="_blank" rel="noopener noreferrer">Python (PyPI)</a></li>
+          <li><a href="https://www.npmjs.com/package/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">JavaScript / TypeScript (npm)</a></li>
+          <li><a href="https://crates.io/crates/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">Rust (crates.io)</a></li>
+          <li><a href="https://github.com/flavves/survey-obstacle-web" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Languages</h2>
+        <ul>
+          <li><a href="../">English</a></li>
+          <li><a href="../tr/">Türkçe</a></li>
+          <li><a href="../es/">Español</a></li>
+          <li><a href="../fr/">Français</a></li>
+          <li><a href="../az/">Azərbaycanca</a></li>
+          <li><a href="../de/">Deutsch</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>MIT Licensed Open Source · Built by <a href="https://batuhanokmen.com/" target="_blank" rel="noopener noreferrer">Batuhan Okmen</a></span>
+      <span><a href="../tr/rehber/">Türkçe Rehber</a> · <a href="../llms.txt">llms.txt</a></span>
+    </div>
+  </footer>
+
+  <script defer src="../planner.js"></script>
+  <script defer>
+    document.addEventListener('DOMContentLoaded', () => {
+      const P = window.SurveyObstaclePlanner;
+      if (!P || typeof P.computeCameraFootprint !== 'function') return;
+
+      const presetEl = document.getElementById('calc-preset');
+      const altEl = document.getElementById('calc-altitude');
+      const speedEl = document.getElementById('calc-speed');
+      const frontEl = document.getElementById('calc-front');
+      const sideEl = document.getElementById('calc-side');
+      const swEl = document.getElementById('calc-sw');
+      const shEl = document.getElementById('calc-sh');
+      const flEl = document.getElementById('calc-fl');
+      const iwEl = document.getElementById('calc-iw');
+      const outGsd = document.getElementById('out-gsd');
+      const outSpacing = document.getElementById('out-spacing');
+      const outTrigger = document.getElementById('out-trigger');
+      const outFootprint = document.getElementById('out-footprint');
+      const outNote = document.getElementById('out-shutter-note');
+      const launchLink = document.getElementById('btn-launch-with-gsd');
+
+      function applyPresetFields() {
+        const p = P.CAMERA_PRESETS && P.CAMERA_PRESETS[presetEl.value];
+        if (!p) return;
+        swEl.value = String(p.sensorWidthMm);
+        shEl.value = String(p.sensorHeightMm);
+        flEl.value = String(p.focalLengthMm);
+        iwEl.value = String(p.imageWidthPx);
+      }
+
+      function recalc() {
+        const fp = P.computeCameraFootprint({
+          preset: presetEl.value === 'custom' ? null : presetEl.value,
+          altitude: Number(altEl.value) || 60,
+          frontOverlap: Number(frontEl.value) || 80,
+          sideOverlap: Number(sideEl.value) || 70,
+          sensorWidthMm: Number(swEl.value),
+          sensorHeightMm: Number(shEl.value),
+          focalLengthMm: Number(flEl.value),
+          imageWidthPx: Number(iwEl.value),
+        });
+        const speed = Math.max(1, Number(speedEl.value) || 8);
+        const intervalSec = (fp.triggerDistance / speed).toFixed(2);
+
+        outGsd.textContent = `${fp.gsdCmPerPx.toFixed(2)} cm/px`;
+        outSpacing.textContent = `${fp.spacing.toFixed(1)} m`;
+        outTrigger.textContent = `${fp.triggerDistance.toFixed(1)} m`;
+        outFootprint.textContent = `${fp.footprintWidthM.toFixed(1)} × ${fp.footprintHeightM.toFixed(1)} m`;
+        outNote.innerHTML = `At ${speed.toFixed(1)} m/s cruise speed, the camera triggers every <strong>${intervalSec} s</strong>.`;
+
+        const q = new URLSearchParams({
+          altitude: String(fp.altitude),
+          frontOverlap: String(fp.frontOverlap),
+          sideOverlap: String(fp.sideOverlap),
+          panel: 'camera',
+          applyCamera: '1',
+        });
+        if (presetEl.value !== 'custom') q.set('camera', presetEl.value);
+        launchLink.href = `../?${q.toString()}`;
+      }
+
+      presetEl.addEventListener('change', () => {
+        applyPresetFields();
+        recalc();
+      });
+
+      [swEl, shEl, flEl, iwEl].forEach((input) => {
+        input.addEventListener('input', () => {
+          presetEl.value = 'custom';
+          recalc();
+        });
+      });
+
+      [altEl, speedEl, frontEl, sideEl].forEach((input) => {
+        input.addEventListener('input', recalc);
+      });
+
+      recalc();
+    });
+  </script>
+  <script data-goatcounter="https://flavves.goatcounter.com/count" defer fetchpriority="low" src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

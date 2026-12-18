@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Validate all locales/*.json against locales/en.json and synchronize:
- *   1. locales/bundle.js                          (instant browser/Node/offline preload)
- *   2. python/survey_obstacle_planner/locales.json (compact planner + KML locales for PyPI)
+ *   1. locales/bundle.js                          (full multi-locale preload for Node/npm/offline)
+ *   2. locales/lang-<code>.js                     (compact single-language browser preloads)
+ *   3. python/survey_obstacle_planner/locales.json (compact planner + KML locales for PyPI)
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -102,6 +103,26 @@ const bundleSource = `/* Auto-generated from locales/*.json by scripts/sync-loca
 fs.writeFileSync(BUNDLE_PATH, bundleSource, 'utf8');
 fs.writeFileSync(PY_LOCALES_PATH, JSON.stringify(pyLocales, null, 2) + '\n', 'utf8');
 
+for (const lang of languages) {
+  const singlePayload = {
+    languages,
+    locales: { [lang.code]: allLocales[lang.code] },
+  };
+  const singleSource = `/* Auto-generated single-locale preload (${lang.code}) by scripts/sync-locales.mjs — do not edit directly. */
+(function (root) {
+  'use strict';
+  var payload = ${JSON.stringify(singlePayload)};
+  if (!root.SurveyLocales) {
+    root.SurveyLocales = payload;
+  } else {
+    root.SurveyLocales.languages = payload.languages;
+    root.SurveyLocales.locales = Object.assign(root.SurveyLocales.locales || {}, payload.locales);
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+`;
+  fs.writeFileSync(path.join(LOCALES_DIR, `lang-${lang.code}.js`), singleSource, 'utf8');
+}
+
 console.log(
-  `Synced ${languages.length} locales (${languages.map((l) => l.code).join(', ')}), ${Object.keys(enFlat).length} keys each.`
+  `Synced ${languages.length} locales (${languages.map((l) => l.code).join(', ')}), ${Object.keys(enFlat).length} keys each (+ per-language preloads).`
 );

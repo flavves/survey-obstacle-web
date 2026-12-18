@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b111b">
+  <title>Free DJI Pilot 2 KMZ (WPML) Survey Planner with Obstacles</title>
+  <meta name="description" content="Create free obstacle-avoiding DJI Pilot 2 .kmz (WPML 1.0.2) mapping missions for Mavic 3E/3T/3M, Matrice 30/30T, and M300/350 + P1 with GSD and multi-battery split.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://planner.batuhanokmen.com/dji-pilot-2-kmz/">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/pages.css">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Survey Obstacle Planner">
+  <meta property="og:url" content="https://planner.batuhanokmen.com/dji-pilot-2-kmz/">
+  <meta property="og:title" content="Free DJI Pilot 2 KMZ (WPML 1.0.2) Survey Planner with Obstacle Avoidance">
+  <meta property="og:description" content="Export valid WPML 1.0.2 .kmz missions with automatic polygon & circular obstacle avoidance, GSD overlap calculation, and multi-battery splitting directly from your browser.">
+  <meta property="og:image" content="https://planner.batuhanokmen.com/og-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Free DJI Pilot 2 KMZ (WPML) Survey Planner with Obstacle Avoidance">
+  <meta name="twitter:description" content="Plan obstacle-avoiding DJI Mavic 3E, Matrice 30, and M300/350 WPML .kmz photogrammetry missions locally in your browser or via Python/Node.js.">
+  <meta name="twitter:image" content="https://planner.batuhanokmen.com/og-preview.png">
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Survey Obstacle Planner", "item": "https://planner.batuhanokmen.com/" },
+            { "@type": "ListItem", "position": 2, "name": "DJI Pilot 2 KMZ Planner", "item": "https://planner.batuhanokmen.com/dji-pilot-2-kmz/" }
+          ]
+        },
+        {
+          "@type": "SoftwareApplication",
+          "name": "Survey Obstacle Planner — DJI Pilot 2 KMZ (WPML) Exporter",
+          "applicationCategory": "UtilitiesApplication",
+          "operatingSystem": "Any",
+          "url": "https://planner.batuhanokmen.com/dji-pilot-2-kmz/",
+          "isAccessibleForFree": true,
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Which DJI Enterprise drones are supported for WPML .kmz export?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Survey Obstacle Planner includes built-in WPML 1.0.2 drone and payload profiles for DJI Mavic 3 Enterprise (M3E), Mavic 3 Thermal (M3T), Mavic 3 Multispectral (M3M), Matrice 30 / 30T, and Matrice 300 / 350 RTK with Zenmuse P1."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How do I import the exported .kmz mission into DJI Pilot 2?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Copy the downloaded .kmz archive to your DJI RC Pro Enterprise or RC Plus microSD card or internal storage, open DJI Pilot 2, tap Flight Route, tap Import Route, and select the .kmz file. Both wpmz/template.kml and wpmz/waylines.wpml are packaged inside automatically."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does the DJI .kmz export support multi-battery survey missions?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. When Multi-Battery Split is enabled, the planner divides long routes into battery-sized sub-missions respecting your max flight time and safety reserve percentage, generating clean multi-wayline WPML missions with obstacle-aware transitions."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I convert an existing QGroundControl .plan or KML polygon into DJI Pilot 2 .kmz?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Import a KML polygon directly in the web app and click DJI .kmz, or convert QGC .plan, KML, GeoJSON, or MAVLink WPL 110 files into DJI WPML .kmz in one command using the Python CLI or JavaScript npm package."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-brand" href="../">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18L10 6l4 8 6-10"/><circle cx="10" cy="6" r="2"/><circle cx="20" cy="4" r="2"/></svg>
+        </span>
+        <span>Survey Obstacle Planner</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="../guide/">Guide &amp; FAQ</a></li>
+          <li><a href="./" aria-current="page">DJI .kmz</a></li>
+          <li><a href="../qgroundcontrol-obstacle-avoidance/">QGC</a></li>
+          <li><a href="../drone-gsd-calculator/">GSD</a></li>
+          <li><a href="../mission-converter/">Converter</a></li>
+          <li><a href="../sdks/">SDKs</a></li>
+          <li><a class="nav-cta" href="../?drone=mavic3e&panel=camera">Open Planner</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="page-main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="../">Home</a></li>
+        <li aria-current="page">DJI Pilot 2 KMZ (WPML)</li>
+      </ol>
+    </nav>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">DJI Enterprise · WPML 1.0.2</span>
+        <h1>Free DJI Pilot 2 KMZ Survey Planner with Obstacle Avoidance</h1>
+        <p class="hero-lead">
+          Generate flight-ready <strong>DJI Pilot 2 <code>.kmz</code> (WPML 1.0.2)</strong> mapping routes that automatically detour around buildings, towers, and polygon keep-out zones. Built for <strong>Mavic 3E / 3T / 3M</strong>, <strong>Matrice 30 / 30T</strong>, and <strong>M300 / M350 + P1</strong> — zero subscriptions, runs completely offline in your browser.
+        </p>
+        <div class="cta-row">
+          <a class="btn-primary" href="../?drone=mavic3e&camera=mavic3e&panel=camera">Plan Mavic 3E Mission</a>
+          <a class="btn-secondary" href="../?drone=matrice30&camera=matrice30&panel=camera">Plan Matrice 30 Mission</a>
+        </div>
+      </div>
+      <figure class="hero-media">
+        <picture>
+          <source srcset="../og-preview.webp" type="image/webp">
+          <img src="../og-preview.png" width="1200" height="630" fetchpriority="high" alt="DJI Pilot 2 obstacle-avoiding survey mission showing yellow mapping transects and cyan obstacle detour paths">
+        </picture>
+        <figcaption>WPML 1.0.2 archives package <code>wpmz/template.kml</code> + <code>wpmz/waylines.wpml</code> with automated distance triggers.</figcaption>
+      </figure>
+    </section>
+
+    <section class="content-section" aria-labelledby="dji-profiles-heading">
+      <h2 id="dji-profiles-heading">Supported DJI Enterprise Drone &amp; Payload Profiles</h2>
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="dji-table-caption">
+        <table class="data-table">
+          <caption id="dji-table-caption">Built-in DJI Pilot 2 WPML 1.0.2 Drone Profiles &amp; Sensor Integration</caption>
+          <thead>
+            <tr>
+              <th scope="col">DJI Model</th>
+              <th scope="col">Profile ID</th>
+              <th scope="col">Camera / GSD Preset</th>
+              <th scope="col">Multi-Battery &amp; Detours</th>
+              <th scope="col">Quick Launch</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">DJI Mavic 3 Enterprise (M3E)</th>
+              <td data-label="Profile ID"><code>mavic3e</code></td>
+              <td data-label="Camera / GSD Preset">4/3" CMOS (17.3×13.0 mm, 12.29 mm, 5280 px)</td>
+              <td data-label="Multi-Battery &amp; Detours">Yes — WPML multi-wayline</td>
+              <td data-label="Quick Launch"><a href="../?drone=mavic3e&camera=mavic3e&panel=camera">Launch M3E →</a></td>
+            </tr>
+            <tr>
+              <th scope="row">DJI Mavic 3 Thermal (M3T)</th>
+              <td data-label="Profile ID"><code>mavic3t</code></td>
+              <td data-label="Camera / GSD Preset">Custom / M3E wide + thermal trigger interval</td>
+              <td data-label="Multi-Battery &amp; Detours">Yes — WPML multi-wayline</td>
+              <td data-label="Quick Launch"><a href="../?drone=mavic3t&panel=camera">Launch M3T →</a></td>
+            </tr>
+            <tr>
+              <th scope="row">DJI Mavic 3 Multispectral (M3M)</th>
+              <td data-label="Profile ID"><code>mavic3m</code></td>
+              <td data-label="Camera / GSD Preset">RGB + 4-band agricultural overlap spacing</td>
+              <td data-label="Multi-Battery &amp; Detours">Yes — WPML multi-wayline</td>
+              <td data-label="Quick Launch"><a href="../?drone=mavic3m&camera=mavic3e&panel=camera">Launch M3M →</a></td>
+            </tr>
+            <tr>
+              <th scope="row">DJI Matrice 30 / 30T</th>
+              <td data-label="Profile ID"><code>matrice30</code></td>
+              <td data-label="Camera / GSD Preset">M30 Wide (6.4×4.8 mm, 4.5 mm, 4000 px)</td>
+              <td data-label="Multi-Battery &amp; Detours">Yes — WPML multi-wayline</td>
+              <td data-label="Quick Launch"><a href="../?drone=matrice30&camera=matrice30&panel=camera">Launch M30 →</a></td>
+            </tr>
+            <tr>
+              <th scope="row">DJI Matrice 300 / 350 RTK + P1</th>
+              <td data-label="Profile ID"><code>m300_p1</code></td>
+              <td data-label="Camera / GSD Preset">Full-Frame 35 mm (35.9×24.0 mm)</td>
+              <td data-label="Multi-Battery &amp; Detours">Yes — WPML multi-wayline</td>
+              <td data-label="Quick Launch"><a href="../?drone=m300_p1&camera=sony_rx1r2&panel=camera">Launch M300/350 →</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="content-section" aria-labelledby="dji-code-heading">
+      <h2 id="dji-code-heading">Generate DJI Pilot 2 .kmz Programmatically (Node.js &amp; Python)</h2>
+      <p>Automate obstacle-avoiding WPML <code>.kmz</code> mission generation inside your GIS pipeline, farm-mapping backend, or CLI workflow:</p>
+      <pre role="region" aria-label="JavaScript and Python DJI KMZ export examples" tabindex="0"><code>// JavaScript / TypeScript (npm install survey-obstacle-planner)
+import fs from 'node:fs';
+import { planSurvey, computeCameraFootprint, exportToDJIKMZ } from 'survey-obstacle-planner';
+
+const fp = computeCameraFootprint({ preset: 'mavic3e', altitude: 60, frontOverlap: 80, sideOverlap: 70 });
+const result = planSurvey({
+  surveyPolygon,
+  obstacles,
+  options: { spacing: fp.spacing, triggerDistance: fp.triggerDistance, altitude: 60, clearance: 3, autoOptimize: true },
+});
+const kmzBytes = exportToDJIKMZ({ options: { altitude: 60, triggerDistance: fp.triggerDistance, droneModel: 'mavic3e' }, result });
+fs.writeFileSync('field_m3e.kmz', kmzBytes);</code></pre>
+      <pre role="region" aria-label="Python CLI DJI KMZ conversion example" tabindex="0"><code># Python CLI (pip install survey-obstacle-planner)
+survey-obstacle-planner route field.kml -o field_m3e.kmz --auto-optimize --clearance 3.0 --altitude 60</code></pre>
+    </section>
+
+    <section class="faq-section" aria-labelledby="faq-heading">
+      <h2 id="faq-heading">DJI Pilot 2 KMZ Frequently Asked Questions</h2>
+
+      <details class="faq-item" open>
+        <summary>Which DJI Enterprise drones are supported for WPML .kmz export?</summary>
+        <div class="faq-answer">
+          <p>Survey Obstacle Planner includes built-in WPML 1.0.2 drone and payload profiles for DJI Mavic 3 Enterprise (M3E), Mavic 3 Thermal (M3T), Mavic 3 Multispectral (M3M), Matrice 30 / 30T, and Matrice 300 / 350 RTK with Zenmuse P1.</p>
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>How do I import the exported .kmz mission into DJI Pilot 2?</summary>
+        <div class="faq-answer">
+          <p>Copy the downloaded <code>.kmz</code> archive to your DJI RC Pro Enterprise or RC Plus microSD card or internal storage, open DJI Pilot 2, tap <strong>Flight Route</strong>, tap <strong>Import Route</strong>, and select the <code>.kmz</code> file. Both <code>wpmz/template.kml</code> and <code>wpmz/waylines.wpml</code> are packaged inside automatically.</p>
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>Does the DJI .kmz export support multi-battery survey missions?</summary>
+        <div class="faq-answer">
+          <p>Yes. When <strong>Multi-Battery Split</strong> is enabled, the planner divides long routes into battery-sized sub-missions respecting your max flight time and safety reserve percentage, generating clean multi-wayline WPML missions with obstacle-aware transitions.</p>
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>Can I convert an existing QGroundControl .plan or KML polygon into DJI Pilot 2 .kmz?</summary>
+        <div class="faq-answer">
+          <p>Yes. Import a KML polygon directly in the web app and click <strong>DJI .kmz</strong>, or convert QGC <code>.plan</code>, KML, GeoJSON, or MAVLink WPL 110 files into DJI WPML <code>.kmz</code> in one command using the <a href="../mission-converter/">Python CLI or JavaScript npm package</a>.</p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-col">
+        <h2>Guides &amp; Tools</h2>
+        <ul>
+          <li><a href="../">Interactive Map Planner</a></li>
+          <li><a href="../guide/">Complete Guide &amp; FAQ</a></li>
+          <li><a href="./">DJI Pilot 2 .kmz Planner</a></li>
+          <li><a href="../qgroundcontrol-obstacle-avoidance/">QGroundControl Obstacle Avoidance</a></li>
+          <li><a href="../drone-gsd-calculator/">Drone GSD &amp; Overlap Calculator</a></li>
+          <li><a href="../mission-converter/">Mission File Converter</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Developer SDKs</h2>
+        <ul>
+          <li><a href="../sdks/">All SDKs &amp; ROS 2 Hub</a></li>
+          <li><a href="https://pypi.org/project/survey-obstacle-planner/" target="_blank" rel="noopener noreferrer">Python (PyPI)</a></li>
+          <li><a href="https://www.npmjs.com/package/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">JavaScript / TypeScript (npm)</a></li>
+          <li><a href="https://crates.io/crates/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">Rust (crates.io)</a></li>
+          <li><a href="https://github.com/flavves/survey-obstacle-web" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Languages</h2>
+        <ul>
+          <li><a href="../">English</a></li>
+          <li><a href="../tr/">Türkçe</a></li>
+          <li><a href="../es/">Español</a></li>
+          <li><a href="../fr/">Français</a></li>
+          <li><a href="../az/">Azərbaycanca</a></li>
+          <li><a href="../de/">Deutsch</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>MIT Licensed Open Source · Built by <a href="https://batuhanokmen.com/" target="_blank" rel="noopener noreferrer">Batuhan Okmen</a></span>
+      <span><a href="../tr/rehber/">Türkçe Rehber</a> · <a href="../llms.txt">llms.txt</a></span>
+    </div>
+  </footer>
+
+  <script data-goatcounter="https://flavves.goatcounter.com/count" defer fetchpriority="low" src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

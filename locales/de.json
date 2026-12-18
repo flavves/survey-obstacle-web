@@ -1,9 +1,12 @@
 {
   "ui": {
-    "pageTitle": "Survey Obstacle Planner — UAV-Vermessungsroutenplaner mit Hindernisvermeidung (Web & Python)",
-    "pageDescription": "Open-Source UAV/Drohnen-Vermessungsplaner und Python-Bibliothek (survey-obstacle-planner) mit Hindernisvermeidung (Sichtbarkeitsgraph + Dijkstra + 2-Opt), automatischem Optimalwinkel und Export nach QGC .plan, KML, GeoJSON, MAVLink WPL 110, GPX und CSV.",
+    "pageTitle": "Survey Obstacle Planner — Kostenloser UAV-Routenplaner",
+    "pageDescription": "Kostenloser Open-Source-Drohnen-Vermessungsplaner mit Hindernisvermeidung, Optimalwinkel, GSD-Rechner, Multi-Akku und QGC-.plan-, DJI-KMZ- & KML-Export.",
     "appTitle": "Survey Hindernisplaner",
     "projectLinksAria": "Projektlinks",
+    "navGuideFaq": "Anleitung & FAQ",
+    "navConverter": "Konverter",
+    "navSdks": "SDKs",
     "translateLink": "Übersetzen helfen",
     "btnGuide": "Anleitung",
     "btnGuideTitle": "Visuelle Schritt-für-Schritt-Anleitung öffnen",

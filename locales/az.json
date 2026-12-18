@@ -1,9 +1,12 @@
 {
   "ui": {
-    "pageTitle": "Survey Maneə Planlayıcısı — Maneələrdən Yayınan PUA Çəkiliş Marşrutu Planlayıcısı (Veb və Python)",
-    "pageDescription": "Açıq mənbəli PUA/dron çəkiliş marşrutu planlayıcısı və Python kitabxanası (survey-obstacle-planner). Görünüş Qrafı, Dijkstra, 2-Opt və avtomatik ən uyğun bucaq optimallaşdırması ilə QGC .plan, KML, GeoJSON, MAVLink WPL 110, GPX və CSV ixracı.",
+    "pageTitle": "Survey Maneə Planlayıcısı — Pulsuz PUA Marşrut Planlayıcı",
+    "pageDescription": "Maneələrdən yayınan pulsuz açıq mənbəli PUA çəkiliş planlayıcısı: optimal bucaq, GSD hesablayıcı, çoxbatareya, QGC .plan, DJI KMZ və KML ixracı.",
     "appTitle": "Survey Maneə Planlayıcısı",
     "projectLinksAria": "Layihə keçidləri",
+    "navGuideFaq": "Bələdçi & FAQ",
+    "navConverter": "Çevirici",
+    "navSdks": "SDK-lar",
     "translateLink": "Tərcüməyə kömək et",
     "btnGuide": "Necə istifadə etməli?",
     "btnGuideTitle": "Vizual istifadə bələdçisini aç",

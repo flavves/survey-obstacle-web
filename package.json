@@ -54,8 +54,9 @@
     "photogrammetry"
   ],
   "scripts": {
-    "test": "node --test tests/planner.test.js tests/i18n.test.js tests/npm-package.test.mjs",
+    "test": "node --test tests/planner.test.js tests/i18n.test.js tests/npm-package.test.mjs tests/seo.test.mjs",
     "sync-locales": "node scripts/sync-locales.mjs",
+    "build:seo": "node scripts/build-seo.mjs",
     "serve": "python3 -m http.server 8080"
   },
   "author": "Batuhan",

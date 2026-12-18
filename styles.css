@@ -1377,12 +1377,23 @@
 
   .panel-links {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 5px 8px;
     padding-block-start: 4px;
     font-size: 0.75rem;
     color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .panel-links-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 7px;
+    inline-size: 100%;
   }
 
   .panel-links a {
@@ -1524,7 +1535,8 @@
     background: var(--bg-canvas);
   }
 
-  .guide-figure img {
+  .guide-figure img,
+  .guide-figure video {
     display: block;
     inline-size: 100%;
     block-size: auto;

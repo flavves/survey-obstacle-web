@@ -1,9 +1,12 @@
 {
   "ui": {
-    "pageTitle": "Survey Engel Planlayıcı — Engelden Kaçınan İHA Tarama Rota Planlayıcı (Web & Python)",
-    "pageDescription": "Ücretsiz açık kaynak İHA tarama (survey) rota planlayıcı ve Python kütüphanesi (survey-obstacle-planner). Visibility Graph, Dijkstra, 2-Opt ve otomatik en uygun açı optimizasyonu ile QGC .plan, KML, GeoJSON, MAVLink WPL 110, GPX ve CSV dönüşümü.",
+    "pageTitle": "Survey Engel Planlayıcı — Ücretsiz İHA Tarama & Engel Kaçınma",
+    "pageDescription": "Engelden kaçınan ücretsiz açık kaynak İHA haritalama rota planlayıcı: otomatik açı, GSD hesaplayıcı, çoklu batarya, QGC .plan, DJI KMZ ve KML dışa aktarım.",
     "appTitle": "Survey Engel Planlayıcı",
     "projectLinksAria": "Proje bağlantıları",
+    "navGuideFaq": "Rehber & SSS",
+    "navConverter": "Dönüştürücü",
+    "navSdks": "SDK'lar",
     "translateLink": "Çeviriye Katkıda Bulun",
     "btnGuide": "Nasıl Kullanılır?",
     "btnGuideTitle": "Görsel kullanım rehberini aç",

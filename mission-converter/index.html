@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b111b">
+  <title>UAV Mission Converter: QGC .plan, DJI .kmz, KML, GeoJSON, WPL</title>
+  <meta name="description" content="Convert drone survey missions between QGroundControl .plan, DJI Pilot 2 .kmz (WPML), KML 2.2, GeoJSON, MAVLink WPL 110, GPX, and CSV with obstacle avoidance.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://planner.batuhanokmen.com/mission-converter/">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/pages.css">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Survey Obstacle Planner">
+  <meta property="og:url" content="https://planner.batuhanokmen.com/mission-converter/">
+  <meta property="og:title" content="UAV Mission File Converter — QGC .plan, DJI .kmz, KML, GeoJSON, MAVLink WPL 110">
+  <meta property="og:description" content="Free offline drone mission converter with optional automatic obstacle avoidance and angle optimization across Web, Python CLI, npm, Rust, C++20, and C#.">
+  <meta property="og:image" content="https://planner.batuhanokmen.com/og-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="UAV Mission Converter: QGC .plan, DJI .kmz, KML, GeoJSON, WPL 110">
+  <meta name="twitter:description" content="Convert drone survey files across 7 GIS and GCS formats with optional Visibility Graph obstacle avoidance.">
+  <meta name="twitter:image" content="https://planner.batuhanokmen.com/og-preview.png">
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Survey Obstacle Planner", "item": "https://planner.batuhanokmen.com/" },
+            { "@type": "ListItem", "position": 2, "name": "Mission Converter", "item": "https://planner.batuhanokmen.com/mission-converter/" }
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Can I convert KML polygons with holes into QGroundControl .plan or DJI .kmz missions?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Both the web app and Python/JS libraries parse KML 2.2 outer boundaries as survey areas and treat innerBoundaryIs holes or additional polygons as exclusion obstacles, routing around them before exporting to QGC .plan, DJI Pilot 2 .kmz, GeoJSON, or MAVLink WPL 110."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How do I convert a QGroundControl .plan to KML or MAVLink .waypoints without re-routing?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Pass --no-reroute in the CLI or reroute=False in Python's convert_mission('field.plan', to_format='waypoints', reroute=False). It converts geometry and preserves fence metadata without modifying the existing path."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Are my KML, GeoJSON, or QGC .plan files uploaded to a server?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Never. All parsing, obstacle avoidance math, and format conversion execute 100% locally in your web browser or local Python/Node/Rust/C++/C# process."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-brand" href="../">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18L10 6l4 8 6-10"/><circle cx="10" cy="6" r="2"/><circle cx="20" cy="4" r="2"/></svg>
+        </span>
+        <span>Survey Obstacle Planner</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="../guide/">Guide &amp; FAQ</a></li>
+          <li><a href="../dji-pilot-2-kmz/">DJI .kmz</a></li>
+          <li><a href="../qgroundcontrol-obstacle-avoidance/">QGC</a></li>
+          <li><a href="../drone-gsd-calculator/">GSD</a></li>
+          <li><a href="./" aria-current="page">Converter</a></li>
+          <li><a href="../sdks/">SDKs</a></li>
+          <li><a class="nav-cta" href="../">Open Planner</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="page-main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="../">Home</a></li>
+        <li aria-current="page">Mission File Converter</li>
+      </ol>
+    </nav>
+
+    <section class="hero hero-single">
+      <div class="hero-copy">
+        <span class="eyebrow">7 GIS &amp; Autopilot Mission Formats</span>
+        <h1>UAV Mission File Converter with Obstacle Avoidance</h1>
+        <p class="hero-lead">
+          Convert between <strong>QGroundControl <code>.plan</code></strong>, <strong>DJI Pilot 2 <code>.kmz</code> (WPML 1.0.2)</strong>, <strong>KML 2.2</strong>, <strong>GeoJSON</strong>, <strong>MAVLink QGC WPL 110 (<code>.waypoints</code>)</strong>, <strong>GPX 1.1</strong>, and <strong>CSV</strong> — offline in your browser or automated via CLI and SDKs.
+        </p>
+        <div class="cta-row">
+          <a class="btn-primary" href="../">Import KML &amp; Export in Browser</a>
+          <a class="btn-secondary" href="../sdks/">Install CLI / SDKs</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="content-section" aria-labelledby="matrix-heading">
+      <h2 id="matrix-heading">Supported Format Compatibility Matrix</h2>
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="matrix-caption">
+        <table class="data-table">
+          <caption id="matrix-caption">Input &amp; Output Capabilities Across Standard UAV &amp; GIS Formats</caption>
+          <thead>
+            <tr>
+              <th scope="col">Format</th>
+              <th scope="col">Extension</th>
+              <th scope="col">Read (Input)</th>
+              <th scope="col">Write (Output)</th>
+              <th scope="col">Key Features Preserved</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">QGroundControl Mission</th>
+              <td data-label="Extension"><code>.plan</code></td>
+              <td data-label="Read (Input)">Python / CLI</td>
+              <td data-label="Write (Output)">Web + All SDKs</td>
+              <td data-label="Key Features Preserved">Survey ComplexItem, GeoFence polygons/circles, CMD 206 camera trigger, RTL 20</td>
+            </tr>
+            <tr>
+              <th scope="row">DJI Pilot 2 (WPML 1.0.2)</th>
+              <td data-label="Extension"><code>.kmz</code></td>
+              <td data-label="Read (Input)">—</td>
+              <td data-label="Write (Output)">Web + JS + Python</td>
+              <td data-label="Key Features Preserved"><code>wpmz/template.kml</code> + <code>waylines.wpml</code>, drone profiles, multi-wayline batteries</td>
+            </tr>
+            <tr>
+              <th scope="row">KML 2.2 (Google Earth / QGIS)</th>
+              <td data-label="Extension"><code>.kml</code></td>
+              <td data-label="Read (Input)">Web + JS + Python</td>
+              <td data-label="Write (Output)">Web + All SDKs</td>
+              <td data-label="Key Features Preserved">Outer polygon + <code>&lt;innerBoundaryIs&gt;</code> holes, Coverage &amp; Detour folders</td>
+            </tr>
+            <tr>
+              <th scope="row">GeoJSON (RFC 7946)</th>
+              <td data-label="Extension"><code>.geojson</code></td>
+              <td data-label="Read (Input)">Python / CLI</td>
+              <td data-label="Write (Output)">Web + All SDKs</td>
+              <td data-label="Key Features Preserved">Polygons with holes, circle obstacle metadata, typed route feature roles</td>
+            </tr>
+            <tr>
+              <th scope="row">MAVLink Waypoints</th>
+              <td data-label="Extension"><code>.waypoints</code></td>
+              <td data-label="Read (Input)">Python / CLI</td>
+              <td data-label="Write (Output)">Python, Rust, C++, C#</td>
+              <td data-label="Key Features Preserved"><code>QGC WPL 110</code>, Home seq 0, NAV 16, CAM_TRIGG_DIST 206, RTL 20</td>
+            </tr>
+            <tr>
+              <th scope="row">GPX 1.1</th>
+              <td data-label="Extension"><code>.gpx</code></td>
+              <td data-label="Read (Input)">—</td>
+              <td data-label="Write (Output)">Python / CLI</td>
+              <td data-label="Key Features Preserved"><code>&lt;wpt&gt;</code> waypoints and <code>&lt;rte&gt;/&lt;rtept&gt;</code> navigation tracks</td>
+            </tr>
+            <tr>
+              <th scope="row">CSV Table</th>
+              <td data-label="Extension"><code>.csv</code></td>
+              <td data-label="Read (Input)">—</td>
+              <td data-label="Write (Output)">Python / CLI</td>
+              <td data-label="Key Features Preserved"><code>seq,lat,lon,altitude_m,coord_type,transect_index</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="content-section" aria-labelledby="recipes-heading">
+      <h2 id="recipes-heading">Common CLI Conversion Recipes</h2>
+      <pre role="region" aria-label="CLI mission format conversion commands" tabindex="0"><code># 1. QGroundControl .plan -> Google Earth KML (with obstacle avoidance &amp; optimal angle)
+survey-obstacle-planner convert field.plan -o field_safe.kml --auto-optimize
+
+# 2. QGIS / Google Earth KML (with polygon holes) -> QGroundControl .plan
+survey-obstacle-planner route parcel.kml -o parcel.plan --spacing 16 --clearance 2.5 --inset 3
+
+# 3. GeoJSON -> DJI Pilot 2 WPML .kmz
+survey-obstacle-planner route farm.geojson -o farm_dji.kmz --altitude 50 --auto-optimize
+
+# 4. QGC .plan -> Mission Planner MAVLink .waypoints (without rerouting)
+survey-obstacle-planner convert field.plan -o field.waypoints --no-reroute
+
+# 5. Any mission -> GPX or CSV for analytics &amp; handheld GPS review
+survey-obstacle-planner convert field.plan -o field.csv</code></pre>
+    </section>
+
+    <section class="faq-section" aria-labelledby="faq-heading">
+      <h2 id="faq-heading">Mission Converter FAQ</h2>
+
+      <details class="faq-item" open>
+        <summary>Can I convert KML polygons with holes into QGroundControl .plan or DJI .kmz missions?</summary>
+        <div class="faq-answer">
+          <p>Yes. Both the web app and Python/JS libraries parse KML 2.2 outer boundaries as survey areas and treat <code>&lt;innerBoundaryIs&gt;</code> holes or additional polygons as exclusion obstacles, routing around them before exporting to QGC <code>.plan</code>, DJI Pilot 2 <code>.kmz</code>, GeoJSON, or MAVLink WPL 110.</p>
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>How do I convert a QGroundControl .plan to KML or MAVLink .waypoints without re-routing?</summary>
+        <div class="faq-answer">
+          <p>Pass <code>--no-reroute</code> in the CLI or <code>reroute=False</code> in Python's <code>convert_mission('field.plan', to_format='waypoints', reroute=False)</code>. It converts geometry and preserves fence metadata without modifying the existing path.</p>
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>Are my KML, GeoJSON, or QGC .plan files uploaded to a server?</summary>
+        <div class="faq-answer">
+          <p>Never. All parsing, obstacle avoidance math, and format conversion execute 100% locally in your web browser or local Python/Node/Rust/C++/C# process.</p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-col">
+        <h2>Guides &amp; Tools</h2>
+        <ul>
+          <li><a href="../">Interactive Map Planner</a></li>
+          <li><a href="../guide/">Complete Guide &amp; FAQ</a></li>
+          <li><a href="../dji-pilot-2-kmz/">DJI Pilot 2 .kmz Planner</a></li>
+          <li><a href="../qgroundcontrol-obstacle-avoidance/">QGroundControl Obstacle Avoidance</a></li>
+          <li><a href="../drone-gsd-calculator/">Drone GSD &amp; Overlap Calculator</a></li>
+          <li><a href="./">Mission File Converter</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Developer SDKs</h2>
+        <ul>
+          <li><a href="../sdks/">All SDKs &amp; ROS 2 Hub</a></li>
+          <li><a href="https://pypi.org/project/survey-obstacle-planner/" target="_blank" rel="noopener noreferrer">Python (PyPI)</a></li>
+          <li><a href="https://www.npmjs.com/package/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">JavaScript / TypeScript (npm)</a></li>
+          <li><a href="https://crates.io/crates/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">Rust (crates.io)</a></li>
+          <li><a href="https://github.com/flavves/survey-obstacle-web" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Languages</h2>
+        <ul>
+          <li><a href="../">English</a></li>
+          <li><a href="../tr/">Türkçe</a></li>
+          <li><a href="../es/">Español</a></li>
+          <li><a href="../fr/">Français</a></li>
+          <li><a href="../az/">Azərbaycanca</a></li>
+          <li><a href="../de/">Deutsch</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>MIT Licensed Open Source · Built by <a href="https://batuhanokmen.com/" target="_blank" rel="noopener noreferrer">Batuhan Okmen</a></span>
+      <span><a href="../tr/rehber/">Türkçe Rehber</a> · <a href="../llms.txt">llms.txt</a></span>
+    </div>
+  </footer>
+
+  <script data-goatcounter="https://flavves.goatcounter.com/count" defer fetchpriority="low" src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

@@ -57,10 +57,13 @@
   "locales": {
     "en": {
       "ui": {
-        "pageTitle": "Survey Obstacle Planner — UAV Survey Route Planner with Obstacle Avoidance (Web & Python)",
-        "pageDescription": "Free open-source UAV/drone survey mission planner and Python library (survey-obstacle-planner) with Visibility Graph + Dijkstra + 2-Opt obstacle avoidance, auto-optimal grid angle, and QGroundControl .plan, KML, GeoJSON, MAVLink WPL 110, GPX, and CSV export.",
+        "pageTitle": "Survey Obstacle Planner — Free UAV Survey & Obstacle Avoidance",
+        "pageDescription": "Free open-source UAV survey planner with obstacle avoidance, auto-optimal angle, GSD calculator, multi-battery split & QGC .plan, DJI KMZ, KML export.",
         "appTitle": "Survey Obstacle Planner",
         "projectLinksAria": "Project links",
+        "navGuideFaq": "Guide & FAQ",
+        "navConverter": "Converter",
+        "navSdks": "SDKs",
         "translateLink": "Help Translate",
         "btnGuide": "How to Use",
         "btnGuideTitle": "Open visual How to Use guide",
@@ -325,10 +328,13 @@
     },
     "tr": {
       "ui": {
-        "pageTitle": "Survey Engel Planlayıcı — Engelden Kaçınan İHA Tarama Rota Planlayıcı (Web & Python)",
-        "pageDescription": "Ücretsiz açık kaynak İHA tarama (survey) rota planlayıcı ve Python kütüphanesi (survey-obstacle-planner). Visibility Graph, Dijkstra, 2-Opt ve otomatik en uygun açı optimizasyonu ile QGC .plan, KML, GeoJSON, MAVLink WPL 110, GPX ve CSV dönüşümü.",
+        "pageTitle": "Survey Engel Planlayıcı — Ücretsiz İHA Tarama & Engel Kaçınma",
+        "pageDescription": "Engelden kaçınan ücretsiz açık kaynak İHA haritalama rota planlayıcı: otomatik açı, GSD hesaplayıcı, çoklu batarya, QGC .plan, DJI KMZ ve KML dışa aktarım.",
         "appTitle": "Survey Engel Planlayıcı",
         "projectLinksAria": "Proje bağlantıları",
+        "navGuideFaq": "Rehber & SSS",
+        "navConverter": "Dönüştürücü",
+        "navSdks": "SDK'lar",
         "translateLink": "Çeviriye Katkıda Bulun",
         "btnGuide": "Nasıl Kullanılır?",
         "btnGuideTitle": "Görsel kullanım rehberini aç",
@@ -593,10 +599,13 @@
     },
     "es": {
       "ui": {
-        "pageTitle": "Survey Obstacle Planner — Planificador de Rutas UAV con Evasión de Obstáculos (Web y Python)",
-        "pageDescription": "Planificador de misiones UAV/dron de código abierto y librería Python (survey-obstacle-planner) con evasión de obstáculos (Grafo de Visibilidad + Dijkstra + 2-Opt), ángulo óptimo automático y exportación a QGC .plan, KML, GeoJSON, MAVLink WPL 110, GPX y CSV.",
+        "pageTitle": "Survey Obstacle Planner — Planificador UAV sin Obstáculos",
+        "pageDescription": "Planificador gratuito de misiones UAV con evasión de obstáculos, ángulo óptimo, cálculo GSD, multibatería y exportación QGC .plan, DJI KMZ y KML.",
         "appTitle": "Planificador UAV de Obstáculos",
         "projectLinksAria": "Enlaces del proyecto",
+        "navGuideFaq": "Guía y FAQ",
+        "navConverter": "Conversor",
+        "navSdks": "SDKs",
         "translateLink": "Ayudar a traducir",
         "btnGuide": "Cómo usar",
         "btnGuideTitle": "Abrir la guía visual de uso",
@@ -861,10 +870,13 @@
     },
     "fr": {
       "ui": {
-        "pageTitle": "Survey Obstacle Planner — Planificateur de Vol UAV avec Évitement d'Obstacles (Web & Python)",
-        "pageDescription": "Planificateur de mission UAV/drone open source et bibliothèque Python (survey-obstacle-planner) avec évitement d'obstacles (Graphe de Visibilité + Dijkstra + 2-Opt), angle optimal automatique et export QGC .plan, KML, GeoJSON, MAVLink WPL 110, GPX et CSV.",
+        "pageTitle": "Survey Obstacle Planner — Planificateur UAV sans Obstacles",
+        "pageDescription": "Planificateur gratuit de levé drone avec évitement d'obstacles, angle optimal, calcul GSD, multi-batteries et export QGC .plan, DJI KMZ et KML.",
         "appTitle": "Planificateur UAV Obstacles",
         "projectLinksAria": "Liens du projet",
+        "navGuideFaq": "Guide & FAQ",
+        "navConverter": "Convertisseur",
+        "navSdks": "SDKs",
         "translateLink": "Aider à traduire",
         "btnGuide": "Mode d'emploi",
         "btnGuideTitle": "Ouvrir le guide visuel d'utilisation",
@@ -1129,10 +1141,13 @@
     },
     "az": {
       "ui": {
-        "pageTitle": "Survey Maneə Planlayıcısı — Maneələrdən Yayınan PUA Çəkiliş Marşrutu Planlayıcısı (Veb və Python)",
-        "pageDescription": "Açıq mənbəli PUA/dron çəkiliş marşrutu planlayıcısı və Python kitabxanası (survey-obstacle-planner). Görünüş Qrafı, Dijkstra, 2-Opt və avtomatik ən uyğun bucaq optimallaşdırması ilə QGC .plan, KML, GeoJSON, MAVLink WPL 110, GPX və CSV ixracı.",
+        "pageTitle": "Survey Maneə Planlayıcısı — Pulsuz PUA Marşrut Planlayıcı",
+        "pageDescription": "Maneələrdən yayınan pulsuz açıq mənbəli PUA çəkiliş planlayıcısı: optimal bucaq, GSD hesablayıcı, çoxbatareya, QGC .plan, DJI KMZ və KML ixracı.",
         "appTitle": "Survey Maneə Planlayıcısı",
         "projectLinksAria": "Layihə keçidləri",
+        "navGuideFaq": "Bələdçi & FAQ",
+        "navConverter": "Çevirici",
+        "navSdks": "SDK-lar",
         "translateLink": "Tərcüməyə kömək et",
         "btnGuide": "Necə istifadə etməli?",
         "btnGuideTitle": "Vizual istifadə bələdçisini aç",
@@ -1397,10 +1412,13 @@
     },
     "de": {
       "ui": {
-        "pageTitle": "Survey Obstacle Planner — UAV-Vermessungsroutenplaner mit Hindernisvermeidung (Web & Python)",
-        "pageDescription": "Open-Source UAV/Drohnen-Vermessungsplaner und Python-Bibliothek (survey-obstacle-planner) mit Hindernisvermeidung (Sichtbarkeitsgraph + Dijkstra + 2-Opt), automatischem Optimalwinkel und Export nach QGC .plan, KML, GeoJSON, MAVLink WPL 110, GPX und CSV.",
+        "pageTitle": "Survey Obstacle Planner — Kostenloser UAV-Routenplaner",
+        "pageDescription": "Kostenloser Open-Source-Drohnen-Vermessungsplaner mit Hindernisvermeidung, Optimalwinkel, GSD-Rechner, Multi-Akku und QGC-.plan-, DJI-KMZ- & KML-Export.",
         "appTitle": "Survey Hindernisplaner",
         "projectLinksAria": "Projektlinks",
+        "navGuideFaq": "Anleitung & FAQ",
+        "navConverter": "Konverter",
+        "navSdks": "SDKs",
         "translateLink": "Übersetzen helfen",
         "btnGuide": "Anleitung",
         "btnGuideTitle": "Visuelle Schritt-für-Schritt-Anleitung öffnen",

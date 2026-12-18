@@ -121,6 +121,16 @@ def update_version_files(new_version: str, root: Path = ROOT) -> list[str]:
         ("CITATION.cff", r'(^version:\s*")[^"]+(")', rf"\g<1>{new_version}\g<2>"),
         ("index.html", r'("softwareVersion":\s*")[^"]+(")', rf"\g<1>{new_version}\g<2>"),
         ("index.html", r'("version":\s*")[^"]+(")', rf"\g<1>{new_version}\g<2>"),
+        ("tr/index.html", r'("softwareVersion":\s*")[^"]+(")', rf"\g<1>{new_version}\g<2>"),
+        ("tr/index.html", r'("version":\s*")[^"]+(")', rf"\g<1>{new_version}\g<2>"),
+        ("es/index.html", r'("softwareVersion":\s*")[^"]+(")', rf"\g<1>{new_version}\g<2>"),
+        ("es/index.html", r'("version":\s*")[^"]+(")', rf"\g<1>{new_version}\g<2>"),
+        ("fr/index.html", r'("softwareVersion":\s*")[^"]+(")', rf"\g<1>{new_version}\g<2>"),
+        ("fr/index.html", r'("version":\s*")[^"]+(")', rf"\g<1>{new_version}\g<2>"),
+        ("az/index.html", r'("softwareVersion":\s*")[^"]+(")', rf"\g<1>{new_version}\g<2>"),
+        ("az/index.html", r'("version":\s*")[^"]+(")', rf"\g<1>{new_version}\g<2>"),
+        ("de/index.html", r'("softwareVersion":\s*")[^"]+(")', rf"\g<1>{new_version}\g<2>"),
+        ("de/index.html", r'("version":\s*")[^"]+(")', rf"\g<1>{new_version}\g<2>"),
     ]
 
     grouped: dict[str, list[tuple[str, str]]] = {}
