@@ -76,7 +76,7 @@
           "isAccessibleForFree": true,
           "inLanguage": "es",
           "license": "https://opensource.org/licenses/MIT",
-          "softwareVersion": "0.5.2",
+          "softwareVersion": "0.6.0",
           "offers": {
             "@type": "Offer",
             "price": "0",
@@ -120,7 +120,7 @@
           ],
           "runtimePlatform": "Browser, Node.js >= 18, Python >= 3.9, C++20, Rust >= 1.77, .NET Standard 2.0, ROS 2",
           "license": "https://opensource.org/licenses/MIT",
-          "version": "0.5.2",
+          "version": "0.6.0",
           "keywords": [
             "UAV survey planner",
             "drone obstacle avoidance",
@@ -369,6 +369,27 @@
             </div>
           </div>
           <div id="stat-opt-badge" class="opt-badge" hidden></div>
+        </section>
+
+        <section class="panel-section project-tools">
+          <div class="chip-row">
+            <button type="button" class="chip-btn" id="project-undo" data-i18n="projectUndo">↶ Deshacer</button>
+            <button type="button" class="chip-btn" id="project-redo" data-i18n="projectRedo">↷ Rehacer</button>
+            <button type="button" class="chip-btn" id="project-save" data-i18n="projectSave" disabled>Guardar copia</button>
+          </div>
+          <details>
+            <summary data-i18n="projectTitle">Proyectos locales</summary>
+            <select id="project-recent" data-i18n-aria="projectTitle" aria-label="Proyectos locales" disabled></select>
+            <div class="chip-row">
+              <button type="button" class="chip-btn" id="project-restore" data-i18n="projectOpen" disabled>Abrir</button>
+              <button type="button" class="chip-btn" id="project-delete" data-i18n="projectRemove" disabled>Eliminar</button>
+              <button type="button" class="chip-btn" id="project-download" data-i18n="projectDownload">Descargar</button>
+              <label class="chip-btn" for="project-file"><span data-i18n="projectFile">Abrir archivo</span>
+                <input type="file" class="visually-hidden" id="project-file" accept=".json,application/json">
+              </label>
+            </div>
+          </details>
+          <small id="project-status" role="status" data-i18n="projectHint">↻ Guardado local automático</small>
         </section>
 
         <!-- Presets & KML Import -->
@@ -819,6 +840,7 @@ survey-obstacle-planner route field.plan -o field_safe.kml --auto-optimize --cle
   <script defer src="../vendor/clipper.js"></script>
   <script defer src="../locales/lang-es.js"></script>
   <script defer fetchpriority="high" src="../planner.js"></script>
+  <script defer src="../projects.js"></script>
   <script defer fetchpriority="high" src="../app.js"></script>
   <script data-goatcounter="https://flavves.goatcounter.com/count" defer fetchpriority="low" src="https://gc.zgo.at/count.js"></script>
 </body>

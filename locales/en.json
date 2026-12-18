@@ -237,7 +237,20 @@
     "batteryChipLabel": "Bat {n} ({time})",
     "lblDjiDrone": "DJI Model (.kmz)",
     "btnExportKmz": "DJI .kmz",
-    "batteryExceeded": "Battery limit exceeded. Check time, reserve and Home before export."
+    "batteryExceeded": "Battery limit exceeded. Check time, reserve and Home before export.",
+    "projectUndo": "↶ Undo",
+    "projectRedo": "↷ Redo",
+    "projectSave": "Save copy",
+    "projectTitle": "Projects on this device",
+    "projectOpen": "Open",
+    "projectRemove": "Delete",
+    "projectDownload": "Save file",
+    "projectFile": "Open file",
+    "projectHint": "↻ Local autosave on edit",
+    "projectSaved": "Saved on this device",
+    "projectLoaded": "Project opened",
+    "projectInvalid": "Invalid project file",
+    "projectUnavailable": "Storage unavailable. Download a copy."
   },
   "planner": {
     "minVertices": "Draw at least 3 vertices to define the survey polygon.",

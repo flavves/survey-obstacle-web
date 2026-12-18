@@ -395,3 +395,9 @@ Everyone is always welcome to support and contribute to **Survey Obstacle Planne
 ## License
 
 MIT — see [LICENSE](https://github.com/flavves/survey-obstacle-web/blob/main/LICENSE).
+
+### Local web projects
+
+Open **Projects on this device** to restore the latest ↻ autosave, keep snapshots with **Save copy**, or transfer an editable `.survey.json` file. Each edit replaces the automatic draft. Clearing browser storage deletes local IndexedDB records. Use Ctrl+Z and Ctrl+Y for undo and redo.
+
+For offline browser regression tests, install Playwright and Chromium and run `node tests/browser.cjs` from the project root. Set `CHROME_BIN` to use another local Chromium executable.

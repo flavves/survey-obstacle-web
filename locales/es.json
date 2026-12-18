@@ -237,7 +237,20 @@
     "batteryChipLabel": "Bat {n} ({time})",
     "lblDjiDrone": "Modelo DJI (.kmz)",
     "btnExportKmz": "DJI .kmz",
-    "batteryExceeded": "Se superó el límite de batería. Revisa el tiempo, la reserva y el origen."
+    "batteryExceeded": "Se superó el límite de batería. Revisa el tiempo, la reserva y el origen.",
+    "projectUndo": "↶ Deshacer",
+    "projectRedo": "↷ Rehacer",
+    "projectSave": "Guardar copia",
+    "projectTitle": "Proyectos locales",
+    "projectOpen": "Abrir",
+    "projectRemove": "Eliminar",
+    "projectDownload": "Descargar",
+    "projectFile": "Abrir archivo",
+    "projectHint": "↻ Guardado local automático",
+    "projectSaved": "Guardado localmente",
+    "projectLoaded": "Proyecto abierto",
+    "projectInvalid": "Archivo no válido",
+    "projectUnavailable": "Sin almacenamiento. Descarga una copia."
   },
   "planner": {
     "minVertices": "Dibuja al menos 3 vértices para definir el polígono de levantamiento.",

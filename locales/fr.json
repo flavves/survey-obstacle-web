@@ -237,7 +237,20 @@
     "batteryChipLabel": "Bat {n} ({time})",
     "lblDjiDrone": "Modèle DJI (.kmz)",
     "btnExportKmz": "DJI .kmz",
-    "batteryExceeded": "Limite de batterie dépassée. Vérifiez la durée, la réserve et le départ."
+    "batteryExceeded": "Limite de batterie dépassée. Vérifiez la durée, la réserve et le départ.",
+    "projectUndo": "↶ Annuler",
+    "projectRedo": "↷ Rétablir",
+    "projectSave": "Enregistrer une copie",
+    "projectTitle": "Projets locaux",
+    "projectOpen": "Ouvrir",
+    "projectRemove": "Supprimer",
+    "projectDownload": "Télécharger",
+    "projectFile": "Ouvrir un fichier",
+    "projectHint": "↻ Sauvegarde locale automatique",
+    "projectSaved": "Enregistré sur cet appareil",
+    "projectLoaded": "Projet ouvert",
+    "projectInvalid": "Fichier invalide",
+    "projectUnavailable": "Stockage indisponible. Téléchargez le fichier."
   },
   "planner": {
     "minVertices": "Dessinez au moins 3 sommets pour définir la zone de levé.",

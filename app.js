@@ -147,6 +147,7 @@
   // Application State
   // =========================================================================
 
+  let recordProject = () => {};
   let nextObsId = 1;
   const state = {
     lang: detectInitialLang(),
@@ -1314,6 +1315,7 @@
     updateAutoOptimizeUI();
     updateExportState(result);
     syncSimulationTrack(displayRes);
+    recordProject(document.activeElement?.type === 'range' ? document.activeElement.id : null);
   }
 
   function renderMap(result) {
@@ -1478,8 +1480,13 @@
       if (state.options.showWaypoints) {
         const wpsToDraw = displayRes.waypoints;
         const step = wpsToDraw.length > 260 ? Math.ceil(wpsToDraw.length / 260) : 1;
+        const labels = [];
+        const gap = matchMedia('(max-width: 900px)').matches ? 38 : 29;
         for (let i = 0; i < wpsToDraw.length; i += step) {
           const wp = wpsToDraw[i];
+          const pos = map.latLngToLayerPoint([wp.coord.lat, wp.coord.lon]);
+          if (labels.some(p => p.distanceTo(pos) < gap)) continue;
+          labels.push(pos);
           const extraClass =
             wp.coordType === P.CoordType.Interior
               ? 'wp-detour'
@@ -2387,7 +2394,7 @@
 
   function bindRangePair(rangeEl, numEl, optionKey) {
     const apply = (val) => {
-      const n = Number(val);
+      const n = Math.max(Number(numEl.min), Math.min(Number(numEl.max), Number(val)));
       if (!Number.isFinite(n)) return;
       deactivateAutoOptimize();
       state.options[optionKey] = n;
@@ -2508,12 +2515,14 @@
 
   el.numTrigger.addEventListener('change', () => {
     deactivateAutoOptimize();
-    state.options.triggerDistance = Math.max(1, Number(el.numTrigger.value) || 15);
+    state.options.triggerDistance = Math.min(200, Math.max(1, Number(el.numTrigger.value) || 15));
+    el.numTrigger.value = state.options.triggerDistance;
     recomputeAndRender();
   });
   el.numSpeed.addEventListener('change', () => {
     deactivateAutoOptimize();
-    state.options.speed = Math.max(0.5, Number(el.numSpeed.value) || 6);
+    state.options.speed = Math.min(30, Math.max(0.5, Number(el.numSpeed.value) || 6));
+    el.numSpeed.value = state.options.speed;
     recomputeAndRender();
   });
 
@@ -2924,11 +2933,12 @@
     if (!input) return;
     input.addEventListener('input', () => {
       const val = Number(input.value);
-      if (Number.isFinite(val)) {
+      if (input.value && Number.isFinite(val) && val >= Number(input.min) && val <= Number(input.max)) {
         state.camera[key] = val;
         updateCameraReadout();
       }
     });
+    input.addEventListener('change', () => { input.value = state.camera[key]; });
   });
 
   if (el.btnApplyCamera) {
@@ -3095,10 +3105,113 @@
     return { preset: validPreset, optimize: params.get('optimize') === '1' };
   }
 
+  function captureProject() {
+    const { enabled, maxMinutes, reservePercent } = state.battery;
+    return {
+      schema: 'survey-planner/1', name: el.inputMissionName.value,
+      surveyPolygon: state.surveyPolygon, vertexOffsets: state.vertexOffsets,
+      obstacles: state.obstacles, homePosition: state.homePosition,
+      options: state.options, camera: state.camera, djiDrone: state.djiDrone,
+      battery: { enabled, maxMinutes, reservePercent },
+    };
+  }
+
+  function restoreProject(data) {
+    const check = ok => { if (!ok) throw new Error('Invalid project'); };
+    const bounded = (v, min, max) => Number.isFinite(v) && v >= min && v <= max;
+    const point = p => p && bounded(p.lat, -90, 90) && bounded(p.lon, -180, 180);
+    const ring = pts => Array.isArray(pts) && pts.length >= 3 && pts.every(point);
+    const { surveyPolygon, vertexOffsets, obstacles, options, battery, camera, homePosition } = data;
+    check(data.schema === 'survey-planner/1' && typeof data.name === 'string');
+    check(Array.isArray(surveyPolygon) && (!surveyPolygon.length || ring(surveyPolygon)));
+    check(Array.isArray(vertexOffsets) && vertexOffsets.length === surveyPolygon.length &&
+      vertexOffsets.every(n => bounded(n, -50, 80)));
+    check(homePosition === null || point(homePosition));
+    check(Array.isArray(obstacles) && obstacles.every(o => typeof o.name === 'string' &&
+      !/[<>]/.test(o.name) && Number.isSafeInteger(o.id) && o.id > 0 && o.id < 1e9 && !o.inclusion &&
+      (o.type === 'polygon' ? ring(o.vertices) :
+        o.type === 'circle' && point(o.center) && bounded(o.radius, 0.01, 1e6))));
+    check(new Set(obstacles.map(o => o.id)).size === obstacles.length);
+    const validShape = (source, model) => Object.keys(model).every(k =>
+      Object.hasOwn(source, k) && (k === 'startVertexIndex' || (typeof source[k] === typeof model[k] &&
+        (typeof model[k] !== 'number' || Number.isFinite(source[k])))));
+    check(validShape(options, state.options) && validShape(camera, state.camera));
+    check(options.startVertexIndex === null || (Number.isInteger(options.startVertexIndex) &&
+      bounded(options.startVertexIndex, 0, surveyPolygon.length - 1)));
+    check(bounded(options.spacing, 2, 150) && bounded(options.clearance, 0, 30) &&
+      bounded(options.speed, 0.5, 30) && bounded(options.altitude, 2, 400) &&
+      bounded(options.triggerDistance, 1, 200) && bounded(options.turnaroundDistance, 0, 50) &&
+      bounded(options.boundaryInset, 0, 100) && bounded(options.gridAngle, -180, 180) &&
+      Number.isInteger(options.entryPoint) && bounded(options.entryPoint, 0, 3));
+    check(typeof battery.enabled === 'boolean' && bounded(battery.maxMinutes, 2, 120) &&
+      bounded(battery.reservePercent, 0, 50));
+    check([...el.selCameraPreset.options].some(o => o.value === camera.preset) &&
+      [...el.selDjiDrone.options].some(o => o.value === data.djiDrone));
+    check(bounded(camera.frontOverlap, 0, 95) && bounded(camera.sideOverlap, 0, 95) &&
+      camera.sensorWidthMm > 0 && camera.sensorHeightMm > 0 && camera.focalLengthMm > 0 && camera.imageWidthPx > 0);
+    stopSim();
+    deactivateAutoOptimize();
+    setMode('select');
+    state.selectedVertexIndex = state.selectedObstacleId = null;
+    const pick = (model, source) => Object.fromEntries(Object.keys(model).map(k => [k, source[k]]));
+    Object.assign(state, { surveyPolygon, vertexOffsets, obstacles, homePosition,
+      options: pick(state.options, options), camera: pick(state.camera, camera), djiDrone: data.djiDrone });
+    nextObsId = obstacles.reduce((n, o) => Math.max(n, o.id + 1), 1);
+    state.battery = { ...battery, selectedIndex: 0, splitResult: null };
+    el.inputMissionName.value = data.name;
+    syncControlsFromOptions();
+    for (const [input, value] of [
+      [el.numSpeed, options.speed], [el.numTrigger, options.triggerDistance],
+      [el.numBatteryMin, battery.maxMinutes], [el.numBatteryReserve, battery.reservePercent],
+      [el.selCameraPreset, camera.preset], [el.selDjiDrone, data.djiDrone],
+      [el.numFrontOverlap, camera.frontOverlap], [el.numSideOverlap, camera.sideOverlap],
+      [el.numCamSw, camera.sensorWidthMm], [el.numCamSh, camera.sensorHeightMm],
+      [el.numCamFl, camera.focalLengthMm], [el.numCamIw, camera.imageWidthPx],
+    ]) input.value = value;
+    for (const [input, value] of [
+      [el.chkBatterySplit, battery.enabled], [el.chkAlternate, options.flyAlternateTransects],
+      [el.chkApproach, options.routeApproach], [el.chkReturn, options.routeReturn],
+      [el.chkHover, options.hoverAndCapture], [el.chkShowWp, options.showWaypoints],
+      [el.chkShowClearance, options.showClearance],
+    ]) input.checked = value;
+    recomputeAndRender();
+    fitToMission();
+  }
+
+  // Let the header resize the mobile sheet without taking over map gestures.
+  let dragSheet = null;
+  el.panelHeader.addEventListener('pointerdown', e => {
+    if (!matchMedia('(max-width: 900px)').matches || e.target.closest('button, select, a, input')) return;
+    dragSheet = { start: e.clientY, moved: false };
+    el.panelHeader.setPointerCapture(e.pointerId);
+  });
+  el.panelHeader.addEventListener('pointermove', e => {
+    if (!dragSheet || Math.abs(dragSheet.start - e.clientY) < 8) return;
+    dragSheet.moved = true;
+    const height = innerHeight - e.clientY;
+    el.controlPanel.style.setProperty('--sheet-height', Math.min(innerHeight * .86, Math.max(200, height)) + 'px');
+    setSidebarCollapsed(height < 150, true);
+  });
+  el.panelHeader.addEventListener('pointerup', () => {
+    if (dragSheet?.moved) {
+      el.panelHeader.addEventListener('click', e => e.stopImmediatePropagation(), { once: true, capture: true });
+    }
+    dragSheet = null;
+  });
+  el.panelHeader.addEventListener('pointercancel', () => { dragSheet = null; });
+  map.on('zoomend', () => { if (state.lastResult) renderMap(state.lastResult); });
+
   applyLanguage(state.lang, false);
   const bootOpts = applyInitialUrlParams();
   recomputeAndRender();
   if (bootOpts.optimize) {
     runAutoOptimize();
   }
+  recordProject = window.setupProjects({
+    capture: captureProject, restore: restoreProject, translate: t,
+    download: data => downloadBlob(data, sanitizeFilename(el.inputMissionName.value) + '.survey.json', 'application/json'),
+    hasDraft: () => state.draftPoints.length > 0,
+  });
+  el.controlPanel.addEventListener('change', () => recordProject());
+  el.inputMissionName.addEventListener('input', () => recordProject('name'));
 })();

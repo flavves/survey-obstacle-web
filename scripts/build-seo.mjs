@@ -123,6 +123,7 @@ function localizeHtml(template, langMeta, localeData) {
     ['src="vendor/clipper.js"', 'src="../vendor/clipper.js"'],
     ['src="locales/lang-en.js"', `src="../locales/lang-${code}.js"`],
     ['src="planner.js"', 'src="../planner.js"'],
+    ['src="projects.js"', 'src="../projects.js"'],
     ['src="app.js"', 'src="../app.js"'],
     ['src="assets/demos/', 'src="../assets/demos/'],
     ['srcset="assets/demos/', 'srcset="../assets/demos/'],
