@@ -1,0 +1,41 @@
+# Lightweight Linux-only SwiftCore + JavaScriptCore integration tests.
+# Never builds an iOS binary, never uses macOS runners or secrets, and never runs on PRs.
+name: iOS Core Tests (Linux)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - "planner.js"
+      - "vendor/clipper.js"
+      - "locales/bundle.js"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  swift-core-tests:
+    name: SurveyCore Swift & JavaScriptCore Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Swift 6
+        uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "6.0"
+
+      - name: Install JavaScriptCore GTK bindings for bridge tests
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-gi gir1.2-javascriptcoregtk-4.1 || \
+            sudo apt-get install -y --no-install-recommends python3-gi gir1.2-javascriptcoregtk-4.0
+
+      - name: Run SurveyCore unit tests and JS bridge integration tests
+        run: |
+          cd ios
+          ./scripts/test.sh

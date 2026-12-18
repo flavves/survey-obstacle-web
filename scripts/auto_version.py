@@ -25,6 +25,49 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE_NAME = "survey-obstacle-planner"
 SEMVER_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
+IOS_WORKFLOW_PREFIX = ".github/workflows/ios-"
+NON_RELEASE_DOC_FILES = frozenset({"README.md", "README.tr.md", "CHANGELOG.md", "CONTRIBUTING.md"})
+
+
+def is_ios_path(path: str) -> bool:
+    normalized = path.replace("\\", "/").removeprefix("./")
+    return normalized.startswith("ios/") or normalized.startswith(IOS_WORKFLOW_PREFIX)
+
+
+def is_ios_only_change(changed_files: list[str] | None) -> bool:
+    """Return True when a branch push touches iOS files (and optional root docs) only."""
+    if not changed_files:
+        return False
+    normalized = [p.replace("\\", "/").removeprefix("./") for p in changed_files if p.strip()]
+    if not normalized or not any(is_ios_path(p) for p in normalized):
+        return False
+    return all(is_ios_path(p) or p in NON_RELEASE_DOC_FILES for p in normalized)
+
+
+def get_pushed_changed_files(cwd: Path = ROOT, event_path: str = "") -> list[str]:
+    """Return paths changed in the pushed commit range (falling back to HEAD)."""
+    before = ""
+    if event_path:
+        try:
+            payload = json.loads(Path(event_path).read_text(encoding="utf-8"))
+            raw_before = str(payload.get("before") or "").strip()
+            if raw_before and set(raw_before) != {"0"}:
+                before = raw_before
+        except (OSError, json.JSONDecodeError, ValueError):
+            before = ""
+    if before:
+        try:
+            out = run_git(["diff", "--name-only", f"{before}..HEAD"], cwd=cwd)
+            return [line.strip() for line in out.splitlines() if line.strip()]
+        except subprocess.CalledProcessError:
+            pass
+    for git_args in (["diff", "--name-only", "HEAD~1..HEAD"], ["diff-tree", "--root", "--no-commit-id", "--name-only", "-r", "HEAD"]):
+        try:
+            out = run_git(git_args, cwd=cwd)
+            return [line.strip() for line in out.splitlines() if line.strip()]
+        except subprocess.CalledProcessError:
+            continue
+    return []
 
 
 def parse_semver(raw: str) -> tuple[int, int, int] | None:
@@ -162,6 +205,7 @@ def decide_release(
     head_tags: list[str],
     pypi_versions: set[str],
     commit_message: str,
+    changed_files: list[str] | None = None,
 ) -> dict[str, str]:
     cur_tuple = parse_semver(current_version)
     if cur_tuple is None:
@@ -201,6 +245,14 @@ def decide_release(
                 "release_version": current_version,
                 "release_tag": f"v{current_version}",
                 "reason": "Release commit, GitHub Pages CNAME commit, or [skip release] marker detected; skipping.",
+            }
+        if is_ios_only_change(changed_files):
+            return {
+                "action": "skip",
+                "should_publish": "false",
+                "release_version": current_version,
+                "release_tag": f"v{current_version}",
+                "reason": "Push only modified iOS app/workflow/docs files; skipping library package release.",
             }
 
     # 3. If HEAD already carries a SemVer tag, never auto-bump
@@ -283,6 +335,7 @@ def main(argv: list[str] | None = None) -> int:
         head_tags=get_head_tags(),
         pypi_versions=get_pypi_versions(offline=args.offline),
         commit_message=get_head_commit_message(),
+        changed_files=get_pushed_changed_files(event_path=os.environ.get("GITHUB_EVENT_PATH", "")),
     )
 
     updated_files: list[str] = []

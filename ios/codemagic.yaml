@@ -1,0 +1,25 @@
+# Manual simulator build. No signing credentials or store submission.
+workflows:
+  survey-simulator:
+    name: Survey Planner iPhone simulator
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Generate Xcode project
+        script: |
+          set -euo pipefail
+          if [ -f ios/Package.swift ]; then cd ios; fi
+          command -v xcodegen >/dev/null || brew install xcodegen
+          ./scripts/xcode.sh
+      - name: Build iPhone simulator app
+        script: |
+          set -euo pipefail
+          if [ -f ios/Package.swift ]; then cd ios; fi
+          xcodebuild -project SimWrapper/SurveyPhone.xcodeproj -scheme SurveyPhone -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$CM_BUILD_DIR/Derived" CODE_SIGNING_ALLOWED=NO build
+          cd "$CM_BUILD_DIR/Derived/Build/Products/Release-iphonesimulator"
+          ditto -c -k --keepParent SurveyPhone.app "$CM_BUILD_DIR/SurveyPhone-Simulator.zip"
+    artifacts:
+      - SurveyPhone-Simulator.zip

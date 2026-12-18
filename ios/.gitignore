@@ -1,0 +1,17 @@
+.build/
+.swiftpm/
+.bsp/
+xtool/
+dist/
+Sources/SurveyPlanner/Resources/Engine/
+SimWrapper/*.xcodeproj/
+SimWrapper/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+SimWrapper/Config/Signing.generated.xcconfig
+*.ipa
+*.xcarchive/
+*.mobileprovision
+*.p12
+*.p8
+*.cer
+*.key
+

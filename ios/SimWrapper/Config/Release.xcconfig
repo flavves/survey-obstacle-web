@@ -1,0 +1,9 @@
+// Release signing applies only to the SurveyPhone app target (SimWrapper/project.yml).
+// Default: Automatic signing for local Xcode builds on any contributor's Mac.
+// CI TestFlight builds write manual Apple Distribution signing to Signing.generated.xcconfig (gitignored).
+SURVEY_CODE_SIGN_STYLE = Automatic
+SURVEY_CODE_SIGN_IDENTITY = Apple Development
+SURVEY_PROVISIONING_PROFILE_SPECIFIER =
+SURVEY_DEVELOPMENT_TEAM =
+
+#include? "Signing.generated.xcconfig"
