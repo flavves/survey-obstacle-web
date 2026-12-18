@@ -207,6 +207,21 @@ export interface CameraFootprint {
   triggerDistance: number;
 }
 
+export interface CoverageAnalysis {
+  rows: number;
+  cols: number;
+  /** Row-major hit count, north to south. -1 outside target. */
+  hits: Int32Array;
+  shots: {center: GeoPoint; corners: GeoPoint[]}[];
+  cellSizeM: number;
+  bounds: [GeoPoint, GeoPoint];
+  coveragePercent: number;
+  missedAreaSqM: number;
+  singlePercent: number;
+}
+export function analyzeCoverage(result: PlanResult, options?: SurveyOptions, camera?: CameraFootprintInput, resolution?: number): CoverageAnalysis | null;
+export function validateMission(input: ExportCommonInput): {ok: boolean; errors: string[]; warnings: string[]};
+
 export interface DjiDroneProfile {
   readonly id: string;
   readonly name: string;
@@ -388,6 +403,9 @@ declare const SurveyObstaclePlanner: {
   SurveyPathPlanner: typeof SurveyPathPlanner;
   planSurvey: typeof planSurvey;
   findOptimalSurveyPlan: typeof findOptimalSurveyPlan;
+  analyzeCoverage: typeof analyzeCoverage;
+  validateMission: typeof validateMission;
+  buildZipStore: typeof buildZipStore;
   computeCameraFootprint: typeof computeCameraFootprint;
   splitMissionByBattery: typeof splitMissionByBattery;
   buildSimulationTrack: typeof buildSimulationTrack;

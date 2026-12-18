@@ -250,7 +250,22 @@
     "projectSaved": "Guardado localmente",
     "projectLoaded": "Proyecto abierto",
     "projectInvalid": "Archivo no válido",
-    "projectUnavailable": "Sin almacenamiento. Descarga una copia."
+    "projectUnavailable": "Sin almacenamiento. Descarga una copia.",
+    "coverageTitle": "Cobertura fotográfica",
+    "coverageShow": "Mapa de cobertura",
+    "coverageFrames": "Huellas fotográficas",
+    "coverageKey": "🔴 0 · 🟡 1 · 🟢 2–9 · 🔵 10+ fotos",
+    "coverageNote": "Estimación en terreno plano con cámara vertical. No garantiza solape.",
+    "coverageValues": "{pct}% · faltan {area} m² · {count} fotos · malla {cell} m · GSD {gsd} cm/px",
+    "coverageImprove": "Reducir huecos",
+    "coverageUnchanged": "Sin mejora",
+    "coverageUnavailable": "Análisis no disponible",
+    "coverageStride": "Una de cada {n} fotos",
+    "invalidRoute": "Ruta o parámetros no válidos.",
+    "invalidGeometry": "Revisa coordenadas y cruces.",
+    "blockedLeg": "La ruta cruza una exclusión.",
+    "missingHome": "Sin origen. Ida y vuelta sin verificar.",
+    "validationPassed": "Ruta 2D verificada"
   },
   "planner": {
     "minVertices": "Dibuja al menos 3 vértices para definir el polígono de levantamiento.",

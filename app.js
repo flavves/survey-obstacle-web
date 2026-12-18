@@ -1988,9 +1988,119 @@
     });
   }
 
+  const coverageLayer = L.layerGroup().addTo(map);
+  const coveragePanel = document.querySelector('#coverage-panel');
+  const heat = document.querySelector('#coverage-show');
+  const frames = document.querySelector('#coverage-frames');
+  const coverageStats = document.querySelector('#coverage-stats');
+  const improve = document.querySelector('#coverage-improve');
+  const checks = document.querySelector('#mission-checks');
+  let analysis = null;
+
+  function renderCoverage() {
+    coverageLayer.clearLayers();
+    improve.disabled = true;
+    coverageStats.textContent = '';
+    analysis = null;
+    if (!state.lastResult?.ok || !(coveragePanel.open || heat.checked || frames.checked)) return;
+    const result = getActiveBatteryPart()?.result || state.lastResult;
+    const fp = updateCameraReadout();
+    analysis = P.analyzeCoverage(result, state.options, fp);
+    if (!analysis) {
+      coverageStats.textContent = t().coverageUnavailable;
+      return;
+    }
+    const { rows, cols, hits, bounds, shots, coveragePercent, missedAreaSqM, cellSizeM } = analysis;
+    coverageStats.textContent = interp(t().coverageValues, {
+      pct: coveragePercent.toFixed(2), area: missedAreaSqM.toFixed(1), count: shots.length,
+      cell: cellSizeM.toFixed(2), gsd: fp.gsdCmPerPx.toFixed(2),
+    });
+    improve.disabled = !!getActiveBatteryPart() || missedAreaSqM === 0;
+    if (heat.checked) {
+      const canvas = document.createElement('canvas');
+      canvas.width = cols;
+      canvas.height = rows;
+      const ctx = canvas.getContext('2d');
+      const pixels = ctx.createImageData(cols, rows);
+      hits.forEach((n, i) => {
+        if (n >= 0) pixels.data.set(n === 0 ? [255,35,60,255] : n === 1 ? [255,195,0,230] :
+          n < 10 ? [38,210,110,210] : [25,110,255,210], i * 4);
+      });
+      ctx.putImageData(pixels, 0, 0);
+      L.imageOverlay(canvas.toDataURL(), bounds.map(p => [p.lat, p.lon]), {
+        opacity: .76, className: 'coverage-raster', interactive: false,
+      }).addTo(coverageLayer);
+    }
+    if (frames.checked) {
+      const stride = Math.max(1, Math.ceil(shots.length / 500));
+      if (stride > 1) coverageStats.textContent += ' · ' + interp(t().coverageStride, { n: stride });
+      for (let i = 0; i < shots.length; i += stride) {
+        L.polygon(shots[i].corners.map(p => [p.lat, p.lon]), {
+          weight: 1, color: '#06d6ff', fill: false, opacity: .62, interactive: false, className: 'photo-frame',
+        }).addTo(coverageLayer);
+      }
+    }
+  }
+  coveragePanel.addEventListener('toggle', renderCoverage);
+  for (const input of [heat, frames, el.selCameraPreset, el.numFrontOverlap, el.numSideOverlap,
+    el.numCamSw, el.numCamSh, el.numCamFl, el.numCamIw]) input.addEventListener('change', renderCoverage);
+
+  improve.addEventListener('click', () => {
+    if (!analysis || getActiveBatteryPart()) return;
+    const fp = updateCameraReadout();
+    let best = analysis.missedAreaSqM;
+    let chosen;
+    for (const factor of [1, .8, .6]) {
+      const options = { ...state.options, vertexOffsets: state.vertexOffsets, homePosition: state.homePosition,
+        spacing: Math.max(2, Math.floor(Math.min(fp.spacing, state.options.spacing) * factor * 10) / 10),
+        triggerDistance: Math.max(1, Math.min(fp.triggerDistance, state.options.triggerDistance)) };
+      const input = { surveyPolygon: state.surveyPolygon, obstacles: state.obstacles, options };
+      const result = P.planSurvey(input);
+      if (!P.validateMission({ ...input, result }).ok) continue;
+      const next = P.analyzeCoverage(result, options, fp);
+      if (next && next.missedAreaSqM < best) {
+        chosen = options;
+        best = next.missedAreaSqM;
+        if (best === 0) break;
+      }
+    }
+    if (!chosen) {
+      coverageStats.textContent += ' · ' + t().coverageUnchanged;
+      return;
+    }
+    deactivateAutoOptimize();
+    state.options.spacing = chosen.spacing;
+    state.options.triggerDistance = chosen.triggerDistance;
+    el.numTrigger.value = chosen.triggerDistance;
+    syncControlsFromOptions();
+    recomputeAndRender();
+  });
+
+  function validateExport(result) {
+    const options = { ...state.options, homePosition: state.homePosition };
+    const input = { surveyPolygon: state.surveyPolygon, obstacles: state.obstacles, options };
+    const report = P.validateMission({ ...input, result });
+    for (const part of state.battery.splitResult?.missions || []) {
+      const sub = P.validateMission({ ...input, result: part.result, options: {
+        ...options, homePosition: part.homePosition, routeApproach: true, routeReturn: true,
+      } });
+      report.errors.push(...sub.errors);
+    }
+    const messages = [...new Set([...report.errors, ...report.warnings])];
+    checks.textContent = messages.map(k => t()[k]).join(' ') || t().validationPassed;
+    checks.dataset.level = report.errors.length ? 'error' : report.warnings.length ? 'warning' : 'ok';
+    return report.errors.length === 0;
+  }
+
   function updateExportState(result) {
+    renderCoverage();
+    const valid = validateExport(result);
     const failedSplit = state.battery.enabled && !state.battery.splitResult?.ok;
-    const disabled = !result || !result.ok || result.waypoints.length < 2 || failedSplit;
+    const disabled = !valid || !result || !result.ok || result.waypoints.length < 2 || failedSplit;
+    if (failedSplit) {
+      checks.textContent = t().batteryExceeded;
+      checks.dataset.level = 'error';
+    }
     if (failedSplit && result?.ok) {
       el.errorBox.hidden = false;
       el.errorBox.textContent = t().batteryExceeded;

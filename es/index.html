@@ -76,7 +76,7 @@
           "isAccessibleForFree": true,
           "inLanguage": "es",
           "license": "https://opensource.org/licenses/MIT",
-          "softwareVersion": "0.6.0",
+          "softwareVersion": "0.7.0",
           "offers": {
             "@type": "Offer",
             "price": "0",
@@ -120,7 +120,7 @@
           ],
           "runtimePlatform": "Browser, Node.js >= 18, Python >= 3.9, C++20, Rust >= 1.77, .NET Standard 2.0, ROS 2",
           "license": "https://opensource.org/licenses/MIT",
-          "version": "0.6.0",
+          "version": "0.7.0",
           "keywords": [
             "UAV survey planner",
             "drone obstacle avoidance",
@@ -563,6 +563,18 @@
           </div>
         </details>
 
+        <details class="panel-details" id="coverage-panel">
+          <summary data-i18n="coverageTitle">Cobertura fotográfica</summary>
+          <div class="details-content">
+            <label class="check-row"><input type="checkbox" id="coverage-show"><span data-i18n="coverageShow">Mapa de cobertura</span></label>
+            <label class="check-row"><input type="checkbox" id="coverage-frames"><span data-i18n="coverageFrames">Huellas fotográficas</span></label>
+            <div class="calc-readout" id="coverage-stats" role="status"></div>
+            <div class="coverage-key" data-i18n="coverageKey">🔴 0 · 🟡 1 · 🟢 2–9 · 🔵 10+ fotos</div>
+            <small data-i18n="coverageNote">Estimación en terreno plano con cámara vertical. No garantiza solape.</small>
+            <button class="chip-btn" type="button" id="coverage-improve" data-i18n="coverageImprove">Reducir huecos</button>
+          </div>
+        </details>
+
         <!-- Multi-Battery Split (Closed by default for zero clutter) -->
         <details class="panel-details">
           <summary data-i18n="secBattery">División Multi-Batería</summary>
@@ -651,6 +663,7 @@
         <!-- Export Section -->
         <section class="panel-section export-section" aria-labelledby="sec-export">
           <h2 id="sec-export" data-i18n="secExport">Exportar ruta</h2>
+          <div id="mission-checks" class="calc-readout" role="status"></div>
           <div class="two-col-inputs">
             <div class="compact-field">
               <label for="input-mission-name" data-i18n="lblMissionName">Nombre de misión / archivo</label>

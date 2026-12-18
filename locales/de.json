@@ -250,7 +250,22 @@
     "projectSaved": "Lokal gespeichert",
     "projectLoaded": "Projekt geöffnet",
     "projectInvalid": "Ungültige Datei",
-    "projectUnavailable": "Speicher nicht verfügbar. Datei herunterladen."
+    "projectUnavailable": "Speicher nicht verfügbar. Datei herunterladen.",
+    "coverageTitle": "Fotoabdeckung",
+    "coverageShow": "Abdeckungskarte",
+    "coverageFrames": "Bildflächen",
+    "coverageKey": "🔴 0 · 🟡 1 · 🟢 2–9 · 🔵 10+ Bilder",
+    "coverageNote": "Schätzung für ebenen Boden und senkrechte Kamera. Keine Überlappungsgarantie.",
+    "coverageValues": "{pct}% · {area} m² fehlen · {count} Bilder · {cell} m Raster · GSD {gsd} cm/px",
+    "coverageImprove": "Lücken reduzieren",
+    "coverageUnchanged": "Keine Verbesserung",
+    "coverageUnavailable": "Analyse nicht verfügbar",
+    "coverageStride": "Jedes {n}. Bild",
+    "invalidRoute": "Ungültige Route oder Parameter.",
+    "invalidGeometry": "Koordinaten und Schnittpunkte prüfen.",
+    "blockedLeg": "Route kreuzt Sperrzone.",
+    "missingHome": "Start fehlt. An- und Rückflug ungeprüft.",
+    "validationPassed": "2D-Routenprüfung bestanden"
   },
   "planner": {
     "minVertices": "Zeichne mindestens 3 Eckpunkte für das Vermessungspolygon.",

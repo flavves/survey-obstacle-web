@@ -339,3 +339,11 @@ MIT — ayrıntılar için [LICENSE](LICENSE) dosyasına bakın.
 ### Yerel proje kayıtları (web)
 
 Düzenlemeler tarayıcıdaki IndexedDB alanına kaydedilir. **Bu cihazdaki projeler** menüsünde ↻ ile işaretli son otomatik kaydı açabilir, **Kopya kaydet** ile kalıcı anlık görüntüler oluşturabilir veya düzenlenebilir bir `.survey.json` dosyası indirebilirsiniz. Otomatik kayıt yeni bir düzenlemede değişir. Tarayıcı verileri silinirse yerel kayıtlar da silinir. Ctrl+Z ve Ctrl+Y düzenlemeleri geri alır ve yineler.
+
+### Fotoğraf kapsaması ve görev kontrolü (web ve JavaScript)
+
+**Fotoğraf kapsaması** paneli her tarama girişinden başlayarak tetik mesafesine göre fotoğraf merkezlerini yerleştirir. Durarak çekimde planlanan durakları kullanır. Düz zemine dik bakan kameranın görüntü genişliği uçuş doğrultusuna dik kabul edilir. Harita etkin alanı örnekler, genişletilmiş engelleri dışarıda bırakır. Renkler fotoğraf sayısını gösterir. Kırmızı bölgeler tahmini boşluklardır. Seçili bataryanın kapsaması da tüm alan üzerinden hesaplanır.
+
+**Boşlukları azalt** üç hat aralığını dener, daha küçük bir eksik alan bulursa ayarları günceller. Değişiklik geri alınabilir. Isı haritasında tüm çekimler hesaba katılır. 500'den fazla çerçeve olduğunda çizimler seyreltilir. 30.000 çekim üzerinde analiz yapılmaz.
+
+Web arayüzü koordinatları, kesişen kenarları, tarama giriş ve çıkışlarını ve rotanın engellerle kesişimini kontrol eder. Arazi, gerçek kamera yönelimi, hava sahası veya araç dinamikleri doğrulanmaz. Uçuş öncesi görev dosyasını hedef yazılımda ayrıca kontrol edin.

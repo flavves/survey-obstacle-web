@@ -785,3 +785,33 @@ test('KML parser keeps inner exclusions, including prefixed elements', () => {
     </k:LinearRing></k:innerBoundaryIs></k:Polygon>`);
   assert.deepEqual(rings.map(r => r.length), [3, 3]);
 });
+
+test('coverage counts frames and masks exclusions in normal and hover modes', () => {
+  const { origin, polygon } = makeSquareField();
+  const center = makeLocalProjection(origin).toGeo({ x: 50, y: -50 });
+  const obstacles = [{type: 'circle', center, radius: 9}];
+  for (const hoverAndCapture of [true, false]) {
+    const options = { spacing: 15, altitude: 40, triggerDistance: 12, hoverAndCapture };
+    const result = planSurvey({surveyPolygon: polygon, options, obstacles});
+    const grid = planner.analyzeCoverage(result, options);
+    assert.equal(grid.shots.length, result.stats.cameraShots);
+    assert.equal(grid.shots[0].corners.length, 4);
+    assert.ok(grid.coveragePercent > 90);
+    assert.equal(grid.hits[Math.floor(grid.rows / 2) * grid.cols + Math.floor(grid.cols / 2)], -1);
+    const sparse = planner.analyzeCoverage(result, { ...options, altitude: 2 });
+    assert.ok(sparse.coveragePercent < 10);
+  }
+});
+
+test('validation flags self intersections, missing Home and obstacles added after routing', () => {
+  const { origin, polygon } = makeSquareField();
+  const options = { spacing: 15 };
+  const result = planSurvey({ surveyPolygon: polygon, options });
+  const input = { surveyPolygon: polygon, result, options };
+  assert.deepEqual(planner.validateMission(input), {ok:true, errors:[], warnings:['missingHome']});
+  const [a,b,c,d] = polygon;
+  assert.ok(planner.validateMission({...input, surveyPolygon:[a,c,b,d]}).errors.includes('invalidGeometry'));
+  const center = makeLocalProjection(origin).toGeo({x:50, y:-50});
+  const obstacles = [{type:'circle', center, radius:15}];
+  assert.ok(planner.validateMission({...input, obstacles}).errors.includes('blockedLeg'));
+});

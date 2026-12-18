@@ -401,3 +401,9 @@ MIT — see [LICENSE](https://github.com/flavves/survey-obstacle-web/blob/main/L
 Open **Projects on this device** to restore the latest ↻ autosave, keep snapshots with **Save copy**, or transfer an editable `.survey.json` file. Each edit replaces the automatic draft. Clearing browser storage deletes local IndexedDB records. Use Ctrl+Z and Ctrl+Y for undo and redo.
 
 For offline browser regression tests, install Playwright and Chromium and run `node tests/browser.cjs` from the project root. Set `CHROME_BIN` to use another local Chromium executable.
+
+### Photo coverage and mission checks (web and JavaScript)
+
+Use `analyzeCoverage(result, options, camera)` for estimated coverage, missed square metres, shot rectangles and a north-first hit grid. Cells outside the adjusted target or inside buffered exclusions have value -1. The model assumes flat ground, nadir images, width across track and distance triggers starting at each survey entry, or the actual planned hover stops. Counts do not guarantee image overlap. The web app draws at most 500 outlines and computes the raster for up to 30,000 photos. A selected battery is evaluated against the whole target. **Reduce gaps** tries three spacing settings and applies an improvement if found.
+
+`validateMission({surveyPolygon, obstacles, options, result})` checks basic coordinates, crossing edges, survey entry/exit and the 2D route against exclusions. Web export is blocked for errors. Terrain, vehicle dynamics, airspace and actual camera orientation remain outside the model. Review exported missions in the target software before flight.
