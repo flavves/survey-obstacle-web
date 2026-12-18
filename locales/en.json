@@ -236,7 +236,8 @@
     "batteryAllLabel": "All",
     "batteryChipLabel": "Bat {n} ({time})",
     "lblDjiDrone": "DJI Model (.kmz)",
-    "btnExportKmz": "DJI .kmz"
+    "btnExportKmz": "DJI .kmz",
+    "batteryExceeded": "Battery limit exceeded. Check time, reserve and Home before export."
   },
   "planner": {
     "minVertices": "Draw at least 3 vertices to define the survey polygon.",

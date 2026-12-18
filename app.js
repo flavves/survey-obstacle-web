@@ -1198,6 +1198,13 @@
   function renderBatteryUI() {
     if (!el.batterySummary || !el.batteryChips) return;
     const split = state.battery.splitResult;
+    if (state.battery.enabled && split && !split.ok) {
+      el.batterySummary.hidden = false;
+      el.batterySummary.textContent = t().batteryExceeded;
+      el.batteryChips.hidden = true;
+      el.batteryChips.replaceChildren();
+      return;
+    }
     if (!state.battery.enabled || !split || !split.ok || split.missions.length === 0) {
       el.batterySummary.hidden = true;
       el.batteryChips.hidden = true;
@@ -1258,6 +1265,7 @@
     renderBatteryUI();
     renderMap(state.lastResult);
     renderStats(displayRes);
+    updateExportState(state.lastResult);
     syncSimulationTrack(displayRes);
   }
 
@@ -1974,7 +1982,14 @@
   }
 
   function updateExportState(result) {
-    const disabled = !result || !result.ok || result.waypoints.length < 2;
+    const failedSplit = state.battery.enabled && !state.battery.splitResult?.ok;
+    const disabled = !result || !result.ok || result.waypoints.length < 2 || failedSplit;
+    if (failedSplit && result?.ok) {
+      el.errorBox.hidden = false;
+      el.errorBox.textContent = t().batteryExceeded;
+    }
+    el.btnExportPlan.textContent = state.battery.splitResult?.batteryCount > 1 && !getActiveBatteryPart()
+      ? 'QGC .plan (ZIP)' : t().btnExportPlan;
     [el.btnExportKml, el.btnExportPlan, el.btnExportKmz, el.btnExportGeojson].forEach((btn) => {
       if (btn) btn.setAttribute('aria-disabled', disabled ? 'true' : 'false');
     });
@@ -2588,6 +2603,8 @@
     const dict = t();
     try {
       const text = await file.text();
+      const doc = new DOMParser().parseFromString(text, 'application/xml');
+      if (doc.querySelector('parsererror')) throw new Error('Invalid XML');
       const polygons = P.parseKMLPolygons(text);
       if (polygons.length === 0) {
         announce(dict.annKmlNoPoly);
@@ -2596,6 +2613,9 @@
         return;
       }
       deactivateAutoOptimize();
+      stopSim();
+      state.homePosition = null;
+      state.battery.selectedIndex = 0;
       state.surveyPolygon = polygons[0];
       state.vertexOffsets = new Array(state.surveyPolygon.length).fill(0);
       state.selectedVertexIndex = null;
@@ -2646,6 +2666,20 @@
     const targetRes = activePart ? activePart.result : state.lastResult;
     const suffix = activePart ? `-bat${activePart.index}` : '';
     const baseName = `${sanitizeFilename(el.inputMissionName.value)}${suffix}`;
+    const split = state.battery.splitResult;
+    if (!activePart && split?.ok && split.batteryCount > 1) {
+      const bytes = P.buildZipStore(split.missions.map(part => ({
+        name: 'battery-' + part.index + '.plan',
+        data: P.exportToQGCPlan({
+          surveyPolygon: state.surveyPolygon, obstacles: state.obstacles,
+          options: { ...state.options, lang: state.lang, homePosition: part.homePosition, routeReturn: true },
+          result: part.result,
+        }),
+      })));
+      downloadBlob(bytes, baseName + '.zip', 'application/zip');
+      announce(t().annDownloaded(baseName + '.zip'));
+      return;
+    }
     const planJson = P.exportToQGCPlan({
       surveyPolygon: state.surveyPolygon,
       obstacles: state.obstacles,
@@ -2902,7 +2936,7 @@
       const fp = updateCameraReadout();
       if (!fp) return;
       deactivateAutoOptimize();
-      state.options.spacing = Math.max(2, Math.min(120, Math.round(fp.spacing)));
+      state.options.spacing = Math.max(2, Math.min(150, Math.round(fp.spacing * 10) / 10));
       state.options.triggerDistance = Math.max(1, Math.round(fp.triggerDistance * 10) / 10);
       el.inputSpacing.value = el.numSpacing.value = String(state.options.spacing);
       el.numTrigger.value = String(state.options.triggerDistance);
@@ -2932,7 +2966,7 @@
   }
   if (el.numBatteryReserve) {
     el.numBatteryReserve.addEventListener('change', () => {
-      state.battery.reservePercent = Math.max(0, Math.min(50, Number(el.numBatteryReserve.value) || 20));
+      state.battery.reservePercent = Math.max(0, Math.min(50, Number(el.numBatteryReserve.value || 20)));
       el.numBatteryReserve.value = String(state.battery.reservePercent);
       if (state.battery.enabled) recomputeAndRender();
     });
@@ -2994,12 +3028,14 @@
     try {
       params = new URLSearchParams(window.location.search);
     } catch {
-      return { preset: 'field', optimize: false };
+      loadPreset('field');
+      return { optimize: false };
     }
 
     const preset = params.get('preset');
     const validPreset = preset && ['field', 'barrier', 'corridor'].includes(preset) ? preset : 'field';
 
+    loadPreset(validPreset);
     const altitude = Number(params.get('altitude'));
     if (Number.isFinite(altitude) && altitude >= 2 && altitude <= 400) {
       state.options.altitude = altitude;
@@ -3014,13 +3050,13 @@
     }
 
     const frontOverlap = Number(params.get('frontOverlap'));
-    if (Number.isFinite(frontOverlap) && frontOverlap >= 0 && frontOverlap <= 95 && el.numFrontOverlap) {
+    if (params.has('frontOverlap') && Number.isFinite(frontOverlap) && frontOverlap >= 0 && frontOverlap <= 95 && el.numFrontOverlap) {
       state.camera.frontOverlap = frontOverlap;
       el.numFrontOverlap.value = String(frontOverlap);
     }
 
     const sideOverlap = Number(params.get('sideOverlap'));
-    if (Number.isFinite(sideOverlap) && sideOverlap >= 0 && sideOverlap <= 95 && el.numSideOverlap) {
+    if (params.has('sideOverlap') && Number.isFinite(sideOverlap) && sideOverlap >= 0 && sideOverlap <= 95 && el.numSideOverlap) {
       state.camera.sideOverlap = sideOverlap;
       el.numSideOverlap.value = String(sideOverlap);
     }
@@ -3048,7 +3084,7 @@
     if (params.get('applyCamera') === '1' && el.btnApplyCamera) {
       const fp = updateCameraReadout();
       if (fp) {
-        state.options.spacing = Math.max(2, Math.min(120, Math.round(fp.spacing)));
+        state.options.spacing = Math.max(2, Math.min(150, Math.round(fp.spacing * 10) / 10));
         state.options.triggerDistance = Math.max(1, Math.round(fp.triggerDistance * 10) / 10);
         if (el.inputSpacing) el.inputSpacing.value = String(state.options.spacing);
         if (el.numSpacing) el.numSpacing.value = String(state.options.spacing);
@@ -3061,7 +3097,7 @@
 
   applyLanguage(state.lang, false);
   const bootOpts = applyInitialUrlParams();
-  loadPreset(bootOpts.preset);
+  recomputeAndRender();
   if (bootOpts.optimize) {
     runAutoOptimize();
   }

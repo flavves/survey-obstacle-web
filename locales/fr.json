@@ -236,7 +236,8 @@
     "batteryAllLabel": "Toutes",
     "batteryChipLabel": "Bat {n} ({time})",
     "lblDjiDrone": "Modèle DJI (.kmz)",
-    "btnExportKmz": "DJI .kmz"
+    "btnExportKmz": "DJI .kmz",
+    "batteryExceeded": "Limite de batterie dépassée. Vérifiez la durée, la réserve et le départ."
   },
   "planner": {
     "minVertices": "Dessinez au moins 3 sommets pour définir la zone de levé.",

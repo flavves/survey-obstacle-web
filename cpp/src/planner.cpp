@@ -1852,19 +1852,10 @@ BatterySplitResult split_mission_by_battery(
     auto swap_ctx = build_swap_obstacle_planner(survey_polygon, obstacles, home, sample_coords, options.clearance);
 
     auto raw_transects = result.transects;
-    if (!result.approach_points.empty() && !raw_transects.empty()) {
-        const size_t ap_count = result.approach_points.size();
-        if (raw_transects.front().size() > ap_count) {
-            raw_transects.front().erase(
-                raw_transects.front().begin(),
-                raw_transects.front().begin() + static_cast<std::ptrdiff_t>(ap_count));
-        }
-    }
-    if (!result.departure_points.empty() && !raw_transects.empty()) {
-        const size_t dp_count = result.departure_points.size();
-        if (raw_transects.back().size() > dp_count) {
-            raw_transects.back().resize(raw_transects.back().size() - dp_count);
-        }
+    if (result.approach_points.size() > 2) {
+        auto& first = raw_transects.front();
+        const auto count = std::min(result.approach_points.size() - 2, first.size());
+        first.erase(first.begin(), first.begin() + static_cast<std::ptrdiff_t>(count));
     }
 
     struct TransectUnit {
@@ -1938,7 +1929,8 @@ BatterySplitResult split_mission_by_battery(
         const double ret_dist = use_home_legs ? polyline_geo_dist(ret_path) : 0.0;
 
         const double projected_dist = cur_dist + link_dist + unit.core_dist + ret_dist;
-        const double projected_time = projected_dist / speed + static_cast<double>(cur_hover + unit.core_hover) * 2.0;
+        const double projected_time = projected_dist / speed + static_cast<double>(cur_hover + unit.core_hover) +
+            (hover_mode ? 2.0 * (cur_group.size() + 1) : 0.0);
 
         if (projected_time > usable_sec) {
             groups.push_back({
@@ -2059,6 +2051,10 @@ BatterySplitResult split_mission_by_battery(
         const double hover_delay =
             hover_mode ? static_cast<double>(hover_shots + static_cast<int>(transects.size()) * 2) : 0.0;
         const double est_time = total_dist / speed + hover_delay;
+        if (est_time > usable_sec + 1e-6) {
+            out.missions.clear();
+            return out;
+        }
         int cam_shots = 0;
         if (hover_mode) {
             cam_shots = hover_shots + static_cast<int>(transects.size()) * 2;

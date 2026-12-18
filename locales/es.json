@@ -236,7 +236,8 @@
     "batteryAllLabel": "Todas",
     "batteryChipLabel": "Bat {n} ({time})",
     "lblDjiDrone": "Modelo DJI (.kmz)",
-    "btnExportKmz": "DJI .kmz"
+    "btnExportKmz": "DJI .kmz",
+    "batteryExceeded": "Se superó el límite de batería. Revisa el tiempo, la reserva y el origen."
   },
   "planner": {
     "minVertices": "Dibuja al menos 3 vértices para definir el polígono de levantamiento.",

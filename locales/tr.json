@@ -236,7 +236,8 @@
     "batteryAllLabel": "Tümü",
     "batteryChipLabel": "Bat {n} ({time})",
     "lblDjiDrone": "DJI Modeli (.kmz)",
-    "btnExportKmz": "DJI .kmz"
+    "btnExportKmz": "DJI .kmz",
+    "batteryExceeded": "Batarya süresi aşıldı. Dışa aktarmadan önce süreyi, rezervi ve kalkış noktasını kontrol edin."
   },
   "planner": {
     "minVertices": "Tarama alanı için en az 3 köşe noktası çizilmelidir.",

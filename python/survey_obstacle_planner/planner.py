@@ -1870,14 +1870,8 @@ def split_mission_by_battery(
     swap_ctx = _build_swap_obstacle_planner(survey_polygon, obstacles, home, sample_coords, opts.clearance)
 
     raw_transects = [list(tr) for tr in result.transects]
-    if result.approach_points and raw_transects:
-        ap_count = len(result.approach_points)
-        if len(raw_transects[0]) > ap_count:
-            raw_transects[0] = raw_transects[0][ap_count:]
-    if result.departure_points and raw_transects:
-        dp_count = len(result.departure_points)
-        if len(raw_transects[-1]) > dp_count:
-            raw_transects[-1] = raw_transects[-1][:-dp_count]
+    # Home and entry are endpoints. Only intermediate nodes were prepended.
+    raw_transects[0] = raw_transects[0][max(0, len(result.approach_points) - 2):]
 
     units: list[dict] = []
     for tr in raw_transects:
@@ -1889,7 +1883,7 @@ def split_mission_by_battery(
         core = tr[: last_core + 1]
         trailing = tr[last_core + 1 :]
         core_dist = 0.0
-        core_hover = 0
+        core_hover = 2 if hover_mode else 0
         for i, (c, ct) in enumerate(core):
             if ct == CoordType.INTERIOR_HOVER_TRIGGER:
                 core_hover += 1
@@ -1927,7 +1921,7 @@ def split_mission_by_battery(
         ret_dist = _polyline_geo_dist(ret_path) if use_home_legs else 0.0
 
         projected_dist = cur_dist + link_dist + unit["core_dist"] + ret_dist
-        projected_time = projected_dist / speed + (cur_hover + unit["core_hover"]) * 2.0
+        projected_time = projected_dist / speed + cur_hover + unit["core_hover"]
 
         if projected_time > usable_sec:
             groups.append(
@@ -2021,6 +2015,8 @@ def split_mission_by_battery(
 
         hover_delay = float(hover_shots + len(transects) * 2) if hover_mode else 0.0
         est_time = total_dist / speed + hover_delay
+        if est_time > usable_sec + 1e-6:
+            return BatterySplitResult(False, 0, max_sec, res_pct, usable_sec, [])
         if hover_mode:
             cam_shots = hover_shots + len(transects) * 2
         elif trigger_dist > 0.0:
