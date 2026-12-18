@@ -4,6 +4,12 @@ All notable changes to **Survey Obstacle Planner** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-18
+
+- feat: save and restore local projects with undo and redo
+- Transfer editable JSON, keep named snapshots and restore the last IndexedDB draft.
+- Resize the mobile sheet and declutter waypoint labels at low zoom.
+
 ## [0.5.2] - 2026-12-18
 
 - fix: preserve survey coverage and reject over-budget battery splits

@@ -237,7 +237,20 @@
     "batteryChipLabel": "Bat {n} ({time})",
     "lblDjiDrone": "DJI Modeli (.kmz)",
     "btnExportKmz": "DJI .kmz",
-    "batteryExceeded": "Batarya süresi aşıldı. Dışa aktarmadan önce süreyi, rezervi ve kalkış noktasını kontrol edin."
+    "batteryExceeded": "Batarya süresi aşıldı. Dışa aktarmadan önce süreyi, rezervi ve kalkış noktasını kontrol edin.",
+    "projectUndo": "↶ Geri al",
+    "projectRedo": "↷ Yinele",
+    "projectSave": "Kopya kaydet",
+    "projectTitle": "Bu cihazdaki projeler",
+    "projectOpen": "Aç",
+    "projectRemove": "Sil",
+    "projectDownload": "Dosya indir",
+    "projectFile": "Dosya aç",
+    "projectHint": "↻ Değişiklikler bu cihazda saklanır",
+    "projectSaved": "Bu cihaza kaydedildi",
+    "projectLoaded": "Proje açıldı",
+    "projectInvalid": "Geçersiz proje dosyası",
+    "projectUnavailable": "Yerel kayıt yapılamadı. Dosyayı indirin."
   },
   "planner": {
     "minVertices": "Tarama alanı için en az 3 köşe noktası çizilmelidir.",

@@ -237,7 +237,20 @@
     "batteryChipLabel": "Akku {n} ({time})",
     "lblDjiDrone": "DJI-Modell (.kmz)",
     "btnExportKmz": "DJI .kmz",
-    "batteryExceeded": "Akkulimit überschritten. Zeit, Reserve und Startpunkt prüfen."
+    "batteryExceeded": "Akkulimit überschritten. Zeit, Reserve und Startpunkt prüfen.",
+    "projectUndo": "↶ Zurück",
+    "projectRedo": "↷ Wiederholen",
+    "projectSave": "Kopie speichern",
+    "projectTitle": "Lokale Projekte",
+    "projectOpen": "Öffnen",
+    "projectRemove": "Löschen",
+    "projectDownload": "Datei speichern",
+    "projectFile": "Datei öffnen",
+    "projectHint": "↻ Lokale Autospeicherung",
+    "projectSaved": "Lokal gespeichert",
+    "projectLoaded": "Projekt geöffnet",
+    "projectInvalid": "Ungültige Datei",
+    "projectUnavailable": "Speicher nicht verfügbar. Datei herunterladen."
   },
   "planner": {
     "minVertices": "Zeichne mindestens 3 Eckpunkte für das Vermessungspolygon.",

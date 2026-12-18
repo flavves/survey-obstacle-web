@@ -335,3 +335,7 @@ dotnet test csharp/tests/SurveyObstaclePlanner.Tests/SurveyObstaclePlanner.Tests
 ## Lisans
 
 MIT — ayrıntılar için [LICENSE](LICENSE) dosyasına bakın.
+
+### Yerel proje kayıtları (web)
+
+Düzenlemeler tarayıcıdaki IndexedDB alanına kaydedilir. **Bu cihazdaki projeler** menüsünde ↻ ile işaretli son otomatik kaydı açabilir, **Kopya kaydet** ile kalıcı anlık görüntüler oluşturabilir veya düzenlenebilir bir `.survey.json` dosyası indirebilirsiniz. Otomatik kayıt yeni bir düzenlemede değişir. Tarayıcı verileri silinirse yerel kayıtlar da silinir. Ctrl+Z ve Ctrl+Y düzenlemeleri geri alır ve yineler.

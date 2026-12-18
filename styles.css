@@ -2217,3 +2217,23 @@
     margin: 0;
   }
 }
+
+.project-tools { gap: 6px; }
+.project-tools select {
+  width: 100%;
+  margin: 10px 0;
+  padding: 7px;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+.project-tools summary, .project-tools label { cursor: pointer; font-size: .8rem; }
+.project-tools label:focus-within { outline: 2px solid var(--accent-amber); }
+.project-tools small { font-size: .72rem; color: #a9bed5; }
+.chip-btn:disabled { opacity: .5; cursor: default; }
+@media (max-width: 900px) {
+  .panel-header { touch-action: pan-x; }
+  .control-panel:not(.collapsed) { max-block-size: var(--sheet-height, 64dvh); }
+  .project-tools .chip-btn { min-height: 38px; display: inline-flex; align-items: center; }
+}
