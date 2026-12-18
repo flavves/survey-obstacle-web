@@ -1,0 +1,41 @@
+name: SurveyPhone
+options:
+  developmentLanguage: tr
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  SurveyPlanner:
+    path: ..
+targets:
+  SurveyPhone:
+    type: application
+    platform: iOS
+    sources: [App]
+    scheme: {}
+    configFiles:
+      Release: Config/Release.xcconfig
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.batuhanokmen.surveyplanner
+        PRODUCT_NAME: SurveyPhone
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Survey Planner
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Konum düğmesine dokunduğunuzda haritayı bulunduğunuz yere odaklamak için kullanılır.
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+      configs:
+        Release:
+          CODE_SIGN_STYLE: $(SURVEY_CODE_SIGN_STYLE)
+          CODE_SIGN_IDENTITY: $(SURVEY_CODE_SIGN_IDENTITY)
+          "CODE_SIGN_IDENTITY[sdk=iphoneos*]": $(SURVEY_CODE_SIGN_IDENTITY)
+          PROVISIONING_PROFILE_SPECIFIER: $(SURVEY_PROVISIONING_PROFILE_SPECIFIER)
+          DEVELOPMENT_TEAM: $(SURVEY_DEVELOPMENT_TEAM)
+    dependencies:
+      - package: SurveyPlanner
+        product: SurveyPlanner

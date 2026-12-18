@@ -13,7 +13,7 @@
 
 ![Survey Engel Planlayıcı — engelden kaçınan İHA tarama hatları, güvenlik payları ve kaçınma bacakları](https://planner.batuhanokmen.com/og-preview.png)
 
-**Tarayıcı tabanlı web uygulaması** ([planner.batuhanokmen.com](https://planner.batuhanokmen.com/)), **Python kütüphanesi & CLI (`PyPI`)**, **JavaScript / TypeScript paketi (`npm`)**, **Qt bağımsız saf C++20 kütüphanesi (`CMake`)**, **saf güvenli Rust paketi (`rust/`)**, **saf C# / .NET Standard 2.0 kütüphanesi (`csharp/`)** ve **ROS 2 paketi (`ament_python`)** olarak kullanılabilen, İHA tarama (survey) alanlarındaki poligon ve dairesel engellerin etrafından güvenli ve en kısa uçuş rotası üreten açık kaynak planlayıcı.
+**Tarayıcı tabanlı web uygulaması** ([planner.batuhanokmen.com](https://planner.batuhanokmen.com/)), **yerel iPhone uygulaması (`ios/`, iOS 17+ SwiftUI)**, **Python kütüphanesi & CLI (`PyPI`)**, **JavaScript / TypeScript paketi (`npm`)**, **Qt bağımsız saf C++20 kütüphanesi (`CMake`)**, **saf güvenli Rust paketi (`rust/`)**, **saf C# / .NET Standard 2.0 kütüphanesi (`csharp/`)** ve **ROS 2 paketi (`ament_python`)** olarak kullanılabilen, İHA tarama (survey) alanlarındaki poligon ve dairesel engellerin etrafından güvenli ve en kısa uçuş rotası üreten açık kaynak planlayıcı.
 
 Tarama alanınızı ve engellerinizi dünyanın kabul ettiği standart formatlarda (**QGroundControl `.plan`**, **KML 2.2**, **GeoJSON**, **MAVLink WPL 110**) hazırlayın; API, CLI veya tarayıcı üzerinden engelden kaçınan rotayı otomatik en uygun açıyla hesaplayın ve **PX4**, **ArduPilot**, **QGroundControl**, **Mission Planner**, **QGIS**, **Google Earth** ya da **DJI** iş akışlarınıza uygun formatta dışa aktarın.
 
@@ -223,6 +223,18 @@ dotnet run --project csharp/examples/BasicSurvey/BasicSurvey.csproj -c Release
 ```
 
 [GitHub Releases `.nupkg`](https://github.com/flavves/survey-obstacle-web/releases) indirme ve [GitHub Packages (NuGet)](https://github.com/flavves/survey-obstacle-web/packages) kurulum adımları için [`csharp/README.md`](csharp/README.md) dosyasına bakın.
+
+## Yerel iPhone Uygulaması (`ios/`, iOS 17+ SwiftUI)
+
+[`ios/`](ios/) altında **Swift 6**, **SwiftUI**, **MapKit** ve gömülü **JavaScriptCore** ile çalışan çevrimdışı iPhone uygulaması — ana v0.8.0 rota motorunu cihaz içinde çalıştırır; web ile tam `.survey.json` uyumluluğu, KML içe aktarma, çoklu parsel/koridor çizimi, en iyi açı ve rota karşılaştırması, kamera GSD/bindirme hesabı, çoklu batarya bölme ve QGC `.plan` / DJI Pilot 2 `.kmz` / KML / GeoJSON paylaşımı sunar:
+
+```bash
+cd ios
+./scripts/test.sh        # SurveyCore Swift testleri + JavaScriptCore motor köprü testleri
+./scripts/build.sh       # Linux xtool imzasız arm64 IPA (Mac'te ./scripts/xcode.sh)
+```
+
+Xcode, USB cihaz kurulumu (`xtool`) ve public depo TestFlight (`ios-release` environment) kurulumu için [`ios/README.tr.md`](ios/README.tr.md) ([English](ios/README.md)) dosyasına bakın.
 
 ## Web Uygulaması
 

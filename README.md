@@ -13,7 +13,7 @@
 
 ![Survey Obstacle Planner — obstacle-avoiding UAV survey transects, clearance halos, and detour routing](https://planner.batuhanokmen.com/og-preview.png)
 
-**Survey Obstacle Planner** (`survey-obstacle-planner`) is an open-source, deterministic **UAV / drone survey mission planner and multi-format flight-plan converter** that routes parallel survey transects around polygon and circular exclusion obstacles — available as a **zero-backend browser application** ([planner.batuhanokmen.com](https://planner.batuhanokmen.com/)), **Python library & CLI (`PyPI`)**, **JavaScript / TypeScript package (`npm`)**, **pure C++20 Qt-free library (`CMake`)**, **pure safe Rust crate (`rust/`)**, **pure C# / .NET Standard 2.0 library (`csharp/`)**, and **ROS 2 wrapper node (`ament_python`)**.
+**Survey Obstacle Planner** (`survey-obstacle-planner`) is an open-source, deterministic **UAV / drone survey mission planner and multi-format flight-plan converter** that routes parallel survey transects around polygon and circular exclusion obstacles — available as a **zero-backend browser application** ([planner.batuhanokmen.com](https://planner.batuhanokmen.com/)), **native iPhone app (`ios/`, iOS 17+ SwiftUI)**, **Python library & CLI (`PyPI`)**, **JavaScript / TypeScript package (`npm`)**, **pure C++20 Qt-free library (`CMake`)**, **pure safe Rust crate (`rust/`)**, **pure C# / .NET Standard 2.0 library (`csharp/`)**, and **ROS 2 wrapper node (`ament_python`)**.
 
 Design your survey area and no-fly obstacles in any standard GCS or GIS tool (**QGroundControl `.plan`**, **KML 2.2**, **GeoJSON**, **MAVLink WPL 110**), automatically compute the shortest collision-free route (with Visibility Graph + Dijkstra + 2-Opt + automatic optimal grid-angle search), and export ready-to-fly missions for **PX4**, **ArduPilot**, **QGroundControl**, **Mission Planner**, **QGIS**, **Google Earth**, or **DJI** workflows.
 
@@ -282,6 +282,18 @@ string qgcPlan = MissionExporter.ExportQgcPlan(opt.Result, mission);
 ```
 
 See [`csharp/README.md`](https://github.com/flavves/survey-obstacle-web/blob/main/csharp/README.md) for [GitHub Releases `.nupkg`](https://github.com/flavves/survey-obstacle-web/releases) download and [GitHub Packages (NuGet)](https://github.com/flavves/survey-obstacle-web/packages) installation.
+
+## Native iPhone App (`ios/`, iOS 17+ SwiftUI)
+
+Offline-capable iPhone app under [`ios/`](https://github.com/flavves/survey-obstacle-web/tree/main/ios) built with **Swift 6**, **SwiftUI**, **MapKit**, and embedded **JavaScriptCore** running the shared v0.8.0 routing engine on-device — supporting `.survey.json` web project round-trips, KML polygon import, multi-field/corridor drawing, optimal angle & route comparison, camera GSD/overlap calculation, multi-battery splits, and QGC `.plan` / DJI Pilot 2 `.kmz` / KML / GeoJSON sharing:
+
+```bash
+cd ios
+./scripts/test.sh        # SurveyCore Swift tests + JavaScriptCore engine bridge tests
+./scripts/build.sh       # Linux xtool unsigned arm64 IPA (or ./scripts/xcode.sh on macOS)
+```
+
+See [`ios/README.md`](https://github.com/flavves/survey-obstacle-web/blob/main/ios/README.md) ([Türkçe](https://github.com/flavves/survey-obstacle-web/blob/main/ios/README.tr.md)) for Xcode, `xtool` USB device deployment, and TestFlight CI (`ios-release` environment) instructions.
 
 ## Web Application
 
