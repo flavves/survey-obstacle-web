@@ -24,10 +24,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Swift 6
-        uses: swift-actions/setup-swift@v3
-        with:
-          swift-version: "6.0"
+      - name: Verify preinstalled Swift 6 toolchain
+        run: swift --version
 
       - name: Install JavaScriptCore GTK bindings for bridge tests
         run: |
