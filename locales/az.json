@@ -265,7 +265,29 @@
     "invalidGeometry": "Koordinatları və kəsişmələri yoxlayın.",
     "blockedLeg": "Marşrut qadağan zona ilə kəsişir.",
     "missingHome": "Başlanğıc yoxdur. Gediş və dönüş yoxlanılmayıb.",
-    "validationPassed": "2D yoxlama uğurludur"
+    "validationPassed": "2D yoxlama uğurludur",
+    "areasTitle": "Çoxlu sahə və dəhliz",
+    "areaAdd": "+ Sahə əlavə et",
+    "areaRemove": "Son sahəni sil",
+    "areaCount": "{count} sahə",
+    "areaNote": "Ayrı sahələr çəkin. Keçidlər sərhədi aşa bilər.",
+    "corridorWidth": "Dəhlizin eni (m)",
+    "corridorDraw": "Dəhliz çək",
+    "corridorNote": "Sahəni zolaqla əvəz edir. Ən az iki nöqtə çəkin.",
+    "compareTitle": "Marşrutları müqayisə et",
+    "turnTime": "Hər dönüşə əlavə vaxt (san)",
+    "cruisePower": "Uçuş (W)",
+    "turnPower": "Dönüş (W)",
+    "compareNote": "Güc istəyə bağlıdır. Bucaq və 2-Opt üçün sətir seçin. Əlavə vaxt yalnız müqayisə üçündür.",
+    "compareRun": "Alternativləri hesabla",
+    "compareBusy": "Hesablanır…",
+    "compare_distance": "Ən qısa",
+    "compare_time": "Ən sürətli",
+    "compare_turns": "Ən az dönüş",
+    "compare_coverage": "Maksimum əhatə",
+    "compare_balanced": "Tarazlı",
+    "compare_energy": "Ən az enerji",
+    "kmlAreas": "İşarəsiz KML poliqonlarını sahə kimi oxu"
   },
   "planner": {
     "minVertices": "Çəkiliş sahəsi üçün ən azı 3 künc nöqtəsi çəkilməlidir.",
@@ -295,6 +317,7 @@
       "effectiveSurveyArea": "Effektiv Çəkiliş Sahəsi (Kiçildilmiş)",
       "obstaclesFolder": "Maneələr (Qadağan Zonalar)",
       "obstacleItem": "Maneə #{n}"
-    }
+    },
+    "invalidField": "Sahələr ayrı olmalı və boş qalmamalıdır."
   }
 }

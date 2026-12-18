@@ -1204,6 +1204,7 @@
     const kml = { ...FALLBACK_EN_PLANNER.kml, ...(src.kml || {}) };
     return {
       minVertices: src.minVertices || FALLBACK_EN_PLANNER.minVertices,
+      invalidField: src.invalidField || 'Survey areas must be non-empty and separate after inset.',
       insetCollapsed: src.insetCollapsed || FALLBACK_EN_PLANNER.insetCollapsed,
       tooManySegments: src.tooManySegments || FALLBACK_EN_PLANNER.tooManySegments,
       noSafePath: src.noSafePath || FALLBACK_EN_PLANNER.noSafePath,
@@ -1257,6 +1258,83 @@
     return plannerPackCache.get(norm) || plannerPackCache.get('en');
   }
 
+  // Buffer an open centreline. Reject loops that would silently lose a hole.
+  function buildCorridor(points, widthM) {
+    if (!Array.isArray(points) || points.length < 2 || !Number.isFinite(widthM) || widthM <= 0 ||
+        points.some(p => !Number.isFinite(p?.lat) || !Number.isFinite(p.lon) ||
+          Math.abs(p.lat) > 90 || Math.abs(p.lon) > 180)) return null;
+    const proj = makeLocalProjection(points[0]);
+    const line = points.map(p => proj.toLocal(p));
+    let longest = 0, angle = 0;
+    for (let i = 1; i < line.length; i++) {
+      const len = ptDist(line[i - 1], line[i]);
+      if (len < .01) return null;
+      if (len > longest) {
+        longest = len;
+        angle = clampGridAngle90(geoAzimuth(points[i - 1], points[i]));
+      }
+    }
+    const offset = new ClipperLib.ClipperOffset(2, .05 * CLIPPER_SCALE);
+    offset.AddPath(line.map(p => ({ X: Math.round(p.x * CLIPPER_SCALE), Y: Math.round(p.y * CLIPPER_SCALE) })),
+      ClipperLib.JoinType.jtRound, ClipperLib.EndType.etOpenButt);
+    const paths = new ClipperLib.Paths();
+    offset.Execute(paths, widthM * CLIPPER_SCALE / 2);
+    if (paths.length !== 1) return null;
+    const surveyPolygon = new Area2D(paths).rings()[0].map(p => proj.toGeo(p));
+    return { surveyPolygon, options: { gridAngle: Math.round(angle), clipToBoundary: true } };
+  }
+
+  // Compare the same angle candidates under different objectives. Turn overhead
+  // is a user-configurable estimate, independent of the exported cruise speed.
+  function compareSurveyPlans(input, camera = {}, turnSeconds = 2, power = {}) {
+    const opts = input.options || {};
+    const angles = new Set([opts.gridAngle || 0, 0, 15, 30, 45, 60, 75, 90, -15, -30, -45, -60, -75]);
+    const candidates = [];
+    for (const angle of angles) {
+      const options = { ...opts, gridAngle: angle, optimizeOrder: true };
+      const result = planSurvey({ ...input, options });
+      if (!result.ok || !validateMission({ ...input, options, result }).ok) continue;
+      const analysis = analyzeCoverage(result, options, camera, 120);
+      if (!analysis) continue;
+      let turns = 0;
+      const pts = result.waypoints.map(w => w.coord);
+      if (options.homePosition && options.routeApproach) pts.unshift(options.homePosition);
+      if (options.homePosition && options.routeReturn) pts.push(options.homePosition);
+      let heading = null;
+      for (let i = 1; i < pts.length; i++) {
+        if (geoDistance(pts[i-1], pts[i]) < .05) continue;
+        const bearing = geoAzimuth(pts[i-1], pts[i]);
+        if (heading !== null && Math.abs((bearing - heading + 540) % 360 - 180) >= 20) turns++;
+        heading = bearing;
+      }
+      const distance = result.stats.totalDistance;
+      const seconds = result.stats.estimatedTimeSeconds + turns * Math.max(0, Number(turnSeconds) || 0);
+      const energyWh = power.cruise > 0 && power.turn > 0
+        ? (power.cruise * result.stats.estimatedTimeSeconds + power.turn * (seconds - result.stats.estimatedTimeSeconds)) / 3600
+        : null;
+      candidates.push({ result, angle, distance, seconds, turns, energyWh, coverage: analysis.coveragePercent });
+    }
+    if (!candidates.length) return [];
+    const qualified = selectCoverageQualifiedCandidates(candidates, opts);
+    const peak = Math.max(...qualified.map(c => c.coverage));
+    const close = qualified.filter(c => c.coverage >= peak - 1);
+    const minTime = Math.min(...close.map(c => c.seconds));
+    const minTurns = Math.min(...close.map(c => c.turns));
+    const objectives = {
+      distance: c => c.distance,
+      time: c => c.seconds,
+      turns: c => c.turns,
+      coverage: c => -c.coverage,
+      balanced: c => c.seconds / Math.max(1, minTime) + .25 * c.turns / Math.max(1, minTurns) + .1 * (peak - c.coverage),
+    };
+    if (close[0].energyWh !== null) objectives.energy = c => c.energyWh;
+    return Object.entries(objectives).map(([objective, score]) => {
+      const best = [...close].sort((a, b) => score(a) - score(b) || a.distance - b.distance)[0];
+      const { angle, distance, seconds, turns, coverage, energyWh } = best;
+      return { objective, angle, distance, seconds, turns, coverage, energyWh };
+    });
+  }
+
   function planSurvey(input) {
     const surveyPolygon = input.surveyPolygon || [];
     const obstacles = input.obstacles || [];
@@ -1305,11 +1383,28 @@
     const origin = surveyPolygon[0];
     const proj = makeLocalProjection(origin);
     const localRawSurveyPoly = surveyPolygon.map((c) => proj.toLocal(c));
-    const rawSurveyAreaSqM = Area2D.fromPolygon(localRawSurveyPoly).totalAreaSqMeters();
+    let rawSurveyAreaSqM = Area2D.fromPolygon(localRawSurveyPoly).totalAreaSqMeters();
 
     // Apply uniform boundary inset + optional per-vertex shrink/expand offsets
     const adjusted = computeAdjustedSurveyArea(localRawSurveyPoly, opts.boundaryInset, opts.vertexOffsets);
-    const surveyArea = adjusted.area;
+    let surveyArea = adjusted.area;
+    const extra = opts.additionalPolygons || [];
+    const fields = [surveyArea];
+    let invalidField = false;
+    for (const polygon of extra) {
+      if (!Array.isArray(polygon) || polygon.length < 3 ||
+          polygon.some(p => !Number.isFinite(p?.lat) || !Number.isFinite(p.lon) ||
+            Math.abs(p.lat) > 90 || Math.abs(p.lon) > 180)) {
+        invalidField = true;
+        break;
+      }
+      const local = polygon.map(c => proj.toLocal(c));
+      rawSurveyAreaSqM += Area2D.fromPolygon(local).totalAreaSqMeters();
+      const field = computeAdjustedSurveyArea(local, opts.boundaryInset).area;
+      if (field.isEmpty() || surveyArea.intersects(field)) { invalidField = true; break; }
+      fields.push(field);
+      surveyArea = surveyArea.united(field);
+    }
     const effectiveSurveyRingsGeo = surveyArea.rings().map((ring) => ring.map((pt) => proj.toGeo(pt)));
     const adjustedVerticesGeo = adjusted.adjustedVertices.map((pt) => proj.toGeo(pt));
 
@@ -1320,11 +1415,11 @@
         ? opts.startVertexIndex
         : null;
 
-    if (surveyArea.isEmpty() || effectiveSurveyRingsGeo.length === 0) {
+    if (invalidField || adjusted.area.isEmpty() || effectiveSurveyRingsGeo.length === 0) {
       return {
         ok: false,
-        errorCode: 'insetCollapsed',
-        error: msg.insetCollapsed,
+        errorCode: invalidField ? 'invalidField' : 'insetCollapsed',
+        error: invalidField ? msg.invalidField : msg.insetCollapsed,
         obstacleAvoidanceActive: false,
         transects: [],
         waypoints: [],
@@ -1344,7 +1439,7 @@
     // Choose polygon ring for base transect generation (largest outer ring when adjusted)
     let effectiveLocalPolygon = localRawSurveyPoly;
     if (adjusted.isAdjusted) {
-      const rings = surveyArea.rings();
+      const rings = adjusted.area.rings();
       let bestRing = rings[0];
       let bestArea = Math.abs(computePolygonSignedArea(bestRing));
       for (let i = 1; i < rings.length; ++i) {
@@ -1365,12 +1460,28 @@
         : null;
 
     // Phase 1: Base grid transects (primary + optional refly 90)
-    let transects = buildSinglePolygonTransects(effectiveLocalPolygon, opts, proj, false, [], startTargetCoord);
-    if (opts.refly90Degrees && transects.length > 0) {
-      const reflyTransects = buildSinglePolygonTransects(effectiveLocalPolygon, opts, proj, true, transects, null);
-      transects = transects.concat(reflyTransects);
+    let transects = [];
+    const separateFields = fields.length > 1;
+    const clipAll = separateFields || opts.clipToBoundary;
+    if (!clipAll) {
+      transects = buildSinglePolygonTransects(effectiveLocalPolygon, opts, proj, false, [], startTargetCoord);
+      if (opts.refly90Degrees && transects.length > 0) {
+        transects = transects.concat(buildSinglePolygonTransects(effectiveLocalPolygon, opts, proj, true, transects, null));
+      }
+    } else {
+      // Each field gets its own grid origin. Keep every disconnected inset island.
+      for (const field of fields) {
+        for (const ring of field.rings()) {
+          if (computePolygonSignedArea(ring) <= 0) continue;
+          const first = !transects.length;
+          const primary = buildSinglePolygonTransects(ring, opts, proj, false, [], first ? startTargetCoord : null);
+          transects.push(...primary);
+          if (opts.refly90Degrees && primary.length) {
+            transects.push(...buildSinglePolygonTransects(ring, opts, proj, true, primary, null));
+          }
+        }
+      }
     }
-
     const activeExclusionObstacles = obstacles.filter((obs) => !obs.inclusion);
     const turnaround = Math.max(0, Number(opts.turnaroundDistance) || 0);
     const flightArea = surveyArea.expanded(turnaround);
@@ -1388,12 +1499,20 @@
     let unoptimizedDistance = null;
 
     // Phase 2: _avoidObstacles()
-    if (transects.length > 0 && !obstacleArea.isEmpty() && obstacleArea.intersects(flightArea)) {
-      obstacleAvoidanceActive = true;
+    if (clipAll || (transects.length > 0 && !obstacleArea.isEmpty() && obstacleArea.intersects(flightArea))) {
+      obstacleAvoidanceActive = !obstacleArea.isEmpty();
       const coverageArea = surveyArea.subtracted(obstacleArea);
       const routingArea = flightArea.subtracted(obstacleArea);
       const coveragePlanner = new SurveyPathPlanner(coverageArea);
-      const routingPlanner = new SurveyPathPlanner(routingArea);
+      const extensionPlanner = new SurveyPathPlanner(routingArea);
+      let routingPlanner = extensionPlanner;
+      if (separateFields) {
+        // Travel between parcels may leave them. Exclusions still apply.
+        const a = flightArea.boundingRect(), b = obstacleArea.boundingRect() || a;
+        const transit = Area2D.fromRect(Math.min(a.left, b.left) - 10, Math.min(a.top, b.top) - 10,
+          Math.max(a.right, b.right) + 10, Math.max(a.bottom, b.bottom) + 10);
+        routingPlanner = new SurveyPathPlanner(transit.subtracted(obstacleArea));
+      }
 
       let segments = [];
       for (const transect of transects) {
@@ -1410,11 +1529,11 @@
             const covLen = lineLen(coverage);
             if (covLen > GEOMETRY_TOLERANCE) {
               const ext = ptScale(ptSub(coverage.p2, coverage.p1), turnaround / covLen);
-              const before = routingPlanner.clip({ p1: ptSub(coverage.p1, ext), p2: coverage.p1 });
+              const before = extensionPlanner.clip({ p1: ptSub(coverage.p1, ext), p2: coverage.p1 });
               if (before.length > 0 && ptDist(before[before.length - 1].p2, coverage.p1) < GEOMETRY_TOLERANCE) {
                 flight.p1 = before[before.length - 1].p1;
               }
-              const after = routingPlanner.clip({ p1: coverage.p2, p2: ptAdd(coverage.p2, ext) });
+              const after = extensionPlanner.clip({ p1: coverage.p2, p2: ptAdd(coverage.p2, ext) });
               if (after.length > 0 && ptDist(after[0].p1, coverage.p2) < GEOMETRY_TOLERANCE) {
                 flight.p2 = after[0].p2;
               }
@@ -1432,6 +1551,10 @@
       }
 
       if (!obstacleError) {
+        if (clipAll && fields.some(field => !segments.some(seg => field.contains(linePointAt(seg.coverage, .5))))) {
+          obstacleErrorCode = 'noAreaLeft';
+          obstacleError = msg.noAreaLeft;
+        }
         // Measure unoptimized distance for UI comparison when 2-opt is enabled
         if (!opts.flyAlternateTransects && opts.optimizeOrder && segments.length >= 4) {
           let rawDist = 0;
@@ -2195,11 +2318,13 @@
     }
 
     // 5. Survey Area Polygon (and effective inset boundary if adjusted)
-    if (surveyPolygon && surveyPolygon.length >= 3) {
-      const closed = [...surveyPolygon, surveyPolygon[0]].map((c) => formatKmlCoord(c, 0)).join(' ');
+    for (const polygon of [surveyPolygon, ...(options.additionalPolygons || [])]) {
+      if (!polygon || polygon.length < 3) continue;
+      const closed = [...polygon, polygon[0]].map((c) => formatKmlCoord(c, 0)).join(' ');
       lines.push('    <Placemark>');
       lines.push(`      <name>${escapeXml(kmlText.surveyArea)}</name>`);
       lines.push('      <styleUrl>#surveyAreaStyle</styleUrl>');
+      lines.push('      <ExtendedData><Data name="surveyPlannerRole"><value>survey</value></Data></ExtendedData>');
       lines.push('      <Polygon>');
       lines.push('        <tessellate>1</tessellate>');
       lines.push('        <outerBoundaryIs><LinearRing>');
@@ -2216,6 +2341,7 @@
         lines.push('    <Placemark>');
         lines.push(`      <name>${escapeXml(kmlText.effectiveSurveyArea)}</name>`);
         lines.push('      <styleUrl>#clearanceStyle</styleUrl>');
+        lines.push('      <ExtendedData><Data name="surveyPlannerRole"><value>preview</value></Data></ExtendedData>');
         lines.push('      <Polygon>');
         lines.push('        <tessellate>1</tessellate>');
         lines.push('        <outerBoundaryIs><LinearRing>');
@@ -2241,6 +2367,7 @@
         lines.push('      <Placemark>');
         lines.push(`        <name>${escapeXml(obs.name || kmlText.obstacleItem(idx + 1))}</name>`);
         lines.push('        <styleUrl>#obstacleStyle</styleUrl>');
+        lines.push('        <ExtendedData><Data name="surveyPlannerRole"><value>obstacle</value></Data></ExtendedData>');
         lines.push('        <Polygon>');
         lines.push('          <tessellate>1</tessellate>');
         lines.push('          <outerBoundaryIs><LinearRing>');
@@ -2363,13 +2490,14 @@
 
   function exportToGeoJSON({ surveyPolygon, obstacles = [], options = {}, result }) {
     const features = [];
-    if (surveyPolygon && surveyPolygon.length >= 3) {
+    for (const polygon of [surveyPolygon, ...(options.additionalPolygons || [])]) {
+      if (!polygon || polygon.length < 3) continue;
       features.push({
         type: 'Feature',
         properties: { role: 'surveyArea' },
         geometry: {
           type: 'Polygon',
-          coordinates: [[...surveyPolygon, surveyPolygon[0]].map((c) => [c.lon, c.lat])],
+          coordinates: [[...polygon, polygon[0]].map((c) => [c.lon, c.lat])],
         },
       });
     }
@@ -2881,7 +3009,7 @@
         !Number.isFinite(result.stats.estimatedTimeSeconds) || !result.stats.coverageDistance ||
         !(Number(options.altitude ?? 30) > 0) || !(Number(options.speed ?? 5) > 0)) errors.add('invalidRoute');
     if (!options.homePosition) warnings.add('missingHome');
-    const rings = [surveyPolygon, ...obstacles.filter(o => o.type === 'polygon').map(o => o.vertices)];
+    const rings = [surveyPolygon, ...(options.additionalPolygons || []), ...obstacles.filter(o => o.type === 'polygon').map(o => o.vertices)];
     if (rings.some(r => !Array.isArray(r) || r.length < 3 || !r.every(point)) ||
         (options.homePosition && !point(options.homePosition)) ||
         result?.waypoints?.some(w => !point(w.coord) || !Number.isFinite(w.altitude) || w.altitude <= 0) ||
@@ -3740,6 +3868,8 @@
     SurveyPathPlanner,
     planSurvey,
     findOptimalSurveyPlan,
+    buildCorridor,
+    compareSurveyPlans,
     analyzeCoverage,
     validateMission,
     computeCameraFootprint,

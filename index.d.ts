@@ -62,6 +62,8 @@ export interface CircleObstacle {
 export type Obstacle = PolygonObstacle | CircleObstacle;
 
 export interface SurveyOptions {
+  additionalPolygons?: GeoPoint[][];
+  clipToBoundary?: boolean;
   lang?: string;
   gridAngle?: number;
   spacing?: number;
@@ -206,6 +208,18 @@ export interface CameraFootprint {
   spacing: number;
   triggerDistance: number;
 }
+
+export function buildCorridor(points: GeoPoint[], widthM: number): {surveyPolygon: GeoPoint[]; options: SurveyOptions} | null;
+export interface SurveyAlternative {
+  objective: 'distance' | 'time' | 'turns' | 'coverage' | 'balanced' | 'energy';
+  energyWh: number | null;
+  angle: number;
+  distance: number;
+  seconds: number;
+  turns: number;
+  coverage: number;
+}
+export function compareSurveyPlans(input: PlanSurveyInput, camera?: CameraFootprintInput, turnSeconds?: number, power?: {cruise: number; turn: number}): SurveyAlternative[];
 
 export interface CoverageAnalysis {
   rows: number;
@@ -403,6 +417,8 @@ declare const SurveyObstaclePlanner: {
   SurveyPathPlanner: typeof SurveyPathPlanner;
   planSurvey: typeof planSurvey;
   findOptimalSurveyPlan: typeof findOptimalSurveyPlan;
+  buildCorridor: typeof buildCorridor;
+  compareSurveyPlans: typeof compareSurveyPlans;
   analyzeCoverage: typeof analyzeCoverage;
   validateMission: typeof validateMission;
   buildZipStore: typeof buildZipStore;

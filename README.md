@@ -407,3 +407,24 @@ For offline browser regression tests, install Playwright and Chromium and run `n
 Use `analyzeCoverage(result, options, camera)` for estimated coverage, missed square metres, shot rectangles and a north-first hit grid. Cells outside the adjusted target or inside buffered exclusions have value -1. The model assumes flat ground, nadir images, width across track and distance triggers starting at each survey entry, or the actual planned hover stops. Counts do not guarantee image overlap. The web app draws at most 500 outlines and computes the raster for up to 30,000 photos. A selected battery is evaluated against the whole target. **Reduce gaps** tries three spacing settings and applies an improvement if found.
 
 `validateMission({surveyPolygon, obstacles, options, result})` checks basic coordinates, crossing edges, survey entry/exit and the 2D route against exclusions. Web export is blocked for errors. Terrain, vehicle dynamics, airspace and actual camera orientation remain outside the model. Review exported missions in the target software before flight.
+
+### Multiple fields, corridors and route comparison (v0.8.0)
+
+These new planning tools are available in the web app and the JavaScript/TypeScript package. Python, Rust, C++ and C# share the release number and retain their existing planning APIs.
+
+- Draw separate parcels under **Multiple areas and corridors**. Travel between parcels may leave field boundaries, so mark all exclusions. Camera triggers are disabled on inter-field transit. Select the KML import option to treat unmarked outer polygons as survey areas. Otherwise only the first is a survey area. Inner rings remain exclusions.
+- Set the full width, draw a centreline and finish to replace the current survey with an editable buffered strip. Home and obstacles are retained. The initial grid follows the longest segment and straight transects are clipped to the strip. Review coverage at bends.
+- **Compare routes** evaluates the current angle and a 15° grid. It applies the distance-based coverage guard and compares candidates within one percentage point of the best sampled coverage. A heading change of at least 20° counts as a turn. The optional energy model applies cruise watts to the base time and turn watts to the added turn time. Turn overhead applies only to the comparison. Review battery limits after applying a row.
+
+```js
+import { buildCorridor, planSurvey, compareSurveyPlans } from 'survey-obstacle-planner';
+
+const strip = buildCorridor([{lat: 39, lon: 32}, {lat: 39.003, lon: 32.002}], 60);
+if (strip) {
+  const input = { ...strip, options: { ...strip.options, spacing: 12, triggerDistance: 8 } };
+  const result = planSurvey(input);
+  if (result.ok) console.table(compareSurveyPlans(input, { preset: 'mavic3e' }));
+}
+```
+
+For a multi-field mission, pass the primary polygon as `surveyPolygon` and the other rings as `options.additionalPolygons`. Reuse these options for validation and export.

@@ -265,7 +265,29 @@
     "invalidGeometry": "Revisa coordenadas y cruces.",
     "blockedLeg": "La ruta cruza una exclusión.",
     "missingHome": "Sin origen. Ida y vuelta sin verificar.",
-    "validationPassed": "Ruta 2D verificada"
+    "validationPassed": "Ruta 2D verificada",
+    "areasTitle": "Áreas y corredores",
+    "areaAdd": "+ Añadir área",
+    "areaRemove": "Eliminar última",
+    "areaCount": "{count} áreas",
+    "areaNote": "Dibuja áreas separadas. El tránsito puede salir de sus límites.",
+    "corridorWidth": "Ancho del corredor (m)",
+    "corridorDraw": "Dibujar corredor",
+    "corridorNote": "Sustituye el área por una franja editable. Traza un eje con dos puntos o más.",
+    "compareTitle": "Comparar rutas",
+    "turnTime": "Segundos por giro",
+    "cruisePower": "Crucero (W)",
+    "turnPower": "Giro (W)",
+    "compareNote": "Potencia opcional. Elige una fila para aplicar ángulo y 2-Opt. Tiempo extra solo para comparar.",
+    "compareRun": "Calcular alternativas",
+    "compareBusy": "Calculando…",
+    "compare_distance": "Más corta",
+    "compare_time": "Más rápida",
+    "compare_turns": "Menos giros",
+    "compare_coverage": "Mayor cobertura",
+    "compare_balanced": "Equilibrada",
+    "compare_energy": "Menor consumo",
+    "kmlAreas": "Importar polígonos KML sin etiqueta como áreas"
   },
   "planner": {
     "minVertices": "Dibuja al menos 3 vértices para definir el polígono de levantamiento.",
@@ -295,6 +317,7 @@
       "effectiveSurveyArea": "Área efectiva de levantamiento (Margen)",
       "obstaclesFolder": "Obstáculos (Zonas de exclusión)",
       "obstacleItem": "Obstáculo #{n}"
-    }
+    },
+    "invalidField": "Las áreas deben estar separadas y no vacías."
   }
 }

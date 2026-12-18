@@ -4,6 +4,13 @@ All notable changes to **Survey Obstacle Planner** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-18
+
+- feat: plan multiple fields and corridors and compare route objectives
+- Draw and edit separate survey areas. Keep camera triggers off during inter-field transit and preserve area roles in KML.
+- Create buffered strips from a centreline. Compare sampled angles by distance, time, turns, coverage, balance and optional power estimates.
+- New planning features are available in the web app and JavaScript/TypeScript package.
+
 ## [0.7.0] - 2026-12-18
 
 - feat: map estimated photo coverage and validate 2D missions

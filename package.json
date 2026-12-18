@@ -1,6 +1,6 @@
 {
   "name": "survey-obstacle-planner",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Obstacle-avoiding UAV/drone survey mission planner (Visibility Graph + Dijkstra + 2-Opt + Auto-Angle + GSD + Multi-Battery) with QGC .plan, DJI Pilot 2 .kmz (WPML), KML, and GeoJSON export.",
   "homepage": "https://planner.batuhanokmen.com/",
   "repository": {

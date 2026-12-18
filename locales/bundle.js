@@ -322,7 +322,29 @@
         "invalidGeometry": "Check coordinates and crossing edges.",
         "blockedLeg": "Route intersects an exclusion.",
         "missingHome": "Home is unset. Approach and return are unverified.",
-        "validationPassed": "2D route checks passed"
+        "validationPassed": "2D route checks passed",
+        "areasTitle": "Multiple areas and corridors",
+        "areaAdd": "+ Add area",
+        "areaRemove": "Remove last area",
+        "areaCount": "{count} survey areas",
+        "areaNote": "Use separate polygons. Transit may leave their boundaries.",
+        "corridorWidth": "Full corridor width (m)",
+        "corridorDraw": "Draw corridor",
+        "corridorNote": "Replaces the survey with an editable strip. Draw a centreline with at least two points.",
+        "compareTitle": "Compare routes",
+        "turnTime": "Extra seconds per turn",
+        "cruisePower": "Cruise (W)",
+        "turnPower": "Turn (W)",
+        "compareNote": "Power is optional. Select a row to apply its angle and 2-Opt. Turn costs are for comparison only.",
+        "compareRun": "Calculate alternatives",
+        "compareBusy": "Calculating…",
+        "compare_distance": "Shortest",
+        "compare_time": "Fastest",
+        "compare_turns": "Fewest turns",
+        "compare_coverage": "Most coverage",
+        "compare_balanced": "Balanced",
+        "compare_energy": "Least energy",
+        "kmlAreas": "Import unmarked KML polygons as survey areas"
       },
       "planner": {
         "minVertices": "Draw at least 3 vertices to define the survey polygon.",
@@ -352,7 +374,8 @@
           "effectiveSurveyArea": "Effective Survey Area (Inset)",
           "obstaclesFolder": "Obstacles (Exclusion Fences)",
           "obstacleItem": "Obstacle #{n}"
-        }
+        },
+        "invalidField": "Survey areas must remain separate and non-empty after inset."
       }
     },
     "tr": {
@@ -622,7 +645,29 @@
         "invalidGeometry": "Koordinatları ve kesişen kenarları kontrol edin.",
         "blockedLeg": "Rota yasaklı alanla kesişiyor.",
         "missingHome": "Kalkış noktası yok. Gidiş ve dönüş doğrulanmadı.",
-        "validationPassed": "2B rota kontrolleri geçti"
+        "validationPassed": "2B rota kontrolleri geçti",
+        "areasTitle": "Çoklu alan ve koridor",
+        "areaAdd": "+ Alan ekle",
+        "areaRemove": "Son alanı kaldır",
+        "areaCount": "{count} tarama alanı",
+        "areaNote": "Ayrı poligonlar çizin. Geçişler alan sınırlarının dışına çıkabilir.",
+        "corridorWidth": "Toplam koridor genişliği (m)",
+        "corridorDraw": "Koridor çiz",
+        "corridorNote": "Tarama alanını düzenlenebilir bir şeritle değiştirir. En az iki noktayla merkez hattını çizin.",
+        "compareTitle": "Rotaları karşılaştır",
+        "turnTime": "Dönüş başına ek süre (sn)",
+        "cruisePower": "Seyir (W)",
+        "turnPower": "Dönüş (W)",
+        "compareNote": "Güç isteğe bağlıdır. Açı ve 2-Opt için bir satır seçin. Ek dönüş süresi yalnızca kıyasta kullanılır.",
+        "compareRun": "Alternatifleri hesapla",
+        "compareBusy": "Hesaplanıyor…",
+        "compare_distance": "En kısa",
+        "compare_time": "En hızlı",
+        "compare_turns": "En az dönüş",
+        "compare_coverage": "En fazla kapsama",
+        "compare_balanced": "Dengeli",
+        "compare_energy": "En az enerji",
+        "kmlAreas": "Etiketsiz KML poligonlarını tarama alanı olarak al"
       },
       "planner": {
         "minVertices": "Tarama alanı için en az 3 köşe noktası çizilmelidir.",
@@ -652,7 +697,8 @@
           "effectiveSurveyArea": "Etkin Tarama Alanı (Küçültülmüş)",
           "obstaclesFolder": "Engeller (Exclusion Fences)",
           "obstacleItem": "Engel #{n}"
-        }
+        },
+        "invalidField": "Kenar payı uygulandıktan sonra alanlar ayrı kalmalı ve boş olmamalı."
       }
     },
     "es": {
@@ -922,7 +968,29 @@
         "invalidGeometry": "Revisa coordenadas y cruces.",
         "blockedLeg": "La ruta cruza una exclusión.",
         "missingHome": "Sin origen. Ida y vuelta sin verificar.",
-        "validationPassed": "Ruta 2D verificada"
+        "validationPassed": "Ruta 2D verificada",
+        "areasTitle": "Áreas y corredores",
+        "areaAdd": "+ Añadir área",
+        "areaRemove": "Eliminar última",
+        "areaCount": "{count} áreas",
+        "areaNote": "Dibuja áreas separadas. El tránsito puede salir de sus límites.",
+        "corridorWidth": "Ancho del corredor (m)",
+        "corridorDraw": "Dibujar corredor",
+        "corridorNote": "Sustituye el área por una franja editable. Traza un eje con dos puntos o más.",
+        "compareTitle": "Comparar rutas",
+        "turnTime": "Segundos por giro",
+        "cruisePower": "Crucero (W)",
+        "turnPower": "Giro (W)",
+        "compareNote": "Potencia opcional. Elige una fila para aplicar ángulo y 2-Opt. Tiempo extra solo para comparar.",
+        "compareRun": "Calcular alternativas",
+        "compareBusy": "Calculando…",
+        "compare_distance": "Más corta",
+        "compare_time": "Más rápida",
+        "compare_turns": "Menos giros",
+        "compare_coverage": "Mayor cobertura",
+        "compare_balanced": "Equilibrada",
+        "compare_energy": "Menor consumo",
+        "kmlAreas": "Importar polígonos KML sin etiqueta como áreas"
       },
       "planner": {
         "minVertices": "Dibuja al menos 3 vértices para definir el polígono de levantamiento.",
@@ -952,7 +1020,8 @@
           "effectiveSurveyArea": "Área efectiva de levantamiento (Margen)",
           "obstaclesFolder": "Obstáculos (Zonas de exclusión)",
           "obstacleItem": "Obstáculo #{n}"
-        }
+        },
+        "invalidField": "Las áreas deben estar separadas y no vacías."
       }
     },
     "fr": {
@@ -1222,7 +1291,29 @@
         "invalidGeometry": "Vérifiez les coordonnées et intersections.",
         "blockedLeg": "La route traverse une exclusion.",
         "missingHome": "Départ absent. Aller et retour non vérifiés.",
-        "validationPassed": "Trajet 2D vérifié"
+        "validationPassed": "Trajet 2D vérifié",
+        "areasTitle": "Zones et corridors",
+        "areaAdd": "+ Ajouter une zone",
+        "areaRemove": "Supprimer la dernière",
+        "areaCount": "{count} zones",
+        "areaNote": "Tracez des zones séparées. Le transit peut sortir des limites.",
+        "corridorWidth": "Largeur du corridor (m)",
+        "corridorDraw": "Tracer un corridor",
+        "corridorNote": "Remplace la zone par une bande modifiable. Tracez un axe de deux points ou plus.",
+        "compareTitle": "Comparer les trajets",
+        "turnTime": "Secondes par virage",
+        "cruisePower": "Croisière (W)",
+        "turnPower": "Virage (W)",
+        "compareNote": "Puissance facultative. Choisissez une ligne pour appliquer angle et 2-Opt. Temps supplémentaire réservé à la comparaison.",
+        "compareRun": "Calculer les variantes",
+        "compareBusy": "Calcul…",
+        "compare_distance": "Plus court",
+        "compare_time": "Plus rapide",
+        "compare_turns": "Moins de virages",
+        "compare_coverage": "Meilleure couverture",
+        "compare_balanced": "Équilibré",
+        "compare_energy": "Énergie minimale",
+        "kmlAreas": "Importer les polygones KML non marqués comme zones"
       },
       "planner": {
         "minVertices": "Dessinez au moins 3 sommets pour définir la zone de levé.",
@@ -1252,7 +1343,8 @@
           "effectiveSurveyArea": "Zone de levé effective (Marge)",
           "obstaclesFolder": "Obstacles (Zones d'exclusion)",
           "obstacleItem": "Obstacle #{n}"
-        }
+        },
+        "invalidField": "Les zones doivent rester séparées et non vides."
       }
     },
     "az": {
@@ -1522,7 +1614,29 @@
         "invalidGeometry": "Koordinatları və kəsişmələri yoxlayın.",
         "blockedLeg": "Marşrut qadağan zona ilə kəsişir.",
         "missingHome": "Başlanğıc yoxdur. Gediş və dönüş yoxlanılmayıb.",
-        "validationPassed": "2D yoxlama uğurludur"
+        "validationPassed": "2D yoxlama uğurludur",
+        "areasTitle": "Çoxlu sahə və dəhliz",
+        "areaAdd": "+ Sahə əlavə et",
+        "areaRemove": "Son sahəni sil",
+        "areaCount": "{count} sahə",
+        "areaNote": "Ayrı sahələr çəkin. Keçidlər sərhədi aşa bilər.",
+        "corridorWidth": "Dəhlizin eni (m)",
+        "corridorDraw": "Dəhliz çək",
+        "corridorNote": "Sahəni zolaqla əvəz edir. Ən az iki nöqtə çəkin.",
+        "compareTitle": "Marşrutları müqayisə et",
+        "turnTime": "Hər dönüşə əlavə vaxt (san)",
+        "cruisePower": "Uçuş (W)",
+        "turnPower": "Dönüş (W)",
+        "compareNote": "Güc istəyə bağlıdır. Bucaq və 2-Opt üçün sətir seçin. Əlavə vaxt yalnız müqayisə üçündür.",
+        "compareRun": "Alternativləri hesabla",
+        "compareBusy": "Hesablanır…",
+        "compare_distance": "Ən qısa",
+        "compare_time": "Ən sürətli",
+        "compare_turns": "Ən az dönüş",
+        "compare_coverage": "Maksimum əhatə",
+        "compare_balanced": "Tarazlı",
+        "compare_energy": "Ən az enerji",
+        "kmlAreas": "İşarəsiz KML poliqonlarını sahə kimi oxu"
       },
       "planner": {
         "minVertices": "Çəkiliş sahəsi üçün ən azı 3 künc nöqtəsi çəkilməlidir.",
@@ -1552,7 +1666,8 @@
           "effectiveSurveyArea": "Effektiv Çəkiliş Sahəsi (Kiçildilmiş)",
           "obstaclesFolder": "Maneələr (Qadağan Zonalar)",
           "obstacleItem": "Maneə #{n}"
-        }
+        },
+        "invalidField": "Sahələr ayrı olmalı və boş qalmamalıdır."
       }
     },
     "de": {
@@ -1822,7 +1937,29 @@
         "invalidGeometry": "Koordinaten und Schnittpunkte prüfen.",
         "blockedLeg": "Route kreuzt Sperrzone.",
         "missingHome": "Start fehlt. An- und Rückflug ungeprüft.",
-        "validationPassed": "2D-Routenprüfung bestanden"
+        "validationPassed": "2D-Routenprüfung bestanden",
+        "areasTitle": "Flächen und Korridore",
+        "areaAdd": "+ Fläche",
+        "areaRemove": "Letzte entfernen",
+        "areaCount": "{count} Flächen",
+        "areaNote": "Getrennte Flächen zeichnen. Übergänge können außerhalb liegen.",
+        "corridorWidth": "Korridorbreite (m)",
+        "corridorDraw": "Korridor zeichnen",
+        "corridorNote": "Ersetzt die Fläche durch einen Streifen. Mittellinie mit mindestens zwei Punkten zeichnen.",
+        "compareTitle": "Routen vergleichen",
+        "turnTime": "Zusatzzeit je Kurve (s)",
+        "cruisePower": "Flug (W)",
+        "turnPower": "Kurve (W)",
+        "compareNote": "Leistung optional. Zeile für Winkel und 2-Opt wählen. Zusatzzeit nur zum Vergleich.",
+        "compareRun": "Alternativen berechnen",
+        "compareBusy": "Berechnung…",
+        "compare_distance": "Kürzeste",
+        "compare_time": "Schnellste",
+        "compare_turns": "Wenigste Kurven",
+        "compare_coverage": "Beste Abdeckung",
+        "compare_balanced": "Ausgewogen",
+        "compare_energy": "Wenigste Energie",
+        "kmlAreas": "Unmarkierte KML-Polygone als Flächen lesen"
       },
       "planner": {
         "minVertices": "Zeichne mindestens 3 Eckpunkte für das Vermessungspolygon.",
@@ -1852,7 +1989,8 @@
           "effectiveSurveyArea": "Effektiver Vermessungsbereich (Einzug)",
           "obstaclesFolder": "Hindernisse (Sperrzonen)",
           "obstacleItem": "Hindernis #{n}"
-        }
+        },
+        "invalidField": "Flächen müssen getrennt und nicht leer sein."
       }
     }
   }

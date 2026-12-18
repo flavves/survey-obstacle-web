@@ -815,3 +815,68 @@ test('validation flags self intersections, missing Home and obstacles added afte
   const obstacles = [{type:'circle', center, radius:15}];
   assert.ok(planner.validateMission({...input, obstacles}).errors.includes('blockedLeg'));
 });
+
+test('multi-field survey keeps coverage inside separate fields and detours between them', () => {
+  const { origin } = makeSquareField();
+  const proj = makeLocalProjection(origin);
+  const surveyPolygon = localRectToGeo(origin, 0, 0, 90, 90);
+  const second = localRectToGeo(origin, 150, 0, 90, 90);
+  const center = proj.toGeo({ x: 120, y: 45 });
+  const obstacles = [{ type: 'circle', center, radius: 22 }];
+  const options = { additionalPolygons: [second], gridAngle: 90, spacing: 12, clearance: 2,
+    triggerDistance: 12, homePosition: origin, routeApproach: true, routeReturn: true };
+  const input = {surveyPolygon, obstacles, options};
+  const result = planSurvey(input);
+  assert.ok(result.ok);
+  assert.equal(result.effectiveSurveyRingsGeo.length, 2);
+  assert.ok(Math.abs(result.stats.surveyAreaSqM - 16200) < 1);
+  const seen = new Set();
+  for (const [p,q] of result.coverageSegments) {
+    const x = proj.toLocal(p).x, y = proj.toLocal(q).x;
+    assert.ok(Math.max(x,y) < 91 || Math.min(x,y) > 149);
+    seen.add(x > 120);
+  }
+  assert.equal(seen.size, 2);
+  assertAllSegmentsClearCircle(result.waypoints, center, 22, 1.9);
+  assert.ok(planner.validateMission({...input, result}).ok);
+  const json = JSON.parse(planner.exportToGeoJSON({...input, result}));
+  assert.equal(json.features.filter(f => f.properties.role === 'surveyArea').length, 2);
+  assert.equal((planner.exportToKML({...input, result}).match(/<styleUrl>#surveyAreaStyle/g) || []).length, 2);
+  assert.equal(planSurvey({...input, options:{ additionalPolygons:[surveyPolygon] }}).errorCode, 'invalidField');
+  const split = planner.splitMissionByBattery({...input, result, maxFlightTimeSec: 240});
+  assert.ok(split.ok);
+  assert.deepEqual(split.missions.flatMap(m => m.coverageSegments), result.coverageSegments);
+});
+
+test('corridor buffering and clipping keep transects in a bent strip', () => {
+  const { origin } = makeSquareField();
+  const proj = makeLocalProjection(origin);
+  const path = [[0,0],[150,0],[150,200]].map(([x,y]) => proj.toGeo({x,y}));
+  assert.equal(planner.buildCorridor([origin, origin], 40), null);
+  const strip = planner.buildCorridor(path, 40);
+  assert.ok(strip.surveyPolygon.length > 4);
+  strip.options.gridAngle = 45;
+  const result = planSurvey(strip);
+  assert.ok(result.ok);
+  assert.ok(result.stats.surveyAreaSqM > 13500 && result.stats.surveyAreaSqM < 14100);
+  for (const [a,b] of result.coverageSegments) {
+    const p = proj.toLocal(a), q = proj.toLocal(b);
+    for (let i = 0; i <= 10; i++) {
+      const x = p.x + (q.x - p.x) * i / 10, y = p.y + (q.y - p.y) * i / 10;
+      assert.ok(Math.abs(y) <= 20.01 || Math.abs(x - 150) <= 20.01);
+    }
+  }
+});
+
+test('comparison ranks validated plans with optional power and turn overhead', () => {
+  const { polygon } = makeSquareField();
+  const input = { surveyPolygon: polygon, options: { spacing: 15, speed: 5, triggerDistance: 10 } };
+  const list = planner.compareSurveyPlans(input, {}, 3, {cruise: 100, turn: 160});
+  assert.equal(list.length, 6);
+  for (const item of list) {
+    assert.ok(Math.abs(item.seconds - item.distance / 5 - item.turns * 3) < 1e-5);
+    assert.ok(Math.abs(item.energyWh - (item.distance / 5 * 100 + item.turns * 480) / 3600) < 1e-5);
+    assert.ok(item.coverage <= list.find(i => i.objective === 'coverage').coverage);
+  }
+  assert.equal(planner.compareSurveyPlans(input).length, 5);
+});

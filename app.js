@@ -207,6 +207,8 @@
       speed: 6,
       showClearance: true,
       showWaypoints: true,
+      additionalPolygons: [],
+      clipToBoundary: false,
     },
   };
 
@@ -702,7 +704,12 @@
     el.btnDrawUndo.hidden = state.mode === 'home' || state.mode === 'obstacle-circle';
     el.btnDrawFinish.hidden = state.mode === 'home' || state.mode === 'obstacle-circle';
 
-    if (state.mode === 'survey') {
+    if (state.mode === 'corridor' || state.mode === 'area') {
+      const corridor = state.mode === 'corridor';
+      el.drawBannerText.textContent = (corridor ? dict.corridorDraw : dict.areaAdd) + ' · ' +
+        state.draftPoints.length + ' / ' + (corridor ? 2 : 3) + '+';
+      el.btnDrawFinish.setAttribute('aria-disabled', String(state.draftPoints.length < (corridor ? 2 : 3)));
+    } else if (state.mode === 'survey') {
       el.drawBannerText.textContent =
         state.draftPoints.length === 0
           ? dict.drawSurveyStart
@@ -724,10 +731,24 @@
   }
 
   function finishDraftPolygon() {
-    if (state.draftPoints.length < 3) return;
+    if (state.draftPoints.length < (state.mode === 'corridor' ? 2 : 3)) return;
     const dict = t();
     deactivateAutoOptimize();
-    if (state.mode === 'survey') {
+    if (state.mode === 'corridor') {
+      const strip = P.buildCorridor(state.draftPoints, Number(corridorWidth.value));
+      if (!strip) {
+        el.drawBannerText.textContent = dict.invalidGeometry;
+        return;
+      }
+      resetAreas();
+      state.surveyPolygon = strip.surveyPolygon;
+      Object.assign(state.options, strip.options, { startVertexIndex: null, boundaryInset: 0 });
+      state.vertexOffsets = state.surveyPolygon.map(() => 0);
+      syncControlsFromOptions();
+    } else if (state.mode === 'area') {
+      state.options.additionalPolygons.push(state.draftPoints.map(({ lat, lon }) => ({ lat, lon })));
+    } else if (state.mode === 'survey') {
+      resetAreas();
       state.surveyPolygon = state.draftPoints.map((p) => ({ lat: p.lat, lon: p.lon }));
       state.vertexOffsets = new Array(state.surveyPolygon.length).fill(0);
       state.selectedVertexIndex = null;
@@ -750,11 +771,12 @@
 
   function renderDraft(cursorLatLng) {
     layers.draft.clearLayers();
-    if (state.mode === 'survey' || state.mode === 'obstacle-poly') {
-      const color = state.mode === 'survey' ? '#3b82f6' : '#ef4444';
+    if (['survey', 'obstacle-poly', 'area', 'corridor'].includes(state.mode)) {
+      const color = state.mode === 'obstacle-poly' ? '#ef4444' : '#3b82f6';
       const pts = state.draftPoints.map((p) => [p.lat, p.lon]);
       if (pts.length >= 2) {
-        L.polygon(pts, { color, weight: 2, dashArray: '6 4', fillOpacity: 0.14 }).addTo(layers.draft);
+        const shape = state.mode === 'corridor' ? L.polyline : L.polygon;
+        shape(pts, { color, weight: 2, dashArray: '6 4', fillOpacity: 0.14 }).addTo(layers.draft);
       }
       if (pts.length >= 1 && cursorLatLng) {
         L.polyline([pts[pts.length - 1], [cursorLatLng.lat, cursorLatLng.lng]], {
@@ -771,7 +793,7 @@
           fillColor: idx === 0 ? '#facc15' : color,
           fillOpacity: 1,
         }).addTo(layers.draft);
-        if (idx === 0 && state.draftPoints.length >= 3) {
+        if (state.mode !== 'corridor' && idx === 0 && state.draftPoints.length >= 3) {
           marker.on('click', (ev) => {
             L.DomEvent.stopPropagation(ev);
             finishDraftPolygon();
@@ -857,8 +879,8 @@
       }
       return;
     }
-    if (state.mode === 'survey' || state.mode === 'obstacle-poly') {
-      if (state.draftPoints.length >= 3) {
+    if (['survey', 'obstacle-poly', 'area', 'corridor'].includes(state.mode)) {
+      if (state.mode !== 'corridor' && state.draftPoints.length >= 3) {
         const firstPx = map.latLngToContainerPoint([state.draftPoints[0].lat, state.draftPoints[0].lon]);
         const currPx = map.latLngToContainerPoint(e.latlng);
         if (firstPx.distanceTo(currPx) < 14) {
@@ -921,7 +943,7 @@
       recomputeAndRenderLight();
       return;
     }
-    if (state.mode === 'survey' || state.mode === 'obstacle-poly') {
+    if (['survey', 'obstacle-poly', 'area', 'corridor'].includes(state.mode)) {
       if (state.draftPoints.length > 0) renderDraft(e.latlng);
     } else if (state.mode === 'obstacle-circle' && state.draftCircleCenter) {
       state.draftCirclePreviewRadius = P.geoDistance(state.draftCircleCenter, {
@@ -934,9 +956,9 @@
   });
 
   map.on('dblclick', (e) => {
-    if (state.mode === 'survey' || state.mode === 'obstacle-poly') {
+    if (['survey', 'obstacle-poly', 'area', 'corridor'].includes(state.mode)) {
       L.DomEvent.stopPropagation(e);
-      if (state.draftPoints.length > 3) {
+      if (state.draftPoints.length > (state.mode === 'corridor' ? 2 : 3)) {
         const a = state.draftPoints[state.draftPoints.length - 1];
         const b = state.draftPoints[state.draftPoints.length - 2];
         if (P.geoDistance(a, b) < 0.5) state.draftPoints.pop();
@@ -953,7 +975,7 @@
     if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
     if (e.key === 'Escape' && state.mode !== 'select') {
       setMode('select');
-    } else if (e.key === 'Enter' && (state.mode === 'survey' || state.mode === 'obstacle-poly')) {
+    } else if (e.key === 'Enter' && (['survey', 'obstacle-poly', 'area', 'corridor'].includes(state.mode))) {
       finishDraftPolygon();
     } else if ((e.key === 'Backspace' || (e.ctrlKey && e.key.toLowerCase() === 'z')) && state.draftPoints.length > 0) {
       e.preventDefault();
@@ -1098,6 +1120,11 @@
 
   function renderSurveyLayers(result) {
     if (state.surveyPolygon.length < 3) return;
+    for (const ring of state.options.additionalPolygons) {
+      L.polygon(ring.map(p => [p.lat, p.lon]), {
+        color: '#60a5fa', weight: 2, fillOpacity: .10, interactive: false,
+      }).addTo(layers.survey);
+    }
     if (result && result.boundaryAdjusted) {
       // Original outer polygon shown as subtle dashed frame
       L.polygon(
@@ -1167,7 +1194,7 @@
 
   function getActiveBatteryPart() {
     const split = state.battery.splitResult;
-    if (!state.battery.enabled || !split || !split.ok || split.missions.length === 0) return null;
+    if (!state.battery.enabled || !split || !split.ok || split.missions.length <= 1) return null;
     if (state.battery.selectedIndex >= 1 && state.battery.selectedIndex <= split.missions.length) {
       return split.missions[state.battery.selectedIndex - 1];
     }
@@ -1270,7 +1297,93 @@
     syncSimulationTrack(displayRes);
   }
 
+  const areaAdd = document.querySelector('#area-add');
+  const areaRemove = document.querySelector('#area-remove');
+  const corridorWidth = document.querySelector('#corridor-width');
+  function beginArea(mode) {
+    setMode(mode);
+    if (matchMedia('(max-width: 900px)').matches) setSidebarCollapsed(true);
+  }
+  areaAdd.onclick = () => beginArea('area');
+  areaRemove.onclick = () => {
+    deactivateAutoOptimize();
+    state.options.additionalPolygons.pop();
+    recomputeAndRender();
+  };
+  document.querySelector('#corridor-draw').onclick = () => {
+    if (corridorWidth.value && corridorWidth.reportValidity()) beginArea('corridor');
+    else corridorWidth.focus();
+  };
+  function resetAreas() {
+    state.options.additionalPolygons = [];
+    state.options.clipToBoundary = false;
+  }
+  function updateAreaControls() {
+    const count = state.options.additionalPolygons.length + Number(state.surveyPolygon.length >= 3);
+    areaAdd.disabled = count === 0;
+    areaRemove.disabled = count < 2;
+    document.querySelector('#area-summary').textContent = interp(t().areaCount, { count });
+  }
+
+  const compareButton = document.querySelector('#compare-run');
+  const compareResults = document.querySelector('#compare-results');
+  let worker;
+  function resetComparison() {
+    worker?.terminate();
+    worker = null;
+    compareButton.disabled = !state.lastResult?.ok;
+    compareResults.replaceChildren();
+  }
+  function showAlternatives(list) {
+    resetComparison();
+    if (!list.length) compareResults.textContent = t().coverageUnavailable;
+    for (const item of list) {
+      const row = document.createElement('button');
+      row.type = 'button';
+      const label = document.createElement('strong');
+      label.textContent = t()['compare_' + item.objective] + ' · ' + item.angle + '°';
+      const values = document.createElement('span');
+      values.textContent = [formatDist(item.distance), formatDuration(item.seconds),
+        '↱ ' + item.turns, item.coverage.toFixed(1) + '%',
+        item.energyWh == null ? '' : item.energyWh.toFixed(1) + ' Wh'].filter(Boolean).join(' · ');
+      row.append(label, values);
+      row.onclick = () => {
+        deactivateAutoOptimize();
+        state.options.gridAngle = item.angle;
+        state.options.optimizeOrder = true;
+        syncControlsFromOptions();
+        recomputeAndRender();
+        fitToMission();
+      };
+      compareResults.append(row);
+    }
+  }
+  compareButton.onclick = () => {
+    resetComparison();
+    const input = { surveyPolygon: state.surveyPolygon, obstacles: state.obstacles,
+      options: { ...state.options, vertexOffsets: state.vertexOffsets, homePosition: state.homePosition } };
+    const camera = updateCameraReadout();
+    const turnSeconds = Math.max(0, Math.min(60, Number(document.querySelector('#turn-time').value)));
+    const power = { cruise: Number(document.querySelector('#cruise-power').value),
+      turn: Number(document.querySelector('#turn-power').value) };
+    compareButton.disabled = true;
+    compareResults.textContent = t().compareBusy;
+    const fallback = () => showAlternatives(P.compareSurveyPlans(input, camera, turnSeconds, power));
+    try {
+      worker = new Worker(ASSET_BASE + 'compare-worker.js');
+      worker.onmessage = event => showAlternatives(event.data);
+      worker.onerror = event => { event.preventDefault(); fallback(); };
+      worker.postMessage({ input, camera, turnSeconds, power });
+    } catch {
+      fallback();
+    }
+  };
+  document.querySelector('#compare-panel').addEventListener('change', resetComparison);
+  for (const input of [el.selCameraPreset, el.numFrontOverlap, el.numSideOverlap,
+    el.numCamSw, el.numCamSh, el.numCamFl, el.numCamIw]) input.addEventListener('change', resetComparison);
+
   function recomputeAndRender() {
+    updateAreaControls();
     ensureVertexOffsetsAligned();
     const planOptions = {
       ...state.options,
@@ -1284,6 +1397,7 @@
       options: planOptions,
     });
     state.lastResult = result;
+    resetComparison();
 
     if (state.battery.enabled && result.ok && typeof P.splitMissionByBattery === 'function') {
       const split = P.splitMissionByBattery({
@@ -1295,7 +1409,7 @@
         reservePercent: state.battery.reservePercent,
       });
       state.battery.splitResult = split;
-      if (state.battery.selectedIndex > split.batteryCount) {
+      if (split.batteryCount <= 1 || state.battery.selectedIndex > split.batteryCount) {
         state.battery.selectedIndex = 0;
       }
     } else {
@@ -1517,6 +1631,20 @@
     const makeIcon = (cls, size = 12) =>
       L.divIcon({ className: '', html: `<div class="${cls}"></div>`, iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
 
+    for (const [index, ring] of state.options.additionalPolygons.entries()) {
+      ring.forEach((point, i) => {
+        const marker = L.marker([point.lat, point.lon], {
+          draggable: true, icon: makeIcon('vertex-handle', 16), zIndexOffset: 500,
+        }).bindTooltip('#' + (index + 2) + ' · ' + (i + 1)).addTo(layers.handles);
+        marker.on('drag', () => {
+          deactivateAutoOptimize();
+          const p = marker.getLatLng();
+          ring[i] = { lat: p.lat, lon: p.lng };
+          recomputeAndRenderLight();
+        });
+        marker.on('dragend', () => recomputeAndRender());
+      });
+    }
     if (state.surveyPolygon.length >= 3) {
       ensureVertexOffsetsAligned();
       const poly = state.surveyPolygon;
@@ -2113,7 +2241,7 @@
   }
 
   function fitToMission() {
-    const pts = [...state.surveyPolygon];
+    const pts = [...state.surveyPolygon, ...state.options.additionalPolygons.flat()];
     if (state.homePosition) pts.push(state.homePosition);
     for (const obs of state.obstacles) {
       if (obs.type === 'polygon') pts.push(...obs.vertices);
@@ -2654,6 +2782,7 @@
   el.btnClearAll.addEventListener('click', () => {
     stopSim();
     deactivateAutoOptimize();
+    resetAreas();
     state.surveyPolygon = [];
     state.vertexOffsets = [];
     state.selectedVertexIndex = null;
@@ -2700,6 +2829,7 @@
     state.selectedObstacleId = null;
     state.selectedVertexIndex = null;
     const preset = buildPreset(name);
+    resetAreas();
     state.surveyPolygon = preset.surveyPolygon;
     state.vertexOffsets = new Array(state.surveyPolygon.length).fill(0);
     state.obstacles = preset.obstacles;
@@ -2724,7 +2854,21 @@
       const text = await file.text();
       const doc = new DOMParser().parseFromString(text, 'application/xml');
       if (doc.querySelector('parsererror')) throw new Error('Invalid XML');
-      const polygons = P.parseKMLPolygons(text);
+      const polygons = [];
+      const exclusions = [];
+      const multi = document.querySelector('#kml-areas').checked;
+      for (const node of doc.getElementsByTagNameNS('*', 'Polygon')) {
+        let parent = node.parentElement;
+        while (parent && parent.localName !== 'Placemark') parent = parent.parentElement;
+        const role = parent?.querySelector('Data[name="surveyPlannerRole"] value')?.textContent.trim();
+        if (role === 'preview') continue;
+        const rings = P.parseKMLPolygons(new XMLSerializer().serializeToString(node));
+        if (!rings.length) throw new Error('Invalid polygon');
+        const [outer, ...holes] = rings;
+        if (role === 'survey' || (role !== 'obstacle' && (!polygons.length || multi))) polygons.push(outer);
+        else exclusions.push(outer);
+        exclusions.push(...holes);
+      }
       if (polygons.length === 0) {
         announce(dict.annKmlNoPoly);
         el.errorBox.hidden = false;
@@ -2735,12 +2879,17 @@
       stopSim();
       state.homePosition = null;
       state.battery.selectedIndex = 0;
+      resetAreas();
       state.surveyPolygon = polygons[0];
+      state.options.additionalPolygons = polygons.slice(1);
+      state.options.clipToBoundary = true;
+      state.options.boundaryInset = 0;
+      syncControlsFromOptions();
       state.vertexOffsets = new Array(state.surveyPolygon.length).fill(0);
       state.selectedVertexIndex = null;
       state.selectedObstacleId = null;
       state.options.startVertexIndex = null;
-      state.obstacles = polygons.slice(1).map((verts, i) => ({
+      state.obstacles = exclusions.map((verts, i) => ({
         id: nextObsId++,
         type: 'polygon',
         name: dict.kmlObstacleName(i + 1),
@@ -2751,7 +2900,7 @@
       setMode('select');
       recomputeAndRender();
       fitToMission();
-      announce(dict.annKmlLoaded(state.obstacles.length));
+      announce(polygons.length === 1 ? dict.annKmlLoaded(state.obstacles.length) : interp(dict.areaCount, {count: polygons.length}));
       trackEvent('map-created', 'Survey Map Created (KML Import)');
     } catch {
       el.errorBox.hidden = false;
@@ -2802,7 +2951,8 @@
     const planJson = P.exportToQGCPlan({
       surveyPolygon: state.surveyPolygon,
       obstacles: state.obstacles,
-      options: { ...state.options, lang: state.lang, homePosition: state.homePosition },
+      options: { ...state.options, lang: state.lang, homePosition: activePart?.homePosition || state.homePosition,
+        routeReturn: activePart ? true : state.options.routeReturn },
       result: targetRes,
     });
     downloadBlob(planJson, `${baseName}.plan`, 'application/json;charset=utf-8');
@@ -3245,6 +3395,9 @@
     const validShape = (source, model) => Object.keys(model).every(k =>
       Object.hasOwn(source, k) && (k === 'startVertexIndex' || (typeof source[k] === typeof model[k] &&
         (typeof model[k] !== 'number' || Number.isFinite(source[k])))));
+    options.additionalPolygons ??= [];
+    options.clipToBoundary ??= false;
+    check(Array.isArray(options.additionalPolygons) && options.additionalPolygons.every(ring));
     check(validShape(options, state.options) && validShape(camera, state.camera));
     check(options.startVertexIndex === null || (Number.isInteger(options.startVertexIndex) &&
       bounded(options.startVertexIndex, 0, surveyPolygon.length - 1)));

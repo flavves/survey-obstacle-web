@@ -265,7 +265,29 @@
     "invalidGeometry": "Koordinaten und Schnittpunkte prüfen.",
     "blockedLeg": "Route kreuzt Sperrzone.",
     "missingHome": "Start fehlt. An- und Rückflug ungeprüft.",
-    "validationPassed": "2D-Routenprüfung bestanden"
+    "validationPassed": "2D-Routenprüfung bestanden",
+    "areasTitle": "Flächen und Korridore",
+    "areaAdd": "+ Fläche",
+    "areaRemove": "Letzte entfernen",
+    "areaCount": "{count} Flächen",
+    "areaNote": "Getrennte Flächen zeichnen. Übergänge können außerhalb liegen.",
+    "corridorWidth": "Korridorbreite (m)",
+    "corridorDraw": "Korridor zeichnen",
+    "corridorNote": "Ersetzt die Fläche durch einen Streifen. Mittellinie mit mindestens zwei Punkten zeichnen.",
+    "compareTitle": "Routen vergleichen",
+    "turnTime": "Zusatzzeit je Kurve (s)",
+    "cruisePower": "Flug (W)",
+    "turnPower": "Kurve (W)",
+    "compareNote": "Leistung optional. Zeile für Winkel und 2-Opt wählen. Zusatzzeit nur zum Vergleich.",
+    "compareRun": "Alternativen berechnen",
+    "compareBusy": "Berechnung…",
+    "compare_distance": "Kürzeste",
+    "compare_time": "Schnellste",
+    "compare_turns": "Wenigste Kurven",
+    "compare_coverage": "Beste Abdeckung",
+    "compare_balanced": "Ausgewogen",
+    "compare_energy": "Wenigste Energie",
+    "kmlAreas": "Unmarkierte KML-Polygone als Flächen lesen"
   },
   "planner": {
     "minVertices": "Zeichne mindestens 3 Eckpunkte für das Vermessungspolygon.",
@@ -295,6 +317,7 @@
       "effectiveSurveyArea": "Effektiver Vermessungsbereich (Einzug)",
       "obstaclesFolder": "Hindernisse (Sperrzonen)",
       "obstacleItem": "Hindernis #{n}"
-    }
+    },
+    "invalidField": "Flächen müssen getrennt und nicht leer sein."
   }
 }
