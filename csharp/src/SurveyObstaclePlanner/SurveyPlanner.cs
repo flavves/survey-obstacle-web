@@ -1674,18 +1674,8 @@ namespace SurveyObstaclePlanner
                 opts.Clearance);
 
             List<List<TransectPoint>> rawTransects = result.Transects.Select(t => new List<TransectPoint>(t)).ToList();
-            if (result.ApproachPoints.Count > 0 && rawTransects.Count > 0 && rawTransects[0].Count > result.ApproachPoints.Count)
-            {
-                rawTransects[0].RemoveRange(0, result.ApproachPoints.Count);
-            }
-            if (result.DeparturePoints.Count > 0 && rawTransects.Count > 0)
-            {
-                List<TransectPoint> last = rawTransects[rawTransects.Count - 1];
-                if (last.Count > result.DeparturePoints.Count)
-                {
-                    last.RemoveRange(last.Count - result.DeparturePoints.Count, result.DeparturePoints.Count);
-                }
-            }
+            int intermediate = Math.Max(0, result.ApproachPoints.Count - 2);
+            rawTransects[0].RemoveRange(0, Math.Min(intermediate, rawTransects[0].Count));
 
             var units = new List<TransectUnit>(rawTransects.Count);
             foreach (List<TransectPoint> tr in rawTransects)
@@ -1741,7 +1731,8 @@ namespace SurveyObstaclePlanner
                 double retDist = useHomeLegs ? PolylineGeoDist(retPath) : 0.0;
 
                 double projectedDist = curDist + linkDist + unit.CoreDist + retDist;
-                double projectedTime = projectedDist / speed + (curHover + unit.CoreHover) * 2.0;
+                double projectedTime = projectedDist / speed + curHover + unit.CoreHover +
+                    (hoverMode ? 2.0 * (curGroup.Count + 1) : 0.0);
 
                 if (projectedTime > usableSec)
                 {
@@ -1844,6 +1835,11 @@ namespace SurveyObstaclePlanner
 
                 double hoverDelay = hoverMode ? (hoverShots + transects.Count * 2) : 0.0;
                 double estTime = totalDist / speed + hoverDelay;
+                if (estTime > usableSec + 1e-6)
+                {
+                    outResult.Missions.Clear();
+                    return outResult;
+                }
                 int camShots = hoverMode
                     ? (hoverShots + transects.Count * 2)
                     : (triggerDist > 0.0 ? (int)Math.Floor(covDist / triggerDist) + transects.Count : 0);

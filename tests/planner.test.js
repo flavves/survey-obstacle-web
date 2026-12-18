@@ -762,3 +762,26 @@ test('findOptimalSurveyPlan rejects under-covered shortcut angles via minCoverag
   assert.ok(guarded.result.stats.coverageDistance >= expectedCoverage * 0.95 - 1e-3);
   assert.ok(guarded.result.stats.coverageDistance > unguarded.result.stats.coverageDistance + 30);
 });
+
+test('battery partitions preserve every coverage edge and reject infeasible budgets', () => {
+  const { origin, polygon } = makeSquareField();
+  const options = { spacing: 10, turnaroundDistance: 5, speed: 4, homePosition: origin,
+    routeApproach: true, routeReturn: true };
+  const input = { surveyPolygon: polygon, options };
+  const result = planSurvey(input);
+  const split = planner.splitMissionByBattery({ result, ...input, maxFlightTimeSec: 180 });
+  assert.ok(split.ok && split.batteryCount > 1);
+  assert.deepEqual(split.missions.flatMap(p => p.coverageSegments), result.coverageSegments);
+  assert.ok(split.missions.every(p => p.estimatedTimeSeconds <= split.usableTimeSec));
+  const impossible = planner.splitMissionByBattery({ result, ...input, maxFlightTimeSec: 60 });
+  assert.equal(impossible.ok, false);
+  assert.deepEqual(impossible.missions, []);
+});
+
+test('KML parser keeps inner exclusions, including prefixed elements', () => {
+  const rings = parseKMLPolygons(`<k:Polygon><k:outerBoundaryIs><k:LinearRing>
+    <k:coordinates>0,0 2,0 2,2 0,0</k:coordinates></k:LinearRing></k:outerBoundaryIs>
+    <k:innerBoundaryIs><k:LinearRing><k:coordinates>1,0.1 1.5,0.1 1.5,0.5 1,0.1</k:coordinates>
+    </k:LinearRing></k:innerBoundaryIs></k:Polygon>`);
+  assert.deepEqual(rings.map(r => r.length), [3, 3]);
+});

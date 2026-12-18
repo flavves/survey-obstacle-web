@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "survey-obstacle-planner"
-version = "0.5.1"
+version = "0.5.2"
 description = "Obstacle-avoiding UAV/drone survey mission planner (Visibility Graph, Dijkstra, 2-Opt, auto-angle, GSD overlap, multi-battery split) with QGroundControl .plan, DJI Pilot 2 .kmz (WPML), KML, GeoJSON, MAVLink WPL 110, GPX, and CSV export."
 readme = "README.md"
 requires-python = ">=3.9"

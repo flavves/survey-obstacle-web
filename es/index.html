@@ -76,7 +76,7 @@
           "isAccessibleForFree": true,
           "inLanguage": "es",
           "license": "https://opensource.org/licenses/MIT",
-          "softwareVersion": "0.5.1",
+          "softwareVersion": "0.5.2",
           "offers": {
             "@type": "Offer",
             "price": "0",
@@ -120,7 +120,7 @@
           ],
           "runtimePlatform": "Browser, Node.js >= 18, Python >= 3.9, C++20, Rust >= 1.77, .NET Standard 2.0, ROS 2",
           "license": "https://opensource.org/licenses/MIT",
-          "version": "0.5.1",
+          "version": "0.5.2",
           "keywords": [
             "UAV survey planner",
             "drone obstacle avoidance",
@@ -421,11 +421,11 @@
             <div class="field-header">
               <label for="input-spacing" data-i18n="lblSpacing">Separación de líneas</label>
               <div class="field-readout">
-                <input type="number" id="num-spacing" min="2" max="150" step="0.5" value="15" data-i18n-aria="ariaSpacing" aria-label="Separación entre líneas en metros">
+                <input type="number" id="num-spacing" min="2" max="150" step="0.1" value="15" data-i18n-aria="ariaSpacing" aria-label="Separación entre líneas en metros">
                 <span class="unit">m</span>
               </div>
             </div>
-            <input type="range" id="input-spacing" min="2" max="80" step="0.5" value="15">
+            <input type="range" id="input-spacing" min="2" max="150" step="0.1" value="15">
           </div>
 
           <div class="field-group">
@@ -597,7 +597,7 @@
             <div class="two-col-inputs">
               <div class="compact-field">
                 <label for="num-trigger" data-i18n="lblTrigger">Distancia de disparo (m)</label>
-                <input type="number" id="num-trigger" min="1" max="200" step="1" value="15">
+                <input type="number" id="num-trigger" min="1" max="200" step="0.1" value="15">
               </div>
               <div class="compact-field">
                 <label for="num-speed" data-i18n="lblSpeed">Velocidad de crucero (m/s)</label>

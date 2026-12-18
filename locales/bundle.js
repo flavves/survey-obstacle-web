@@ -293,7 +293,8 @@
         "batteryAllLabel": "All",
         "batteryChipLabel": "Bat {n} ({time})",
         "lblDjiDrone": "DJI Model (.kmz)",
-        "btnExportKmz": "DJI .kmz"
+        "btnExportKmz": "DJI .kmz",
+        "batteryExceeded": "Battery limit exceeded. Check time, reserve and Home before export."
       },
       "planner": {
         "minVertices": "Draw at least 3 vertices to define the survey polygon.",
@@ -564,7 +565,8 @@
         "batteryAllLabel": "Tümü",
         "batteryChipLabel": "Bat {n} ({time})",
         "lblDjiDrone": "DJI Modeli (.kmz)",
-        "btnExportKmz": "DJI .kmz"
+        "btnExportKmz": "DJI .kmz",
+        "batteryExceeded": "Batarya süresi aşıldı. Dışa aktarmadan önce süreyi, rezervi ve kalkış noktasını kontrol edin."
       },
       "planner": {
         "minVertices": "Tarama alanı için en az 3 köşe noktası çizilmelidir.",
@@ -835,7 +837,8 @@
         "batteryAllLabel": "Todas",
         "batteryChipLabel": "Bat {n} ({time})",
         "lblDjiDrone": "Modelo DJI (.kmz)",
-        "btnExportKmz": "DJI .kmz"
+        "btnExportKmz": "DJI .kmz",
+        "batteryExceeded": "Se superó el límite de batería. Revisa el tiempo, la reserva y el origen."
       },
       "planner": {
         "minVertices": "Dibuja al menos 3 vértices para definir el polígono de levantamiento.",
@@ -1106,7 +1109,8 @@
         "batteryAllLabel": "Toutes",
         "batteryChipLabel": "Bat {n} ({time})",
         "lblDjiDrone": "Modèle DJI (.kmz)",
-        "btnExportKmz": "DJI .kmz"
+        "btnExportKmz": "DJI .kmz",
+        "batteryExceeded": "Limite de batterie dépassée. Vérifiez la durée, la réserve et le départ."
       },
       "planner": {
         "minVertices": "Dessinez au moins 3 sommets pour définir la zone de levé.",
@@ -1377,7 +1381,8 @@
         "batteryAllLabel": "Hamısı",
         "batteryChipLabel": "Bat {n} ({time})",
         "lblDjiDrone": "DJI Modeli (.kmz)",
-        "btnExportKmz": "DJI .kmz"
+        "btnExportKmz": "DJI .kmz",
+        "batteryExceeded": "Batareya vaxtı aşıldı. Vaxtı, ehtiyatı və başlanğıc nöqtəsini yoxlayın."
       },
       "planner": {
         "minVertices": "Çəkiliş sahəsi üçün ən azı 3 künc nöqtəsi çəkilməlidir.",
@@ -1648,7 +1653,8 @@
         "batteryAllLabel": "Alle",
         "batteryChipLabel": "Akku {n} ({time})",
         "lblDjiDrone": "DJI-Modell (.kmz)",
-        "btnExportKmz": "DJI .kmz"
+        "btnExportKmz": "DJI .kmz",
+        "batteryExceeded": "Akkulimit überschritten. Zeit, Reserve und Startpunkt prüfen."
       },
       "planner": {
         "minVertices": "Zeichne mindestens 3 Eckpunkte für das Vermessungspolygon.",

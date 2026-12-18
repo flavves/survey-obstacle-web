@@ -602,6 +602,10 @@ def test_multi_battery_split_preserves_coverage_and_clears_obstacles() -> None:
     )
     assert split.ok is True
     assert split.battery_count >= 3
+    assert [seg for part in split.missions for seg in part.coverage_segments] == res.coverage_segments
+    assert all(p.estimated_time_seconds <= split.usable_time_sec for p in split.missions)
+    impossible = split_mission_by_battery(res, survey_polygon=survey_polygon, obstacles=obstacles, options=opts, max_flight_time_sec=60)
+    assert not impossible.ok and not impossible.missions
     assert sum(p.transect_count for p in split.missions) == res.stats.transect_count
     for part in split.missions:
         assert len(part.waypoints) >= 2

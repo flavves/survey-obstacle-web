@@ -28,6 +28,7 @@ export const {
   exportToKML,
   exportToQGCPlan,
   exportToGeoJSON,
+  buildZipStore,
   exportToDJIKMZ,
   buildDjiWpmlDocuments,
   parseKMLPolygons,

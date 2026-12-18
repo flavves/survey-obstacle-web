@@ -2114,19 +2114,8 @@ pub fn split_mission_by_battery(
     );
 
     let mut raw_transects = result.transects.clone();
-    if !result.approach_points.is_empty() && !raw_transects.is_empty() {
-        let ap_count = result.approach_points.len();
-        if raw_transects[0].len() > ap_count {
-            raw_transects[0].drain(0..ap_count);
-        }
-    }
-    if !result.departure_points.is_empty() && !raw_transects.is_empty() {
-        let dp_count = result.departure_points.len();
-        let last = raw_transects.last_mut().unwrap();
-        if last.len() > dp_count {
-            last.truncate(last.len() - dp_count);
-        }
-    }
+    let count = result.approach_points.len().saturating_sub(2).min(raw_transects[0].len());
+    raw_transects[0].drain(..count);
 
     #[derive(Clone)]
     struct TransectUnit {
@@ -2152,7 +2141,7 @@ pub fn split_mission_by_battery(
         let entry = core[0].coord;
         let exit = core.last().unwrap().coord;
         let mut core_dist = 0.0;
-        let mut core_hover = 0usize;
+        let mut core_hover = if hover_mode { 2usize } else { 0usize };
         for (i, tp) in core.iter().enumerate() {
             if tp.coord_type == CoordType::InteriorHoverTrigger {
                 core_hover += 1;
@@ -2212,7 +2201,7 @@ pub fn split_mission_by_battery(
         };
 
         let projected_dist = cur_dist + link_dist + unit.core_dist + ret_dist;
-        let projected_time = projected_dist / speed + (cur_hover + unit.core_hover) as f64 * 2.0;
+        let projected_time = projected_dist / speed + (cur_hover + unit.core_hover) as f64;
 
         if projected_time > usable_sec {
             let prev_exit = prev_unit.exit;
@@ -2352,6 +2341,16 @@ pub fn split_mission_by_battery(
             0.0
         };
         let est_time = total_dist / speed + hover_delay;
+        if est_time > usable_sec + 1e-6 {
+            return BatterySplitResult {
+                ok: false,
+                battery_count: 0,
+                max_flight_time_sec: max_sec,
+                reserve_percent: res_pct,
+                usable_time_sec: usable_sec,
+                missions: vec![],
+            };
+        }
         let cam_shots = if hover_mode {
             hover_shots + transects.len() * 2
         } else if trigger_dist > 0.0 {

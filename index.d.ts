@@ -255,6 +255,8 @@ export interface BatterySplitResult {
   missions: BatteryMissionPart[];
 }
 
+export function buildZipStore(entries: {name: string; data: string | Uint8Array}[]): Uint8Array;
+
 export interface SimulationPoint {
   index: number;
   coord: GeoPoint;

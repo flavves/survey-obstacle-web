@@ -2412,16 +2412,24 @@
   // Parse polygons from an uploaded KML file (first polygon -> survey, or all polygons returned)
   function parseKMLPolygons(kmlText) {
     const polygons = [];
-    const coordBlocks = kmlText.matchAll(/<Polygon[\s\S]*?<coordinates>([\s\S]*?)<\/coordinates>[\s\S]*?<\/Polygon>/gi);
-    for (const match of coordBlocks) {
+    const xml = kmlText.replace(/<!--[\s\S]*?-->/g, '').replace(/(<\/?)[\w.-]+:/g, '$1');
+    const blocks = Array.from(xml.matchAll(/<Polygon\b[^>]*>([\s\S]*?)<\/Polygon>/gi));
+    for (const match of blocks.flatMap(([, body]) => {
+      const holes = Array.from(body.matchAll(/<innerBoundaryIs\b[^>]*>([\s\S]*?)<\/innerBoundaryIs>/gi));
+      const outer = body.match(/<outerBoundaryIs\b[^>]*>([\s\S]*?)<\/outerBoundaryIs>/i);
+      return [outer ? outer[1] : body, ...holes.map(h => h[1])].map(ring =>
+        ring.match(/<coordinates\b[^>]*>([\s\S]*?)<\/coordinates>/i));
+    })) {
+      if (!match) return [];
       const raw = match[1].trim();
       const tokens = raw.split(/\s+/);
       const vertices = [];
       for (const tok of tokens) {
         const parts = tok.split(',');
         if (parts.length >= 2) {
-          const lon = parseFloat(parts[0]);
-          const lat = parseFloat(parts[1]);
+          const lon = Number(parts[0]);
+          const lat = Number(parts[1]);
+          if (!parts[0] || !parts[1] || Math.abs(lon) > 180 || Math.abs(lat) > 90) return [];
           if (Number.isFinite(lat) && Number.isFinite(lon)) {
             vertices.push({ lat, lon });
           }
@@ -2435,9 +2443,8 @@
       ) {
         vertices.pop();
       }
-      if (vertices.length >= 3) {
-        polygons.push(vertices);
-      }
+      if (vertices.length < 3 || vertices.length < tokens.length - 1) return [];
+      polygons.push(vertices);
     }
     return polygons;
   }
@@ -2890,19 +2897,8 @@
 
     // Strip any outer Home approach/departure interior nodes that planSurvey prepended/appended
     const rawTransects = result.transects.map((tr) => tr.slice());
-    if (result.approachPoints && result.approachPoints.length > 0 && rawTransects.length > 0) {
-      const apCount = result.approachPoints.length;
-      if (rawTransects[0].length > apCount) {
-        rawTransects[0] = rawTransects[0].slice(apCount);
-      }
-    }
-    if (result.departurePoints && result.departurePoints.length > 0 && rawTransects.length > 0) {
-      const dpCount = result.departurePoints.length;
-      const lastTr = rawTransects[rawTransects.length - 1];
-      if (lastTr.length > dpCount) {
-        rawTransects[rawTransects.length - 1] = lastTr.slice(0, lastTr.length - dpCount);
-      }
-    }
+    const approachNodes = Math.max(0, (result.approachPoints || []).length - 2);
+    rawTransects[0] = rawTransects[0].slice(approachNodes);
 
     // Separate each transect's core points from trailing inter-transect detour waypoints
     const units = rawTransects.map((tr) => {
@@ -2917,7 +2913,7 @@
       const trailingTransit = tr.slice(lastCoreIdx + 1);
       let coreDist = 0;
       let coreCovDist = 0;
-      let coreHoverCount = 0;
+      let coreHoverCount = hoverMode ? 2 : 0;
       let inCov = false;
       for (let i = 0; i < core.length; ++i) {
         if (core[i].coordType === CoordType.InteriorHoverTrigger) coreHoverCount++;
@@ -2968,7 +2964,7 @@
       const returnDist = useHomeLegs ? polylineGeoDist(returnPath) : 0;
 
       const projectedDist = currentDist + linkDist + unit.coreDist + returnDist;
-      const projectedTime = projectedDist / speed + (currentHover + unit.coreHoverCount) * 2.0;
+      const projectedTime = projectedDist / speed + currentHover + unit.coreHoverCount;
 
       if (projectedTime > usableSec) {
         groups.push({
@@ -3142,6 +3138,10 @@
       };
     });
 
+    if (missions.some((m) => m.estimatedTimeSeconds > usableSec + 1e-6)) {
+      return { ok: false, batteryCount: 0, maxFlightTimeSec: maxSec,
+        reservePercent: resPct, usableTimeSec: usableSec, missions: [] };
+    }
     return {
       ok: true,
       batteryCount: missions.length,
@@ -3598,6 +3598,7 @@
     exportToKML,
     exportToQGCPlan,
     exportToGeoJSON,
+    buildZipStore,
     exportToDJIKMZ,
     buildDjiWpmlDocuments,
     parseKMLPolygons,

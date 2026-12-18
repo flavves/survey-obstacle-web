@@ -236,7 +236,8 @@
     "batteryAllLabel": "Alle",
     "batteryChipLabel": "Akku {n} ({time})",
     "lblDjiDrone": "DJI-Modell (.kmz)",
-    "btnExportKmz": "DJI .kmz"
+    "btnExportKmz": "DJI .kmz",
+    "batteryExceeded": "Akkulimit überschritten. Zeit, Reserve und Startpunkt prüfen."
   },
   "planner": {
     "minVertices": "Zeichne mindestens 3 Eckpunkte für das Vermessungspolygon.",

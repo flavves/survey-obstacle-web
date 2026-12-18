@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 from collections.abc import Sequence
 from pathlib import Path
 
-from .formats import DJI_DRONE_PROFILES, convert_mission, route_mission
+from .formats import DJI_DRONE_PROFILES, convert_mission, export_qgc_plan, route_mission
 from .i18n import SUPPORTED_LANGUAGES
 from .models import EntryLocation
 from .planner import CAMERA_PRESETS, compute_camera_footprint
@@ -160,6 +160,19 @@ def main(argv: Sequence[str] | None = None) -> int:
                     max_flight_time_sec=args.max_flight_time * 60.0,
                     reserve_percent=args.battery_reserve,
                 )
+                if not split_res.ok:
+                    print("Battery budget exceeded. Review time, reserve and Home.", file=sys.stderr)
+                    return 2
+                target = (fmt or Path(args.output or "").suffix.lstrip(".")).lower()
+                if split_res.battery_count > 1 and target in {"plan", "qgc"} and args.output:
+                    from zipfile import ZipFile
+
+                    output = Path(args.output).with_suffix(".zip")
+                    with ZipFile(output, "w") as archive:
+                        for part in split_res.missions:
+                            archive.writestr(f"battery-{part.index}.plan", export_qgc_plan(part.result, routed.mission))
+                    print(f"Saved {split_res.battery_count} plans to {output}")
+                    return 0
             if args.output:
                 out_path = Path(args.output)
                 if split_res is not None or fmt == "kmz" or out_path.suffix.lower() == ".kmz":
