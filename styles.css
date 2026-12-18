@@ -2237,3 +2237,8 @@
   .control-panel:not(.collapsed) { max-block-size: var(--sheet-height, 64dvh); }
   .project-tools .chip-btn { min-height: 38px; display: inline-flex; align-items: center; }
 }
+.coverage-raster { image-rendering: pixelated; }
+.coverage-key, #coverage-panel small { font-size: .76rem; line-height: 1.5; }
+#mission-checks[data-level="error"] { color: #fda4af; }
+#mission-checks[data-level="warning"] { color: #fcd34d; }
+#mission-checks[data-level="ok"] { color: #86efac; }

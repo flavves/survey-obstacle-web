@@ -4,6 +4,12 @@ All notable changes to **Survey Obstacle Planner** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-18
+
+- feat: map estimated photo coverage and validate 2D missions
+- Inspect per-shot footprints, estimate gaps and try tighter spacing in the web planner.
+- Expose analyzeCoverage and validateMission in JavaScript and TypeScript. Block invalid web exports.
+
 ## [0.6.0] - 2026-12-18
 
 - feat: save and restore local projects with undo and redo

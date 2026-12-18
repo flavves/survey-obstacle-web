@@ -250,7 +250,22 @@
     "projectSaved": "Bu cihaza kaydedildi",
     "projectLoaded": "Proje açıldı",
     "projectInvalid": "Geçersiz proje dosyası",
-    "projectUnavailable": "Yerel kayıt yapılamadı. Dosyayı indirin."
+    "projectUnavailable": "Yerel kayıt yapılamadı. Dosyayı indirin.",
+    "coverageTitle": "Fotoğraf kapsaması",
+    "coverageShow": "Kapsama haritası",
+    "coverageFrames": "Fotoğraf izdüşümleri",
+    "coverageKey": "🔴 0 · 🟡 1 · 🟢 2–9 · 🔵 10+ fotoğraf",
+    "coverageNote": "Düz zemin ve dik kamera varsayılır. Fotoğraf sayısı bindirme garantisi vermez.",
+    "coverageValues": "%{pct} · {area} m² eksik · {count} fotoğraf · {cell} m ızgara · GSD {gsd} cm/px",
+    "coverageImprove": "Boşlukları azalt",
+    "coverageUnchanged": "Daha iyi sonuç bulunamadı",
+    "coverageUnavailable": "Bu ölçekte analiz yapılamıyor",
+    "coverageStride": "Her {n} kareden biri gösteriliyor",
+    "invalidRoute": "Rota veya parametreler geçersiz.",
+    "invalidGeometry": "Koordinatları ve kesişen kenarları kontrol edin.",
+    "blockedLeg": "Rota yasaklı alanla kesişiyor.",
+    "missingHome": "Kalkış noktası yok. Gidiş ve dönüş doğrulanmadı.",
+    "validationPassed": "2B rota kontrolleri geçti"
   },
   "planner": {
     "minVertices": "Tarama alanı için en az 3 köşe noktası çizilmelidir.",

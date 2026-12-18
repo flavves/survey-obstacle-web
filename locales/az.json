@@ -250,7 +250,22 @@
     "projectSaved": "Cihazda saxlanıldı",
     "projectLoaded": "Layihə açıldı",
     "projectInvalid": "Yanlış layihə faylı",
-    "projectUnavailable": "Yaddaş əlçatan deyil. Faylı endirin."
+    "projectUnavailable": "Yaddaş əlçatan deyil. Faylı endirin.",
+    "coverageTitle": "Foto əhatəsi",
+    "coverageShow": "Əhatə xəritəsi",
+    "coverageFrames": "Foto proyeksiyaları",
+    "coverageKey": "🔴 0 · 🟡 1 · 🟢 2–9 · 🔵 10+ foto",
+    "coverageNote": "Düz səth və şaquli kamera üçün təxmindir. Örtüşməyə zəmanət yoxdur.",
+    "coverageValues": "{pct}% · {area} m² boş · {count} foto · {cell} m tor · GSD {gsd} cm/px",
+    "coverageImprove": "Boşluqları azalt",
+    "coverageUnchanged": "Yaxşılaşma tapılmadı",
+    "coverageUnavailable": "Bu miqyasda analiz mümkün deyil",
+    "coverageStride": "Hər {n} kadrdan biri",
+    "invalidRoute": "Marşrut və ya parametrlər yanlışdır.",
+    "invalidGeometry": "Koordinatları və kəsişmələri yoxlayın.",
+    "blockedLeg": "Marşrut qadağan zona ilə kəsişir.",
+    "missingHome": "Başlanğıc yoxdur. Gediş və dönüş yoxlanılmayıb.",
+    "validationPassed": "2D yoxlama uğurludur"
   },
   "planner": {
     "minVertices": "Çəkiliş sahəsi üçün ən azı 3 künc nöqtəsi çəkilməlidir.",

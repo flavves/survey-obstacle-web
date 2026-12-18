@@ -2785,6 +2785,152 @@
   // Multi-Battery Mission Splitter (Obstacle-Aware Swap Return & Resume Legs)
   // =========================================================================
 
+  // Flat ground, nadir camera, image width across track. Rows run north to south.
+  function analyzeCoverage(result, options = {}, camera = {}, resolution = 180) {
+    if (!result?.ok || !result.effectiveSurveyRingsGeo?.length) return null;
+    const proj = makeLocalProjection(result.effectiveSurveyRingsGeo[0][0]);
+    const area = rings => new Area2D((rings || []).map(r =>
+      r.map(p => { const q = proj.toLocal(p); return { X: Math.round(q.x * CLIPPER_SCALE), Y: Math.round(q.y * CLIPPER_SCALE) }; })).filter(Boolean));
+    const target = area(result.effectiveSurveyRingsGeo).subtracted(area(result.expandedObstacleRingsGeo));
+    const bounds = target.boundingRect();
+    if (!bounds) return null;
+    const { left, right, top: south, bottom: north } = bounds;
+    const size = Math.max(32, Math.min(360, Math.round(resolution) || 180));
+    const cell = Math.max(right - left, north - south) / size;
+    if (!(cell > 0)) return null;
+    const cols = Math.ceil((right - left) / cell);
+    const rows = Math.ceil((north - south) / cell);
+    const fp = computeCameraFootprint({ ...camera, altitude: options.altitude ?? camera.altitude });
+    const halfW = fp.footprintWidthM / 2;
+    const halfH = fp.footprintHeightM / 2;
+    const trigger = Number(options.triggerDistance ?? 15);
+    const shots = [];
+    // Rasterize horizontal spans with difference arrays. Avoid a loop over every
+    // pixel of every overlapping photograph.
+    const stride = cols + 1;
+    const diff = new Int32Array(rows * stride);
+    const col = x => Math.max(0, Math.min(cols, Math.ceil((x - left) / cell - .5)));
+    for (const tr of result.transects) {
+      const entry = tr.find(p => p.coordType === CoordType.SurveyEntry);
+      const exit = tr.find(p => p.coordType === CoordType.SurveyExit);
+      if (!entry || !exit || !(trigger > 0)) continue;
+      const a = proj.toLocal(entry.coord);
+      const b = proj.toLocal(exit.coord);
+      const length = ptDist(a, b);
+      if (!length) continue;
+      const ux = (b.x - a.x) / length;
+      const uy = (b.y - a.y) / length;
+      const captures = options.hoverAndCapture ? tr.filter(p => p === entry || p === exit ||
+        p.coordType === CoordType.InteriorHoverTrigger) : null;
+      const distance = geoDistance(entry.coord, exit.coord);
+      const count = captures ? captures.length : Math.ceil(distance / trigger);
+      if (shots.length + count > 30000) return null;
+      for (let k = 0; k < count; k++) {
+        const center = captures ? proj.toLocal(captures[k].coord) : linePointAt({ p1: a, p2: b }, k * trigger / distance);
+        const corners = [[-1,-1],[1,-1],[1,1],[-1,1]].map(([h,w]) => ({
+          x: center.x + h * halfH * ux - w * halfW * uy,
+          y: center.y + h * halfH * uy + w * halfW * ux,
+        }));
+        shots.push({ center: proj.toGeo(center), corners: corners.map(p => proj.toGeo(p)) });
+        const dy = Math.abs(halfH * uy) + Math.abs(halfW * ux);
+        const r0 = Math.max(0, Math.floor((north - center.y - dy) / cell));
+        const r1 = Math.min(rows - 1, Math.ceil((north - center.y + dy) / cell));
+        for (let r = r0; r <= r1; r++) {
+          const y = north - (r + .5) * cell;
+          let x0 = Infinity, x1 = -Infinity;
+          for (let i = 0; i < 4; i++) {
+            const p = corners[i], q = corners[(i + 1) % 4];
+            if ((p.y > y) === (q.y > y)) continue;
+            const x = p.x + (q.x - p.x) * (y - p.y) / (q.y - p.y);
+            x0 = Math.min(x, x0);
+            x1 = Math.max(x, x1);
+          }
+          if (x0 < x1) {
+            diff[r * stride + col(x0)]++;
+            diff[r * stride + col(x1)]--;
+          }
+        }
+      }
+    }
+    const hits = new Int32Array(rows * cols).fill(-1);
+    let total = 0, missed = 0, single = 0;
+    for (let r = 0; r < rows; r++) {
+      let value = 0;
+      for (let c = 0; c < cols; c++) {
+        value += diff[r * stride + c];
+        if (!target.contains({ x: left + (c + .5) * cell, y: north - (r + .5) * cell })) continue;
+        hits[r * cols + c] = value;
+        total++;
+        if (!value) missed++;
+        if (value === 1) single++;
+      }
+    }
+    if (!total) return null;
+    return { rows, cols, hits, shots, cellSizeM: cell,
+      bounds: [proj.toGeo({x: left, y: north - rows * cell}), proj.toGeo({x: left + cols * cell, y: north})],
+      coveragePercent: 100 * (total - missed) / total,
+      missedAreaSqM: target.totalAreaSqMeters() * missed / total,
+      singlePercent: 100 * single / total };
+  }
+
+  function validateMission({ result, surveyPolygon, obstacles = [], options = {} }) {
+    const errors = new Set(), warnings = new Set();
+    const point = p => Number.isFinite(p?.lat) && Math.abs(p.lat) <= 90 &&
+      Number.isFinite(p.lon) && Math.abs(p.lon) <= 180;
+    if (!result?.ok || !result.stats || result.waypoints.length < 2 ||
+        !Number.isFinite(result.stats.estimatedTimeSeconds) || !result.stats.coverageDistance ||
+        !(Number(options.altitude ?? 30) > 0) || !(Number(options.speed ?? 5) > 0)) errors.add('invalidRoute');
+    if (!options.homePosition) warnings.add('missingHome');
+    const rings = [surveyPolygon, ...obstacles.filter(o => o.type === 'polygon').map(o => o.vertices)];
+    if (rings.some(r => !Array.isArray(r) || r.length < 3 || !r.every(point)) ||
+        (options.homePosition && !point(options.homePosition)) ||
+        result?.waypoints?.some(w => !point(w.coord) || !Number.isFinite(w.altitude) || w.altitude <= 0) ||
+        obstacles.some(o => o.type === 'circle' && (!point(o.center) || !(o.radius > 0)))) {
+      errors.add('invalidGeometry');
+    }
+    if (!errors.size) {
+      const proj = makeLocalProjection(surveyPolygon[0]);
+      for (const ring of rings) {
+        const pts = ring.map(p => proj.toLocal(p));
+        const edges = pts.map((p, i) => ({ p1: p, p2: pts[(i + 1) % pts.length] }));
+        if (edges.some((e, i) => lineLen(e) < GEOMETRY_TOLERANCE ||
+          edges.some((other, j) => j > i + 1 && !(i === 0 && j === edges.length - 1) &&
+            segmentIntersection(e, other)))) errors.add('invalidGeometry');
+      }
+      for (const tr of result.transects) {
+        const types = tr.map(p => p.coordType);
+        if (types.indexOf(CoordType.SurveyEntry) < 0 ||
+            types.indexOf(CoordType.SurveyExit) <= types.indexOf(CoordType.SurveyEntry)) errors.add('invalidRoute');
+      }
+      if (obstacles.length) {
+        // Check the actual polyline, including Home legs, independently of the search.
+        // Circles use a conservative 96-sided approximation to their physical radius.
+        let blocked = new Area2D();
+        const margin = Math.max(0, options.clearance ?? DEFAULT_OBSTACLE_CLEARANCE);
+        for (const o of obstacles.filter(o => !o.inclusion)) {
+          if (o.type === 'circle') {
+            const c = proj.toLocal(o.center);
+            const r = (o.radius + margin) / Math.cos(Math.PI / 96);
+            blocked = blocked.united(Area2D.fromPolygon(Array.from({length: 96}, (_, i) => ({
+              x: c.x + r * Math.cos(i * Math.PI / 48), y: c.y + r * Math.sin(i * Math.PI / 48),
+            }))));
+          } else {
+            blocked = blocked.united(Area2D.fromPolygon(o.vertices.map(p => proj.toLocal(p))).expanded(margin));
+          }
+        }
+        const path = result.waypoints.map(w => w.coord);
+        if (options.homePosition && options.routeApproach) path.unshift(options.homePosition);
+        if (options.homePosition && options.routeReturn) path.push(options.homePosition);
+        const checker = new SurveyPathPlanner(blocked.shrunk(.001));
+        for (let i = 1; i < path.length; i++) {
+          const line = {p1: proj.toLocal(path[i-1]), p2: proj.toLocal(path[i])};
+          if (checker.clip(line).length) { errors.add('blockedLeg'); break; }
+        }
+      }
+    }
+    return { ok: !errors.size, errors: [...errors], warnings: [...warnings] };
+  }
+
   const BATTERY_PALETTE = Object.freeze([
     '#facc15',
     '#fb923c',
@@ -3107,6 +3253,9 @@
         transitSegments,
         approachPoints,
         departurePoints,
+        expandedObstacleRingsGeo: result.expandedObstacleRingsGeo || [],
+        effectiveSurveyRingsGeo: result.effectiveSurveyRingsGeo || [],
+        adjustedVerticesGeo: result.adjustedVerticesGeo || [],
         expandedObstacleRings: result.expandedObstacleRings || [],
         effectiveSurveyRings: result.effectiveSurveyRings || [],
         adjustedVertices: result.adjustedVertices || [],
@@ -3591,6 +3740,8 @@
     SurveyPathPlanner,
     planSurvey,
     findOptimalSurveyPlan,
+    analyzeCoverage,
+    validateMission,
     computeCameraFootprint,
     splitMissionByBattery,
     buildSimulationTrack,

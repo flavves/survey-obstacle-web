@@ -250,7 +250,22 @@
     "projectSaved": "Enregistré sur cet appareil",
     "projectLoaded": "Projet ouvert",
     "projectInvalid": "Fichier invalide",
-    "projectUnavailable": "Stockage indisponible. Téléchargez le fichier."
+    "projectUnavailable": "Stockage indisponible. Téléchargez le fichier.",
+    "coverageTitle": "Couverture photo",
+    "coverageShow": "Carte de couverture",
+    "coverageFrames": "Empreintes des photos",
+    "coverageKey": "🔴 0 · 🟡 1 · 🟢 2–9 · 🔵 10+ photos",
+    "coverageNote": "Estimation sur terrain plat avec caméra verticale. Recouvrement non garanti.",
+    "coverageValues": "{pct}% · {area} m² manquants · {count} photos · grille {cell} m · GSD {gsd} cm/px",
+    "coverageImprove": "Réduire les lacunes",
+    "coverageUnchanged": "Aucune amélioration",
+    "coverageUnavailable": "Analyse indisponible",
+    "coverageStride": "Une image sur {n}",
+    "invalidRoute": "Trajet ou paramètres invalides.",
+    "invalidGeometry": "Vérifiez les coordonnées et intersections.",
+    "blockedLeg": "La route traverse une exclusion.",
+    "missingHome": "Départ absent. Aller et retour non vérifiés.",
+    "validationPassed": "Trajet 2D vérifié"
   },
   "planner": {
     "minVertices": "Dessinez au moins 3 sommets pour définir la zone de levé.",

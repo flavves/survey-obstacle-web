@@ -21,6 +21,8 @@ export const {
   SurveyPathPlanner,
   planSurvey,
   findOptimalSurveyPlan,
+  analyzeCoverage,
+  validateMission,
   computeCameraFootprint,
   splitMissionByBattery,
   buildSimulationTrack,

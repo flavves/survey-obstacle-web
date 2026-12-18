@@ -250,7 +250,22 @@
     "projectSaved": "Saved on this device",
     "projectLoaded": "Project opened",
     "projectInvalid": "Invalid project file",
-    "projectUnavailable": "Storage unavailable. Download a copy."
+    "projectUnavailable": "Storage unavailable. Download a copy.",
+    "coverageTitle": "Photo coverage",
+    "coverageShow": "Coverage map",
+    "coverageFrames": "Photo footprints",
+    "coverageKey": "🔴 0 · 🟡 1 · 🟢 2–9 · 🔵 10+ photos",
+    "coverageNote": "Estimated on flat ground with a nadir camera. Counts do not guarantee overlap.",
+    "coverageValues": "{pct}% · {area} m² missed · {count} photos · {cell} m grid · GSD {gsd} cm/px",
+    "coverageImprove": "Reduce gaps",
+    "coverageUnchanged": "No improvement found",
+    "coverageUnavailable": "Analysis unavailable at this scale",
+    "coverageStride": "Showing every {n}th frame",
+    "invalidRoute": "Invalid route or parameters.",
+    "invalidGeometry": "Check coordinates and crossing edges.",
+    "blockedLeg": "Route intersects an exclusion.",
+    "missingHome": "Home is unset. Approach and return are unverified.",
+    "validationPassed": "2D route checks passed"
   },
   "planner": {
     "minVertices": "Draw at least 3 vertices to define the survey polygon.",
