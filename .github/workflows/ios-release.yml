@@ -139,8 +139,10 @@ jobs:
           CERT="$RUNNER_TEMP/distribution.p12"
           PROFILE="$RUNNER_TEMP/profile.mobileprovision"
           KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
-          echo -n "$BUILD_CERTIFICATE_BASE64" | base64 --decode -o "$CERT"
-          echo -n "$BUILD_PROVISION_PROFILE_BASE64" | base64 --decode -o "$PROFILE"
+          printf '%s' "$BUILD_CERTIFICATE_BASE64" | tr -d '[:space:]' | base64 --decode -o "$CERT"
+          printf '%s' "$BUILD_PROVISION_PROFILE_BASE64" | tr -d '[:space:]' | base64 --decode -o "$PROFILE"
+          test -s "$CERT" || { echo "::error::Decoded BUILD_CERTIFICATE_BASE64 is empty."; exit 1; }
+          test -s "$PROFILE" || { echo "::error::Decoded BUILD_PROVISION_PROFILE_BASE64 is empty."; exit 1; }
 
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
           security set-keychain-settings -lut 21600 "$KEYCHAIN"
@@ -204,7 +206,8 @@ jobs:
         run: |
           set -euo pipefail
           KEY_PATH="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
-          echo -n "$ASC_KEY_BASE64" | base64 --decode -o "$KEY_PATH"
+          printf '%s' "$ASC_KEY_BASE64" | tr -d '[:space:]' | base64 --decode -o "$KEY_PATH"
+          test -s "$KEY_PATH" || { echo "::error::Decoded APP_STORE_CONNECT_API_KEY_BASE64 is empty."; exit 1; }
           PLIST="$RUNNER_TEMP/ExportOptions.plist"
           PB=/usr/libexec/PlistBuddy
           $PB -c "Add :method string app-store-connect" \
