@@ -9,6 +9,8 @@
   // Internationalization (Standard JSON Locales: EN / TR / ES / FR / AZ / DE)
   // =========================================================================
 
+  const ASSET_BASE = (document.documentElement && document.documentElement.dataset && document.documentElement.dataset.assetBase) || '';
+  const PAGE_LANG = (document.documentElement && document.documentElement.dataset && document.documentElement.dataset.pageLang) || '';
   const LOCALE_BUNDLE = window.SurveyLocales || { languages: [], locales: {} };
   const SUPPORTED_LANGUAGES =
     LOCALE_BUNDLE.languages && LOCALE_BUNDLE.languages.length > 0
@@ -22,7 +24,11 @@
     );
   }
 
-  const RAW_EN_UI = (LOCALE_BUNDLE.locales && LOCALE_BUNDLE.locales.en && LOCALE_BUNDLE.locales.en.ui) || {};
+  const FALLBACK_LOCALE_PACK =
+    (LOCALE_BUNDLE.locales && LOCALE_BUNDLE.locales.en) ||
+    (LOCALE_BUNDLE.locales && Object.values(LOCALE_BUNDLE.locales)[0]) ||
+    {};
+  const RAW_EN_UI = FALLBACK_LOCALE_PACK.ui || {};
   const compiledUiCache = new Map();
 
   function compileUiLocale(rawUi) {
@@ -96,6 +102,21 @@
     return SUPPORTED_CODES.has(base) ? base : null;
   }
 
+  function detectPathLang() {
+    const declared = normalizeLangCode(PAGE_LANG);
+    if (declared && declared !== 'en') return declared;
+    try {
+      const segs = window.location.pathname.split('/').filter(Boolean);
+      for (let i = segs.length - 1; i >= 0; i--) {
+        const candidate = normalizeLangCode(segs[i]);
+        if (candidate && candidate !== 'en') return candidate;
+      }
+    } catch {
+      // Ignore pathname errors
+    }
+    return null;
+  }
+
   function detectInitialLang() {
     try {
       const queryLang = new URLSearchParams(window.location.search).get('lang');
@@ -104,6 +125,8 @@
     } catch {
       // Ignore URL errors
     }
+    const fromPath = detectPathLang();
+    if (fromPath) return fromPath;
     try {
       const saved = normalizeLangCode(localStorage.getItem('survey-obstacle-lang'));
       if (saved) return saved;
@@ -480,10 +503,8 @@
 
   async function ensureLocaleLoaded(code) {
     if (compiledUiCache.has(code)) return true;
-    try {
-      const res = await fetch(`locales/${code}.json`);
-      if (!res.ok) return false;
-      const pack = await res.json();
+    if (window.SurveyLocales && window.SurveyLocales.locales && window.SurveyLocales.locales[code]) {
+      const pack = window.SurveyLocales.locales[code];
       if (pack && pack.ui) {
         compiledUiCache.set(code, compileUiLocale(pack.ui));
         if (pack.planner && typeof P.registerPlannerLocale === 'function') {
@@ -491,10 +512,40 @@
         }
         return true;
       }
-    } catch {
-      // Ignore fetch errors in offline/file:// mode
     }
-    return false;
+    try {
+      const res = await fetch(`${ASSET_BASE}locales/${code}.json`);
+      if (res.ok) {
+        const pack = await res.json();
+        if (pack && pack.ui) {
+          compiledUiCache.set(code, compileUiLocale(pack.ui));
+          if (pack.planner && typeof P.registerPlannerLocale === 'function') {
+            P.registerPlannerLocale(code, pack.planner);
+          }
+          return true;
+        }
+      }
+    } catch {
+      // Fallback to script tag injection (works offline / file://)
+    }
+    return await new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = `${ASSET_BASE}locales/lang-${code}.js`;
+      script.onload = () => {
+        const pack = window.SurveyLocales && window.SurveyLocales.locales && window.SurveyLocales.locales[code];
+        if (pack && pack.ui) {
+          compiledUiCache.set(code, compileUiLocale(pack.ui));
+          if (pack.planner && typeof P.registerPlannerLocale === 'function') {
+            P.registerPlannerLocale(code, pack.planner);
+          }
+          resolve(true);
+        } else {
+          resolve(false);
+        }
+      };
+      script.onerror = () => resolve(false);
+      document.head.appendChild(script);
+    });
   }
 
   function applyLanguage(newLang, persist = true) {
@@ -2937,7 +2988,81 @@
     setSidebarCollapsed(true, true);
   }
 
-  // Boot with detected language + realistic default scenario
+  // Boot with detected language + deep-link query params + default scenario
+  function applyInitialUrlParams() {
+    let params;
+    try {
+      params = new URLSearchParams(window.location.search);
+    } catch {
+      return { preset: 'field', optimize: false };
+    }
+
+    const preset = params.get('preset');
+    const validPreset = preset && ['field', 'barrier', 'corridor'].includes(preset) ? preset : 'field';
+
+    const altitude = Number(params.get('altitude'));
+    if (Number.isFinite(altitude) && altitude >= 2 && altitude <= 400) {
+      state.options.altitude = altitude;
+      if (el.inputAltitude) el.inputAltitude.value = String(Math.min(150, Math.max(5, altitude)));
+      if (el.numAltitude) el.numAltitude.value = String(altitude);
+    }
+
+    const camera = params.get('camera');
+    if (camera && el.selCameraPreset && P.CAMERA_PRESETS && P.CAMERA_PRESETS[camera]) {
+      el.selCameraPreset.value = camera;
+      el.selCameraPreset.dispatchEvent(new Event('change'));
+    }
+
+    const frontOverlap = Number(params.get('frontOverlap'));
+    if (Number.isFinite(frontOverlap) && frontOverlap >= 0 && frontOverlap <= 95 && el.numFrontOverlap) {
+      state.camera.frontOverlap = frontOverlap;
+      el.numFrontOverlap.value = String(frontOverlap);
+    }
+
+    const sideOverlap = Number(params.get('sideOverlap'));
+    if (Number.isFinite(sideOverlap) && sideOverlap >= 0 && sideOverlap <= 95 && el.numSideOverlap) {
+      state.camera.sideOverlap = sideOverlap;
+      el.numSideOverlap.value = String(sideOverlap);
+    }
+
+    const drone = params.get('drone');
+    if (drone && el.selDjiDrone && Array.from(el.selDjiDrone.options).some((o) => o.value === drone)) {
+      state.djiDrone = drone;
+      el.selDjiDrone.value = drone;
+    }
+
+    const panel = params.get('panel');
+    if (panel === 'camera' && el.selCameraPreset) {
+      const details = el.selCameraPreset.closest('details');
+      if (details) details.open = true;
+    } else if (panel === 'battery' && el.chkBatterySplit) {
+      const details = el.chkBatterySplit.closest('details');
+      if (details) details.open = true;
+      el.chkBatterySplit.checked = true;
+      state.battery.enabled = true;
+    } else if (panel === 'advanced' && el.chk2Opt) {
+      const details = el.chk2Opt.closest('details');
+      if (details) details.open = true;
+    }
+
+    if (params.get('applyCamera') === '1' && el.btnApplyCamera) {
+      const fp = updateCameraReadout();
+      if (fp) {
+        state.options.spacing = Math.max(2, Math.min(120, Math.round(fp.spacing)));
+        state.options.triggerDistance = Math.max(1, Math.round(fp.triggerDistance * 10) / 10);
+        if (el.inputSpacing) el.inputSpacing.value = String(state.options.spacing);
+        if (el.numSpacing) el.numSpacing.value = String(state.options.spacing);
+        if (el.numTrigger) el.numTrigger.value = String(state.options.triggerDistance);
+      }
+    }
+
+    return { preset: validPreset, optimize: params.get('optimize') === '1' };
+  }
+
   applyLanguage(state.lang, false);
-  loadPreset('field');
+  const bootOpts = applyInitialUrlParams();
+  loadPreset(bootOpts.preset);
+  if (bootOpts.optimize) {
+    runAutoOptimize();
+  }
 })();

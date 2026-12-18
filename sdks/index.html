@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b111b">
+  <title>UAV Coverage Path Planning SDKs: Python, JS, C++20, Rust, C#, ROS 2</title>
+  <meta name="description" content="Deterministic obstacle-avoiding UAV survey path planning SDKs for Python (PyPI), TypeScript/JS (npm), pure C++20, safe Rust (crates.io), C# .NET, and ROS 2.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://planner.batuhanokmen.com/sdks/">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/pages.css">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Survey Obstacle Planner">
+  <meta property="og:url" content="https://planner.batuhanokmen.com/sdks/">
+  <meta property="og:title" content="UAV Coverage Path Planning SDKs — Python, TypeScript, C++20, Rust, C#, ROS 2">
+  <meta property="og:description" content="Embed deterministic Visibility Graph + Dijkstra + 2-Opt drone obstacle avoidance directly in Python, Node.js, C++20, Rust, C#, or ROS 2 with zero cloud backend.">
+  <meta property="og:image" content="https://planner.batuhanokmen.com/og-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="UAV Coverage Path Planning SDKs: Python, JS, C++20, Rust, C#, ROS 2">
+  <meta name="twitter:description" content="Open-source MIT libraries with cross-language parity for obstacle-avoiding drone survey missions.">
+  <meta name="twitter:image" content="https://planner.batuhanokmen.com/og-preview.png">
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Survey Obstacle Planner", "item": "https://planner.batuhanokmen.com/" },
+            { "@type": "ListItem", "position": 2, "name": "SDKs & ROS 2", "item": "https://planner.batuhanokmen.com/sdks/" }
+          ]
+        },
+        {
+          "@type": "SoftwareSourceCode",
+          "name": "survey-obstacle-planner",
+          "codeRepository": "https://github.com/flavves/survey-obstacle-web",
+          "license": "https://opensource.org/licenses/MIT",
+          "programmingLanguage": ["Python", "JavaScript", "TypeScript", "C++", "Rust", "C#"],
+          "runtimePlatform": "Python >= 3.9, Node.js >= 18, C++20, Rust >= 1.77, .NET Standard 2.0, ROS 2",
+          "url": "https://planner.batuhanokmen.com/sdks/"
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Do the Python, JavaScript, C++20, Rust, and C# libraries produce identical routes?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. All implementations share the exact same WGS84-to-NED ellipsoidal projection, obstacle clearance expansion, Visibility Graph + Dijkstra routing, and bounded 2-Opt algorithm, verified by automated parity tests in GitHub Actions CI."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does the C++20 or Python library require Qt, GDAL, or pyproj?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. The Python package depends solely on shapely>=2.0 with built-in WGS84 ECEF/NED math, and the C++20 CMake library is completely Qt-free and uses Clipper2 directly."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I use survey-obstacle-planner in ROS 2 with MAVROS or PX4?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. The repository includes ros2/survey_obstacle_planner_ros, an ament_python ROS 2 package providing a planning node and ENU / MAVROS waypoint converters."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-brand" href="../">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18L10 6l4 8 6-10"/><circle cx="10" cy="6" r="2"/><circle cx="20" cy="4" r="2"/></svg>
+        </span>
+        <span>Survey Obstacle Planner</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="../guide/">Guide &amp; FAQ</a></li>
+          <li><a href="../dji-pilot-2-kmz/">DJI .kmz</a></li>
+          <li><a href="../qgroundcontrol-obstacle-avoidance/">QGC</a></li>
+          <li><a href="../drone-gsd-calculator/">GSD</a></li>
+          <li><a href="../mission-converter/">Converter</a></li>
+          <li><a href="./" aria-current="page">SDKs</a></li>
+          <li><a class="nav-cta" href="../">Open Planner</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="page-main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="../">Home</a></li>
+        <li aria-current="page">SDKs &amp; ROS 2</li>
+      </ol>
+    </nav>
+
+    <section class="hero hero-single">
+      <div class="hero-copy">
+        <span class="eyebrow">MIT Open Source · Deterministic Multi-Language Parity</span>
+        <h1>UAV Coverage Path Planning SDKs &amp; ROS 2</h1>
+        <p class="hero-lead">
+          Embed the exact same obstacle-avoiding survey engine from the browser directly into <strong>Python</strong>, <strong>JavaScript / TypeScript</strong>, <strong>pure C++20 (Qt-free)</strong>, <strong>pure safe Rust</strong>, <strong>pure C# (.NET Standard 2.0)</strong>, and <strong>ROS 2</strong> — zero cloud dependencies, verified by cross-language CI parity tests.
+        </p>
+        <div class="cta-row">
+          <a class="btn-primary" href="https://github.com/flavves/survey-obstacle-web" target="_blank" rel="noopener noreferrer">View GitHub Repository</a>
+          <a class="btn-secondary" href="../llms-full.txt">Full API Reference (llms-full.txt)</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="content-section" aria-labelledby="sdk-matrix-heading">
+      <h2 id="sdk-matrix-heading">Ecosystem &amp; Package Overview</h2>
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="sdk-caption">
+        <table class="data-table">
+          <caption id="sdk-caption">Official Packages, Runtimes, Geometry Backends, and Registry Links</caption>
+          <thead>
+            <tr>
+              <th scope="col">Ecosystem</th>
+              <th scope="col">Install / Source</th>
+              <th scope="col">Runtime &amp; Backend</th>
+              <th scope="col">Registry / Docs</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Python &amp; CLI</th>
+              <td data-label="Install / Source"><code>pip install survey-obstacle-planner</code></td>
+              <td data-label="Runtime &amp; Backend">Python ≥ 3.9 · <code>shapely>=2.0</code> · PEP 561 typed</td>
+              <td data-label="Registry / Docs"><a href="https://pypi.org/project/survey-obstacle-planner/" target="_blank" rel="noopener noreferrer">PyPI →</a></td>
+            </tr>
+            <tr>
+              <th scope="row">JavaScript / TypeScript</th>
+              <td data-label="Install / Source"><code>npm install survey-obstacle-planner</code></td>
+              <td data-label="Runtime &amp; Backend">Node.js ≥ 18 &amp; Browser · ESM + CJS + <code>.d.ts</code></td>
+              <td data-label="Registry / Docs"><a href="https://www.npmjs.com/package/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">npm →</a></td>
+            </tr>
+            <tr>
+              <th scope="row">Rust</th>
+              <td data-label="Install / Source"><code>cargo add survey-obstacle-planner</code></td>
+              <td data-label="Runtime &amp; Backend">Pure safe Rust ≥ 1.77 · <code>clipper2-rust</code></td>
+              <td data-label="Registry / Docs"><a href="https://crates.io/crates/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">crates.io →</a></td>
+            </tr>
+            <tr>
+              <th scope="row">C++20 (Qt-Free)</th>
+              <td data-label="Install / Source">CMake (`cpp/`)</td>
+              <td data-label="Runtime &amp; Backend">Pure C++20 · Clipper2 · zero Qt/GDAL</td>
+              <td data-label="Registry / Docs"><a href="https://github.com/flavves/survey-obstacle-web/tree/main/cpp" target="_blank" rel="noopener noreferrer">cpp/ README →</a></td>
+            </tr>
+            <tr>
+              <th scope="row">C# / .NET</th>
+              <td data-label="Install / Source">NuGet / `csharp/`</td>
+              <td data-label="Runtime &amp; Backend">Pure managed <code>.NET Standard 2.0</code> · Unity &amp; .NET 8+</td>
+              <td data-label="Registry / Docs"><a href="https://github.com/flavves/survey-obstacle-web/tree/main/csharp" target="_blank" rel="noopener noreferrer">csharp/ README →</a></td>
+            </tr>
+            <tr>
+              <th scope="row">ROS 2</th>
+              <td data-label="Install / Source"><code>colcon build</code> (`ros2/`)</td>
+              <td data-label="Runtime &amp; Backend"><code>ament_python</code> node · ENU &amp; MAVROS converters</td>
+              <td data-label="Registry / Docs"><a href="https://github.com/flavves/survey-obstacle-web/tree/main/ros2/survey_obstacle_planner_ros" target="_blank" rel="noopener noreferrer">ros2/ README →</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="content-section" aria-labelledby="quickstarts-heading">
+      <h2 id="quickstarts-heading">Quick-Start Snippets</h2>
+      <div class="card-grid">
+        <article class="card">
+          <h3>Python (PyPI)</h3>
+          <pre role="region" aria-label="Python quick start snippet" tabindex="0"><code>from survey_obstacle_planner import route_mission
+
+routed = route_mission(
+    "field.plan",
+    output_path="field_safe.plan",
+    clearance=2.5,
+    auto_optimize=True,
+)
+routed.save("field_safe.kmz")</code></pre>
+        </article>
+        <article class="card">
+          <h3>TypeScript / Node.js (npm)</h3>
+          <pre role="region" aria-label="TypeScript quick start snippet" tabindex="0"><code>import {
+  findOptimalSurveyPlan,
+  exportToQGCPlan,
+} from 'survey-obstacle-planner';
+
+const opt = findOptimalSurveyPlan({
+  surveyPolygon, obstacles,
+  options: { spacing: 15, clearance: 2 },
+});</code></pre>
+        </article>
+        <article class="card">
+          <h3>Rust (crates.io)</h3>
+          <pre role="region" aria-label="Rust quick start snippet" tabindex="0"><code>use survey_obstacle_planner::{
+    optimize_survey, GeoPoint, SurveyOptions,
+};
+
+let opt = optimize_survey(
+    &amp;survey_polygon, &amp;obstacles,
+    &amp;SurveyOptions::default(),
+);</code></pre>
+        </article>
+        <article class="card">
+          <h3>C++20 &amp; C# / ROS 2</h3>
+          <p>Drop <code>cpp/</code> into any CMake project (no Qt dependency), reference <code>SurveyObstaclePlanner</code> from .NET / Unity / Mission Planner plugins, or launch the ROS 2 wrapper node with <code>ros2 launch survey_obstacle_planner_ros</code>.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="faq-section" aria-labelledby="faq-heading">
+      <h2 id="faq-heading">SDK &amp; Architecture FAQ</h2>
+
+      <details class="faq-item" open>
+        <summary>Do the Python, JavaScript, C++20, Rust, and C# libraries produce identical routes?</summary>
+        <div class="faq-answer">
+          <p>Yes. All implementations share the exact same WGS84-to-NED ellipsoidal projection, obstacle clearance expansion, Visibility Graph + Dijkstra routing, and bounded 2-Opt algorithm, verified by automated parity tests in GitHub Actions CI.</p>
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>Does the C++20 or Python library require Qt, GDAL, or pyproj?</summary>
+        <div class="faq-answer">
+          <p>No. The Python package depends solely on <code>shapely&gt;=2.0</code> with built-in WGS84 ECEF/NED math, and the C++20 CMake library is completely Qt-free and uses Clipper2 directly.</p>
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>Can I use survey-obstacle-planner in ROS 2 with MAVROS or PX4?</summary>
+        <div class="faq-answer">
+          <p>Yes. The repository includes <code>ros2/survey_obstacle_planner_ros</code>, an <code>ament_python</code> ROS 2 package providing a planning node and ENU / MAVROS waypoint converters.</p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-col">
+        <h2>Guides &amp; Tools</h2>
+        <ul>
+          <li><a href="../">Interactive Map Planner</a></li>
+          <li><a href="../guide/">Complete Guide &amp; FAQ</a></li>
+          <li><a href="../dji-pilot-2-kmz/">DJI Pilot 2 .kmz Planner</a></li>
+          <li><a href="../qgroundcontrol-obstacle-avoidance/">QGroundControl Obstacle Avoidance</a></li>
+          <li><a href="../drone-gsd-calculator/">Drone GSD &amp; Overlap Calculator</a></li>
+          <li><a href="../mission-converter/">Mission File Converter</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Developer SDKs</h2>
+        <ul>
+          <li><a href="./">All SDKs &amp; ROS 2 Hub</a></li>
+          <li><a href="https://pypi.org/project/survey-obstacle-planner/" target="_blank" rel="noopener noreferrer">Python (PyPI)</a></li>
+          <li><a href="https://www.npmjs.com/package/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">JavaScript / TypeScript (npm)</a></li>
+          <li><a href="https://crates.io/crates/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">Rust (crates.io)</a></li>
+          <li><a href="https://github.com/flavves/survey-obstacle-web" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Languages</h2>
+        <ul>
+          <li><a href="../">English</a></li>
+          <li><a href="../tr/">Türkçe</a></li>
+          <li><a href="../es/">Español</a></li>
+          <li><a href="../fr/">Français</a></li>
+          <li><a href="../az/">Azərbaycanca</a></li>
+          <li><a href="../de/">Deutsch</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>MIT Licensed Open Source · Built by <a href="https://batuhanokmen.com/" target="_blank" rel="noopener noreferrer">Batuhan Okmen</a></span>
+      <span><a href="../tr/rehber/">Türkçe Rehber</a> · <a href="../llms.txt">llms.txt</a></span>
+    </div>
+  </footer>
+
+  <script data-goatcounter="https://flavves.goatcounter.com/count" defer fetchpriority="low" src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

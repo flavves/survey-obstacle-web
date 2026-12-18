@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="fr" data-page-lang="fr" data-asset-base="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b111b">
+  <title>Survey Obstacle Planner — Planificateur UAV sans Obstacles</title>
+  <meta name="description" content="Planificateur gratuit de levé drone avec évitement d'obstacles, angle optimal, calcul GSD, multi-batteries et export QGC .plan, DJI KMZ et KML.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://planner.batuhanokmen.com/fr/">
+  <link rel="alternate" hreflang="en" href="https://planner.batuhanokmen.com/">
+  <link rel="alternate" hreflang="tr" href="https://planner.batuhanokmen.com/tr/">
+  <link rel="alternate" hreflang="es" href="https://planner.batuhanokmen.com/es/">
+  <link rel="alternate" hreflang="fr" href="https://planner.batuhanokmen.com/fr/">
+  <link rel="alternate" hreflang="az" href="https://planner.batuhanokmen.com/az/">
+  <link rel="alternate" hreflang="de" href="https://planner.batuhanokmen.com/de/">
+  <link rel="alternate" hreflang="x-default" href="https://planner.batuhanokmen.com/">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../site.webmanifest">
+  <link rel="alternate" type="text/markdown" title="LLM Documentation" href="https://planner.batuhanokmen.com/llms.txt">
+  <link rel="alternate" type="text/markdown" title="Full LLM Documentation" href="https://planner.batuhanokmen.com/llms-full.txt">
+
+  <!-- Open Graph / Social Preview -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Survey Obstacle Planner">
+  <meta property="og:url" content="https://planner.batuhanokmen.com/fr/">
+  <meta property="og:title" content="Survey Obstacle Planner — Planificateur UAV sans Obstacles">
+  <meta property="og:description" content="Planificateur gratuit de levé drone avec évitement d'obstacles, angle optimal, calcul GSD, multi-batteries et export QGC .plan, DJI KMZ et KML.">
+  <meta property="og:image" content="https://planner.batuhanokmen.com/og-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Survey Obstacle Planner showing clipped yellow UAV survey transects and cyan detour legs avoiding polygon and circular obstacles">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="tr_TR">
+  <meta property="og:locale:alternate" content="es_ES">
+  <meta property="og:locale:alternate" content="az_AZ">
+  <meta property="og:locale:alternate" content="de_DE">
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Survey Obstacle Planner — Planificateur UAV sans Obstacles">
+  <meta name="twitter:description" content="Planificateur gratuit de levé drone avec évitement d'obstacles, angle optimal, calcul GSD, multi-batteries et export QGC .plan, DJI KMZ et KML.">
+  <meta name="twitter:image" content="https://planner.batuhanokmen.com/og-preview.png">
+  <meta name="twitter:image:alt" content="Survey Obstacle Planner interactive mission map with obstacle avoidance detours">
+
+  <!-- Structured Data (Schema.org JSON-LD for Google Search & AI Engines) -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Person",
+          "@id": "https://batuhanokmen.com/#author",
+          "name": "Batuhan Okmen",
+          "url": "https://batuhanokmen.com/",
+          "sameAs": [
+            "https://github.com/flavves"
+          ]
+        },
+        {
+          "@type": "WebApplication",
+          "@id": "https://planner.batuhanokmen.com/fr/#webapp",
+          "name": "Planificateur UAV Obstacles",
+          "alternateName": "survey-obstacle-planner",
+          "url": "https://planner.batuhanokmen.com/fr/",
+          "image": "https://planner.batuhanokmen.com/og-preview.png",
+          "author": {
+            "@id": "https://batuhanokmen.com/#author"
+          },
+          "description": "Planificateur gratuit de levé drone avec évitement d'obstacles, angle optimal, calcul GSD, multi-batteries et export QGC .plan, DJI KMZ et KML.",
+          "applicationCategory": "UtilitiesApplication",
+          "operatingSystem": "Any",
+          "browserRequirements": "Requires a modern JavaScript-enabled web browser.",
+          "isAccessibleForFree": true,
+          "inLanguage": "fr",
+          "license": "https://opensource.org/licenses/MIT",
+          "softwareVersion": "0.5.1",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          },
+          "featureList": [
+            "Polygon and circular exclusion obstacle avoidance with configurable safety clearance",
+            "Visibility Graph + Dijkstra shortest collision-free detour routing",
+            "Bounded 2-Opt segment reordering to minimize obstacle crossings",
+            "Automatic optimal grid angle finder for shortest total flight distance",
+            "Camera footprint, GSD, and front/side overlap calculator (DJI Mavic 3E, Phantom 4 RTK, Matrice 30, Sony RX1R II, Sony A6000, custom)",
+            "Multi-battery mission splitting with configurable flight time and safety reserve",
+            "Uniform inward boundary inset, per-corner shrink/expand, and click-to-start corner selection",
+            "Real-time interactive route playback simulation",
+            "QGroundControl .plan, DJI Pilot 2 .kmz (WPML 1.0.2), KML 2.2, GeoJSON, MAVLink QGC WPL 110, GPX 1.1, and CSV support"
+          ],
+          "sameAs": [
+            "https://github.com/flavves/survey-obstacle-web",
+            "https://pypi.org/project/survey-obstacle-planner/",
+            "https://www.npmjs.com/package/survey-obstacle-planner",
+            "https://crates.io/crates/survey-obstacle-planner"
+          ]
+        },
+        {
+          "@type": "SoftwareSourceCode",
+          "@id": "https://planner.batuhanokmen.com/#source-code",
+          "name": "survey-obstacle-planner",
+          "author": {
+            "@id": "https://batuhanokmen.com/#author"
+          },
+          "description": "Deterministic multi-language UAV survey mission planner and format converter (JavaScript/TypeScript, Python, C++20, Rust, C#, ROS 2) supporting QGroundControl .plan, DJI Pilot 2 .kmz (WPML), KML, GeoJSON, MAVLink WPL 110, GPX, and CSV.",
+          "codeRepository": "https://github.com/flavves/survey-obstacle-web",
+          "downloadUrl": "https://pypi.org/project/survey-obstacle-planner/",
+          "programmingLanguage": [
+            "Python",
+            "JavaScript",
+            "TypeScript",
+            "C++",
+            "Rust",
+            "C#"
+          ],
+          "runtimePlatform": "Browser, Node.js >= 18, Python >= 3.9, C++20, Rust >= 1.77, .NET Standard 2.0, ROS 2",
+          "license": "https://opensource.org/licenses/MIT",
+          "version": "0.5.1",
+          "keywords": [
+            "UAV survey planner",
+            "drone obstacle avoidance",
+            "QGroundControl plan",
+            "DJI Pilot 2 KMZ WPML",
+            "MAVLink WPL 110",
+            "drone GSD calculator",
+            "multi-battery drone mission",
+            "KML mission converter",
+            "coverage path planning",
+            "visibility graph",
+            "2-opt",
+            "ROS 2"
+          ]
+        }
+      ]
+    }
+  </script>
+
+  <link rel="stylesheet" href="../vendor/leaflet.css">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <main class="map-stage" data-i18n-aria="mapStageAria" aria-label="Carte interactive de mission">
+      <div id="map" class="map-canvas" tabindex="0" data-i18n-aria="mapCanvasAria" aria-label="Carte de dessin de levé et d'obstacles"></div>
+
+      <!-- Top-left floating drawing toolbar & live drawing HUD -->
+      <div class="map-hud-top">
+        <div
+          id="draw-toolbar"
+          class="floating-toolbar"
+          role="toolbar"
+          focusgroup="toolbar wrap"
+          data-i18n-aria="toolbarAria"
+          aria-label="Outils de dessin de la carte"
+          aria-controls="map"
+        >
+          <div role="group" data-i18n-aria="drawModesAria" aria-label="Modes de dessin" class="toolbar-group">
+            <button type="button" class="tool-btn" data-mode="select" aria-pressed="true" data-i18n-title="toolSelectTitle" title="Sélectionner et déplacer les sommets (Échap)">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 9-7 2-3 7z"/></svg>
+              <span data-i18n="toolSelect">Sélection</span>
+            </button>
+            <button type="button" class="tool-btn" data-mode="survey" aria-pressed="false" data-i18n-title="toolSurveyTitle" title="Dessiner un nouveau polygone de zone de levé">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="4,7 12,3 20,8 18,19 6,20"/></svg>
+              <span data-i18n="toolSurvey">Zone de levé</span>
+            </button>
+            <button type="button" class="tool-btn" data-mode="obstacle-poly" aria-pressed="false" data-i18n-title="toolObsPolyTitle" title="Ajouter un obstacle polygonal (zone d'exclusion)">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5,6 18,4 20,16 10,20 3,14"/><line x1="7" y1="8" x2="17" y2="16"/></svg>
+              <span data-i18n="toolObsPoly">Obstacle polygone</span>
+            </button>
+            <button type="button" class="tool-btn" data-mode="obstacle-circle" aria-pressed="false" data-i18n-title="toolObsCircleTitle" title="Ajouter un obstacle circulaire">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><line x1="6.3" y1="6.3" x2="17.7" y2="17.7"/></svg>
+              <span data-i18n="toolObsCircle">Obstacle cercle</span>
+            </button>
+            <button type="button" class="tool-btn" data-mode="home" aria-pressed="false" data-i18n-title="toolHomeTitle" title="Placer le point de décollage / retour (Home)">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+              <span data-i18n="toolHome">Home</span>
+            </button>
+          </div>
+
+          <span role="separator" aria-orientation="vertical" class="toolbar-sep"></span>
+
+          <div role="group" data-i18n-aria="viewActionsAria" aria-label="Actions d'affichage" class="toolbar-group">
+            <button type="button" id="btn-search-toggle" class="tool-btn tool-btn-icon" aria-expanded="false" aria-controls="search-popover" data-i18n-title="toolSearchTitle" data-i18n-aria="toolSearchTitle" title="Rechercher un lieu ou des coordonnées" aria-label="Rechercher un lieu ou des coordonnées">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </button>
+            <button type="button" id="btn-locate-me" class="tool-btn tool-btn-icon" data-i18n-title="toolLocateTitle" data-i18n-aria="toolLocateTitle" title="Aller à ma position" aria-label="Aller à ma position">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
+            </button>
+            <button type="button" id="btn-fit" class="tool-btn" data-i18n-title="toolFitTitle" title="Ajuster la carte à la mission">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+              <span data-i18n="toolFit">Centrer</span>
+            </button>
+            <button type="button" id="btn-clear-all" class="tool-btn tool-btn-danger" data-i18n-title="toolClearTitle" title="Effacer la zone et tous les obstacles">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+              <span data-i18n="toolClear">Effacer</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Compact Place & Coordinate Search Popover (toggled via Search icon) -->
+        <div id="search-popover" class="search-popover" hidden role="search" data-i18n-aria="searchBoxAria" aria-label="Rechercher un lieu ou des coordonnées">
+          <form id="map-search-form" class="search-form" autocomplete="off">
+            <input type="search" id="map-search-input" class="search-input" data-i18n-placeholder="searchPlaceholder" placeholder="Ville, adresse ou 37.87, 32.48..." data-i18n-aria="searchBoxAria" aria-label="Rechercher un lieu ou des coordonnées">
+            <button type="submit" id="btn-search-submit" class="mini-btn mini-btn-primary" data-i18n="searchGoBtn">Aller</button>
+            <button type="button" id="btn-search-close" class="mini-btn" data-i18n-aria="searchCloseAria" aria-label="Fermer la recherche">✕</button>
+          </form>
+          <p id="search-status" class="search-status" hidden></p>
+          <ul id="search-results" class="search-results" hidden></ul>
+        </div>
+
+        <!-- Drawing active instruction pill -->
+        <div id="draw-banner" class="draw-banner" hidden>
+          <span id="draw-banner-text"></span>
+          <div class="draw-banner-actions">
+            <button type="button" id="btn-draw-undo" class="mini-btn" data-i18n="drawUndo">Annuler</button>
+            <button type="button" id="btn-draw-finish" class="mini-btn mini-btn-primary" data-i18n="drawFinish">Terminer (Entrée)</button>
+            <button type="button" id="btn-draw-cancel" class="mini-btn" data-i18n="drawCancel">Annuler (Échap)</button>
+          </div>
+        </div>
+
+        <!-- Selected Survey Corner Inspector (per-corner shrink/expand + start corner) -->
+        <div id="corner-banner" class="corner-banner" hidden role="region" data-i18n-aria="cornerInspectorAria" aria-label="Contrôles du sommet sélectionné">
+          <div class="corner-banner-head">
+            <span id="corner-banner-title" class="corner-title">Corner #1</span>
+            <span id="corner-start-badge" class="corner-start-badge" data-i18n="cornerStartActive">Point de départ ✓</span>
+            <button type="button" id="btn-corner-toggle-start" class="mini-btn mini-btn-ghost" data-i18n="cornerClearStartBtn">Retirer départ</button>
+            <button type="button" id="btn-corner-close" class="mini-btn" data-i18n-aria="cornerCloseAria" aria-label="Fermer les contrôles du sommet">✕</button>
+          </div>
+          <div class="corner-banner-controls">
+            <label for="input-corner-offset" class="corner-offset-label" data-i18n="cornerOffsetLabel">Réduire / Agrandir sommet</label>
+            <input type="range" id="input-corner-offset" min="-25" max="30" step="0.5" value="0" data-i18n-aria="cornerOffsetAria" aria-label="Réduire ou agrandir le sommet sélectionné en mètres">
+            <div class="field-readout">
+              <input type="number" id="num-corner-offset" min="-50" max="80" step="0.5" value="0" data-i18n-aria="cornerOffsetAria" aria-label="Réduire ou agrandir le sommet sélectionné en mètres">
+              <span class="unit">m</span>
+            </div>
+          </div>
+          <div class="corner-banner-actions">
+            <button type="button" class="mini-btn" data-corner-delta="-5" data-i18n="cornerExpandBtn">-5 m Agrandir</button>
+            <button type="button" class="mini-btn" data-corner-reset="one" data-i18n="cornerResetBtn">0 m</button>
+            <button type="button" class="mini-btn" data-corner-delta="5" data-i18n="cornerShrinkBtn">+5 m Réduire</button>
+            <button type="button" id="btn-corners-reset-all" class="mini-btn" data-i18n="cornerResetAllBtn" hidden>Tout réinitialiser</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-left legend + simulation player + basemap selector -->
+      <div class="map-hud-bottom">
+        <!-- Flight / Drive Simulation Dock -->
+        <section id="sim-dock" class="sim-dock" data-i18n-aria="simDockAria" aria-label="Contrôles de simulation de vol">
+          <div class="sim-top-row">
+            <div class="sim-controls" role="group" data-i18n-aria="simPlaybackAria" aria-label="Lecture de la simulation">
+              <button type="button" id="btn-sim-play" class="sim-btn sim-btn-primary" data-i18n-title="simPlayTitle" title="Démarrer ou mettre en pause la simulation">
+                <svg id="icon-sim-play" aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+                <svg id="icon-sim-pause" aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" hidden><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>
+                <span id="sim-play-label" data-i18n="simPlay">Simuler</span>
+              </button>
+              <button type="button" id="btn-sim-prev" class="sim-btn" data-i18n-title="simPrevTitle" data-i18n-aria="simPrevTitle" title="Waypoint précédent" aria-label="Waypoint précédent">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="5" x2="6" y2="19"/><polygon points="18,5 9,12 18,19" fill="currentColor"/></svg>
+              </button>
+              <button type="button" id="btn-sim-next" class="sim-btn" data-i18n-title="simNextTitle" data-i18n-aria="simNextTitle" title="Waypoint suivant" aria-label="Waypoint suivant">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="5" x2="18" y2="19"/><polygon points="6,5 15,12 6,19" fill="currentColor"/></svg>
+              </button>
+              <button type="button" id="btn-sim-stop" class="sim-btn" data-i18n-title="simStopTitle" data-i18n-aria="simStopTitle" title="Réinitialiser la simulation" aria-label="Réinitialiser la simulation">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+              </button>
+            </div>
+
+            <div class="sim-telemetry">
+              <span id="sim-phase-badge" class="sim-phase-badge" data-phase="idle" data-i18n="simPhaseReady">Prêt</span>
+              <span id="sim-leg-text" class="sim-leg-text">—</span>
+              <span id="sim-meta-text" class="sim-meta-text">0.0 m · 0°</span>
+            </div>
+
+            <div class="sim-right-controls">
+              <div class="sim-speed-group" role="group" data-i18n-aria="simSpeedAria" aria-label="Vitesse de lecture">
+                <button type="button" class="sim-speed-btn" data-sim-speed="1" aria-pressed="false">1×</button>
+                <button type="button" class="sim-speed-btn" data-sim-speed="2" aria-pressed="false">2×</button>
+                <button type="button" class="sim-speed-btn" data-sim-speed="5" aria-pressed="true">5×</button>
+                <button type="button" class="sim-speed-btn" data-sim-speed="10" aria-pressed="false">10×</button>
+              </div>
+              <label class="sim-follow-toggle" for="chk-sim-follow">
+                <input type="checkbox" id="chk-sim-follow">
+                <span data-i18n="simFollow">Suivre</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="sim-progress-row">
+            <input type="range" id="sim-scrubber" min="0" max="1000" step="1" value="0" data-i18n-aria="simScrubAria" aria-label="Chronologie de la simulation">
+            <span id="sim-percent" class="sim-percent">0%</span>
+          </div>
+        </section>
+
+        <div class="map-hud-bottom-row">
+          <div class="map-legend" data-i18n-aria="legendAria" aria-label="Légende de la carte">
+            <span class="legend-item"><i class="swatch swatch-coverage"></i><span data-i18n="legendCoverage">Ligne de levé</span></span>
+            <span class="legend-item"><i class="swatch swatch-transit"></i><span data-i18n="legendTransit">Contournement</span></span>
+            <span class="legend-item"><i class="swatch swatch-obstacle"></i><span data-i18n="legendObstacle">Obstacle</span></span>
+            <span class="legend-item"><i class="swatch swatch-clearance"></i><span data-i18n="legendClearance">Marge</span></span>
+            <span class="legend-item"><i class="swatch swatch-home"></i><span data-i18n="legendHome">Home / RTL</span></span>
+          </div>
+
+          <div class="basemap-switcher" role="group" data-i18n-aria="basemapAria" aria-label="Fond de carte">
+            <button type="button" class="basemap-btn" data-basemap="satellite" aria-pressed="true" data-i18n="basemapSatellite">Satellite</button>
+            <button type="button" class="basemap-btn" data-basemap="osm" aria-pressed="false" data-i18n="basemapStreet">Rues</button>
+            <button type="button" class="basemap-btn" data-basemap="grid" aria-pressed="false" data-i18n="basemapGrid">Grille</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right control sidebar -->
+    <aside class="control-panel" data-i18n-aria="sidebarAria" aria-label="Paramètres de mission et export">
+      <header class="panel-header">
+        <span class="sheet-handle mobile-only" aria-hidden="true"></span>
+        <div class="brand-row">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18L10 6l4 8 6-10"/><circle cx="10" cy="6" r="2"/><circle cx="20" cy="4" r="2"/></svg>
+          </div>
+          <div>
+            <h1 data-i18n="appTitle">Planificateur UAV Obstacles</h1>
+            <p class="subtitle">Visibility Graph + Dijkstra + 2-Opt</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="btn-open-guide" class="guide-trigger-btn" data-i18n-title="btnGuideTitle" title="Ouvrir le guide visuel d'utilisation">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span data-i18n="btnGuide">Mode d'emploi</span>
+          </button>
+          <select id="lang-select" class="lang-select" data-i18n-aria="langAria" aria-label="Langue">
+            <option value="en">EN · English</option>
+            <option value="tr">TR · Türkçe</option>
+            <option value="es">ES · Español</option>
+            <option value="fr" selected>FR · Français</option>
+            <option value="az">AZ · Azərbaycanca</option>
+            <option value="de">DE · Deutsch</option>
+          </select>
+          <button type="button" id="btn-toggle-sidebar" class="icon-btn mobile-only" aria-expanded="true" data-i18n-aria="togglePanelAria" aria-label="Ouvrir ou fermer le panneau">▾</button>
+        </div>
+      </header>
+
+      <div id="panel-body" class="panel-body">
+        <!-- Error banner -->
+        <div id="obstacle-error" class="alert-box" role="alert" hidden></div>
+
+        <!-- Live Stats Grid -->
+        <section class="stats-section" data-i18n-aria="statsAria" aria-label="Statistiques de la route">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-label" data-i18n="statTotalDist">Distance totale</span>
+              <strong id="stat-total-dist" class="stat-value">—</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label" data-i18n="statSplitDist">Levé / Transit</span>
+              <strong id="stat-split-dist" class="stat-value">—</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label" data-i18n="statCounts">Lignes / Waypoints</span>
+              <strong id="stat-counts" class="stat-value">—</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label" data-i18n="statAreaTime">Surface / Durée est.</span>
+              <strong id="stat-area-time" class="stat-value">—</strong>
+            </div>
+          </div>
+          <div id="stat-opt-badge" class="opt-badge" hidden></div>
+        </section>
+
+        <!-- Presets & KML Import -->
+        <section class="panel-section" aria-labelledby="sec-presets">
+          <h2 id="sec-presets" data-i18n="secPresets">Scénarios &amp; Import</h2>
+          <div class="chip-row">
+            <button type="button" class="chip-btn" data-preset="field" data-i18n="presetField">Champ + Obstacles</button>
+            <button type="button" class="chip-btn" data-preset="barrier" data-i18n="presetBarrier">Longue barrière (2-Opt)</button>
+            <button type="button" class="chip-btn" data-preset="corridor" data-i18n="presetCorridor">Forme en U &amp; Cercle</button>
+          </div>
+          <div class="import-row">
+            <label for="kml-import" class="file-btn">
+              <span data-i18n="kmlImportLabel">Importer un polygone KML (.kml)</span>
+              <input type="file" id="kml-import" accept=".kml,application/vnd.google-earth.kml+xml,text/xml" class="visually-hidden">
+            </label>
+          </div>
+        </section>
+
+        <!-- Primary Survey Parameters -->
+        <section class="panel-section" aria-labelledby="sec-params">
+          <h2 id="sec-params" data-i18n="secParams">Paramètres de levé</h2>
+
+          <div class="optimize-route-box">
+            <button type="button" id="btn-auto-optimize" class="optimize-btn" aria-pressed="false">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
+              <span id="btn-auto-optimize-label" data-i18n="btnAutoOptimize">Créer la route optimale</span>
+              <span id="auto-optimize-pill" class="optimize-state-pill" hidden data-i18n="autoOptActivePill">Actif</span>
+            </button>
+            <p id="auto-optimize-status" class="auto-optimize-status" hidden></p>
+          </div>
+
+          <div class="field-group">
+            <div class="field-header">
+              <label for="input-angle" data-i18n="lblAngle">Angle de grille</label>
+              <div class="field-readout">
+                <input type="number" id="num-angle" min="-180" max="180" step="1" value="0" data-i18n-aria="ariaAngle" aria-label="Angle de grille en degrés">
+                <span class="unit">°</span>
+              </div>
+            </div>
+            <input type="range" id="input-angle" min="-180" max="180" step="1" value="0">
+            <div class="quick-angles" role="group" data-i18n-aria="quickAnglesAria" aria-label="Angles rapides">
+              <button type="button" class="tiny-btn" data-angle="0">0°</button>
+              <button type="button" class="tiny-btn" data-angle="45">45°</button>
+              <button type="button" class="tiny-btn" data-angle="90">90°</button>
+              <button type="button" class="tiny-btn" data-angle="-45">-45°</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="field-header">
+              <label for="input-spacing" data-i18n="lblSpacing">Espacement des lignes</label>
+              <div class="field-readout">
+                <input type="number" id="num-spacing" min="2" max="150" step="0.5" value="15" data-i18n-aria="ariaSpacing" aria-label="Espacement des lignes en mètres">
+                <span class="unit">m</span>
+              </div>
+            </div>
+            <input type="range" id="input-spacing" min="2" max="80" step="0.5" value="15">
+          </div>
+
+          <div class="field-group">
+            <div class="field-header">
+              <label for="input-clearance" data-i18n="lblClearance">Marge d'obstacle</label>
+              <div class="field-readout">
+                <input type="number" id="num-clearance" min="0" max="30" step="0.5" value="2" data-i18n-aria="ariaClearance" aria-label="Marge de sécurité des obstacles en mètres">
+                <span class="unit">m</span>
+              </div>
+            </div>
+            <input type="range" id="input-clearance" min="0" max="20" step="0.5" value="2">
+          </div>
+
+          <div class="field-group">
+            <div class="field-header">
+              <label for="input-boundary-inset" data-i18n="lblBoundaryInset">Marge intérieure (Réduire)</label>
+              <div class="field-readout">
+                <input type="number" id="num-boundary-inset" min="0" max="100" step="0.5" value="0" data-i18n-aria="ariaBoundaryInset" aria-label="Marge intérieure du périmètre en mètres">
+                <span class="unit">m</span>
+              </div>
+            </div>
+            <input type="range" id="input-boundary-inset" min="0" max="30" step="0.5" value="0">
+            <p class="field-hint" data-i18n="boundaryInsetHint">Cliquez sur un sommet pour démarrer depuis celui-ci et le réduire ou l'agrandir individuellement.</p>
+          </div>
+
+          <div class="field-group">
+            <div class="field-header">
+              <label for="input-turnaround" data-i18n="lblTurnaround">Distance de demi-tour</label>
+              <div class="field-readout">
+                <input type="number" id="num-turnaround" min="0" max="50" step="1" value="0" data-i18n-aria="ariaTurnaround" aria-label="Distance de demi-tour en mètres">
+                <span class="unit">m</span>
+              </div>
+            </div>
+            <input type="range" id="input-turnaround" min="0" max="40" step="1" value="0">
+          </div>
+
+          <div class="field-group">
+            <div class="field-header">
+              <label for="input-altitude" data-i18n="lblAltitude">Altitude de vol (KML / Plan)</label>
+              <div class="field-readout">
+                <input type="number" id="num-altitude" min="2" max="400" step="1" value="30" data-i18n-aria="ariaAltitude" aria-label="Altitude de vol en mètres">
+                <span class="unit">m</span>
+              </div>
+            </div>
+            <input type="range" id="input-altitude" min="5" max="150" step="1" value="30">
+          </div>
+
+          <div class="field-group">
+            <div class="field-header">
+              <label id="lbl-entry" data-i18n="lblEntry">Coin d'entrée</label>
+              <button type="button" id="btn-rotate-entry" class="tiny-btn" data-i18n="btnRotateEntry">Pivoter le coin ↻</button>
+            </div>
+            <div class="entry-grid" role="group" aria-labelledby="lbl-entry">
+              <button type="button" class="entry-btn" data-entry="0" aria-pressed="true" data-i18n="entryTL">Haut Gauche</button>
+              <button type="button" class="entry-btn" data-entry="1" aria-pressed="false" data-i18n="entryTR">Haut Droite</button>
+              <button type="button" class="entry-btn" data-entry="2" aria-pressed="false" data-i18n="entryBL">Bas Gauche</button>
+              <button type="button" class="entry-btn" data-entry="3" aria-pressed="false" data-i18n="entryBR">Bas Droite</button>
+            </div>
+            <div id="start-corner-status" class="start-corner-status" hidden>
+              <span id="start-corner-status-text"></span>
+              <button type="button" id="btn-clear-start-corner" class="tiny-btn start-corner-clear-btn" data-i18n="btnClearStartCorner">Effacer la sélection</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Camera / Overlap (GSD) Calculator (Closed by default for zero clutter) -->
+        <details class="panel-details">
+          <summary data-i18n="secCamera">Caméra et Recouvrement (GSD)</summary>
+          <div class="details-content">
+            <div class="compact-field">
+              <label for="sel-camera-preset" data-i18n="lblCameraModel">Capteur Caméra</label>
+              <select id="sel-camera-preset" class="panel-select">
+                <option value="mavic3e">DJI Mavic 3 Enterprise (M3E)</option>
+                <option value="p4rtk">DJI Phantom 4 RTK</option>
+                <option value="matrice30">DJI Matrice 30 Wide</option>
+                <option value="sony_rx1r2">Sony RX1R II (35mm FF)</option>
+                <option value="sony_a6000">Sony A6000 (20mm APS-C)</option>
+                <option value="custom" data-i18n="optCameraCustom">Capteur personnalisé...</option>
+              </select>
+            </div>
+
+            <div id="custom-camera-fields" class="two-col-inputs" hidden>
+              <div class="compact-field">
+                <label for="num-cam-sw" data-i18n="lblCamSensorW">Largeur capteur (mm)</label>
+                <input type="number" id="num-cam-sw" min="1" max="100" step="0.1" value="17.3">
+              </div>
+              <div class="compact-field">
+                <label for="num-cam-sh" data-i18n="lblCamSensorH">Hauteur capteur (mm)</label>
+                <input type="number" id="num-cam-sh" min="1" max="100" step="0.1" value="13.0">
+              </div>
+              <div class="compact-field">
+                <label for="num-cam-fl" data-i18n="lblCamFocal">Focale (mm)</label>
+                <input type="number" id="num-cam-fl" min="1" max="300" step="0.1" value="12.29">
+              </div>
+              <div class="compact-field">
+                <label for="num-cam-iw" data-i18n="lblCamImageW">Largeur image (px)</label>
+                <input type="number" id="num-cam-iw" min="320" max="20000" step="1" value="5280">
+              </div>
+            </div>
+
+            <div class="two-col-inputs">
+              <div class="compact-field">
+                <label for="num-front-overlap" data-i18n="lblFrontOverlap">Recouvrement avant (%)</label>
+                <input type="number" id="num-front-overlap" min="0" max="95" step="5" value="80">
+              </div>
+              <div class="compact-field">
+                <label for="num-side-overlap" data-i18n="lblSideOverlap">Recouvrement latéral (%)</label>
+                <input type="number" id="num-side-overlap" min="0" max="95" step="5" value="70">
+              </div>
+            </div>
+
+            <div id="camera-readout" class="calc-readout">GSD — · Spacing — · Trigger —</div>
+            <button type="button" id="btn-apply-camera" class="secondary-btn" data-i18n="btnApplyCamera">Appliquer à la Route</button>
+          </div>
+        </details>
+
+        <!-- Multi-Battery Split (Closed by default for zero clutter) -->
+        <details class="panel-details">
+          <summary data-i18n="secBattery">Découpage Multi-Batterie</summary>
+          <div class="details-content">
+            <label class="check-row" for="chk-battery-split">
+              <input type="checkbox" id="chk-battery-split">
+              <span data-i18n="optBatteryEnable">Découper la Mission par Batterie</span>
+            </label>
+            <div class="two-col-inputs">
+              <div class="compact-field">
+                <label for="num-battery-min" data-i18n="lblBatteryMaxMin">Vol max. (min)</label>
+                <input type="number" id="num-battery-min" min="2" max="120" step="1" value="15">
+              </div>
+              <div class="compact-field">
+                <label for="num-battery-reserve" data-i18n="lblBatteryReserve">Réserve de sécurité (%)</label>
+                <input type="number" id="num-battery-reserve" min="0" max="50" step="5" value="20">
+              </div>
+            </div>
+            <div id="battery-summary" class="calc-readout" hidden></div>
+            <div id="battery-chips" class="chip-row" hidden></div>
+          </div>
+        </details>
+
+        <!-- Advanced Options (Native Disclosure) -->
+        <details class="panel-details">
+          <summary data-i18n="secAdvanced">Algorithme avancé &amp; Affichage</summary>
+          <div class="details-content">
+            <label class="check-row" for="chk-2opt">
+              <input type="checkbox" id="chk-2opt" checked>
+              <span data-i18n="opt2Opt">Optimisation de route 2-Opt</span>
+            </label>
+            <label class="check-row" for="chk-refly">
+              <input type="checkbox" id="chk-refly">
+              <span data-i18n="optRefly">Double passage à 90° (Refly)</span>
+            </label>
+            <label class="check-row" for="chk-alternate">
+              <input type="checkbox" id="chk-alternate">
+              <span data-i18n="optAlternate">Lignes alternées</span>
+            </label>
+            <label class="check-row" for="chk-approach">
+              <input type="checkbox" id="chk-approach" checked>
+              <span data-i18n="optApproach">Éviter les obstacles Home → Entrée</span>
+            </label>
+            <label class="check-row" for="chk-return">
+              <input type="checkbox" id="chk-return" checked>
+              <span data-i18n="optReturn">Éviter les obstacles Sortie → Home (RTL)</span>
+            </label>
+            <label class="check-row" for="chk-hover">
+              <input type="checkbox" id="chk-hover">
+              <span data-i18n="optHover">Mode Hover &amp; Capture</span>
+            </label>
+
+            <div class="two-col-inputs">
+              <div class="compact-field">
+                <label for="num-trigger" data-i18n="lblTrigger">Distance de déclenchement (m)</label>
+                <input type="number" id="num-trigger" min="1" max="200" step="1" value="15">
+              </div>
+              <div class="compact-field">
+                <label for="num-speed" data-i18n="lblSpeed">Vitesse de croisière (m/s)</label>
+                <input type="number" id="num-speed" min="1" max="30" step="0.5" value="6">
+              </div>
+            </div>
+
+            <hr class="subtle-hr">
+
+            <label class="check-row" for="chk-show-clearance">
+              <input type="checkbox" id="chk-show-clearance" checked>
+              <span data-i18n="optShowClearance">Afficher le halo de sécurité</span>
+            </label>
+            <label class="check-row" for="chk-show-wp">
+              <input type="checkbox" id="chk-show-wp" checked>
+              <span data-i18n="optShowWp">Afficher les numéros de waypoint</span>
+            </label>
+          </div>
+        </details>
+
+        <!-- Obstacles List -->
+        <details class="panel-details" open>
+          <summary><span data-i18n="secObstacles">Obstacles</span> (<span id="obstacle-count">0</span>)</summary>
+          <div class="details-content">
+            <ul id="obstacle-list" class="obstacle-list"></ul>
+            <p id="obstacle-empty" class="empty-hint" data-i18n="obstacleEmpty">Utilisez la barre d'outils pour ajouter des obstacles polygonaux ou circulaires.</p>
+          </div>
+        </details>
+
+        <!-- Export Section -->
+        <section class="panel-section export-section" aria-labelledby="sec-export">
+          <h2 id="sec-export" data-i18n="secExport">Exporter la route</h2>
+          <div class="two-col-inputs">
+            <div class="compact-field">
+              <label for="input-mission-name" data-i18n="lblMissionName">Nom de mission / fichier</label>
+              <input type="text" id="input-mission-name" value="route-leve" maxlength="80">
+            </div>
+            <div class="compact-field">
+              <label for="sel-dji-drone" data-i18n="lblDjiDrone">Modèle DJI (.kmz)</label>
+              <select id="sel-dji-drone" class="panel-select">
+                <option value="mavic3e">Mavic 3E</option>
+                <option value="mavic3t">Mavic 3T</option>
+                <option value="mavic3m">Mavic 3M</option>
+                <option value="matrice30">Matrice 30/30T</option>
+                <option value="m300_p1">M300/350 + P1</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" id="btn-export-kml" class="primary-btn">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span data-i18n="btnExportKml">Télécharger KML (.kml)</span>
+          </button>
+          <div class="secondary-export-row secondary-export-three">
+            <button type="button" id="btn-export-plan" class="secondary-btn" data-i18n="btnExportPlan">QGC .plan</button>
+            <button type="button" id="btn-export-kmz" class="secondary-btn" data-i18n="btnExportKmz">DJI .kmz</button>
+            <button type="button" id="btn-export-geojson" class="secondary-btn" data-i18n="btnExportGeojson">GeoJSON</button>
+          </div>
+        </section>
+
+        <nav class="panel-links" data-i18n-aria="projectLinksAria" aria-label="Liens du projet">
+          <div class="panel-links-row">
+            <a href="../guide/" data-i18n="navGuideFaq">Guide &amp; FAQ</a>
+            <span aria-hidden="true">·</span>
+            <a href="../dji-pilot-2-kmz/">DJI .kmz</a>
+            <span aria-hidden="true">·</span>
+            <a href="../qgroundcontrol-obstacle-avoidance/">QGC</a>
+            <span aria-hidden="true">·</span>
+            <a href="../drone-gsd-calculator/">GSD</a>
+            <span aria-hidden="true">·</span>
+            <a href="../mission-converter/" data-i18n="navConverter">Convertisseur</a>
+            <span aria-hidden="true">·</span>
+            <a href="../sdks/" data-i18n="navSdks">SDKs</a>
+          </div>
+          <div class="panel-links-row">
+            <a href="https://pypi.org/project/survey-obstacle-planner/" target="_blank" rel="noopener noreferrer">PyPI</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://www.npmjs.com/package/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">npm</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://crates.io/crates/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">crates.io</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://github.com/flavves/survey-obstacle-web" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://crowdin.com/project/survey-obstacle-planner" target="_blank" rel="noopener noreferrer" data-i18n="translateLink">Aider à traduire</a>
+          </div>
+        </nav>
+      </div>
+    </aside>
+  </div>
+
+  <noscript>
+    <section class="noscript-summary">
+      <h2>Survey Obstacle Planner — Planificateur UAV sans Obstacles</h2>
+      <p>Planificateur gratuit de levé drone avec évitement d'obstacles, angle optimal, calcul GSD, multi-batteries et export QGC .plan, DJI KMZ et KML.</p>
+      <p>
+        <a href="../guide/">Guide &amp; FAQ</a> ·
+        <a href="../dji-pilot-2-kmz/">DJI .kmz</a> ·
+        <a href="../qgroundcontrol-obstacle-avoidance/">QGC</a> ·
+        <a href="../drone-gsd-calculator/">GSD</a> ·
+        <a href="../mission-converter/">Convertisseur</a> ·
+        <a href="../sdks/">SDKs</a>
+      </p>
+    </section>
+  </noscript>
+
+  <!-- Interactive Visual "How to Use" Guide Modal (Native <dialog>) -->
+  <dialog id="guide-dialog" class="guide-dialog" closedby="any" aria-labelledby="guide-dialog-title">
+    <div class="guide-dialog-shell">
+      <header class="guide-dialog-header">
+        <div>
+          <h2 id="guide-dialog-title" class="guide-dialog-title" data-i18n="guideTitle">Comment utiliser Survey Obstacle Planner</h2>
+          <p class="guide-dialog-subtitle" data-i18n="guideSubtitle">4 étapes visuelles rapides : du dessin des obstacles à l'export d'une mission prête à voler.</p>
+        </div>
+        <form method="dialog">
+          <button type="submit" id="btn-guide-close" class="icon-btn" data-i18n-aria="guideCloseAria" aria-label="Fermer le guide">✕</button>
+        </form>
+      </header>
+
+      <div class="guide-dialog-body">
+        <article class="guide-step">
+          <div class="guide-step-head">
+            <span class="guide-step-num" aria-hidden="true">1</span>
+            <div>
+              <h3 data-i18n="guideStep1Title">Dessiner la zone et placer les obstacles</h3>
+              <p data-i18n="guideStep1Desc">Choisissez un scénario, importez un polygone .kml ou tracez votre propre Zone de levé, Obstacles polygonaux, Obstacles circulaires et point Home depuis la barre supérieure. Glissez un obstacle pour le déplacer, déplacez les sommets pour le remodeler, cliquez sur un milieu d'arête pour ajouter un sommet ou clic droit pour le supprimer.</p>
+            </div>
+          </div>
+          <figure class="guide-figure">
+            <picture>
+              <source srcset="../assets/demos/demo-overview.webp" type="image/webp">
+              <img src="../assets/demos/demo-overview.png" width="960" height="540" loading="lazy" data-i18n-alt="guideStep1Alt" alt="Vue d'ensemble de la carte interactive avec zone de levé, obstacles polygonaux et circulaires, lignes jaunes de couverture et contournements cyan">
+            </picture>
+          </figure>
+        </article>
+
+        <article class="guide-step">
+          <div class="guide-step-head">
+            <span class="guide-step-num" aria-hidden="true">2</span>
+            <div>
+              <h3 data-i18n="guideStep2Title">Créer la route optimale en un clic</h3>
+              <p data-i18n="guideStep2Desc">Cliquez sur Créer la route optimale pour rechercher automatiquement l'angle de grille et le coin d'entrée offrant la plus courte distance de vol sans collision. Si vous modifiez un paramètre ou déplacez un obstacle, le bouton passe à inactif ; cliquez à nouveau pour réoptimiser.</p>
+            </div>
+          </div>
+          <figure class="guide-figure">
+            <video controls muted loop playsinline preload="none" width="960" height="540" poster="../assets/demos/demo-auto-optimize-poster.webp" data-i18n-aria="guideStep2Alt" aria-label="Démo animée du bouton Créer la route optimale réduisant automatiquement la distance, devenant inactif après une édition manuelle et réoptimisant au clic">
+              <source src="../assets/demos/demo-auto-optimize.webm" type="video/webm">
+              <source src="../assets/demos/demo-auto-optimize.mp4" type="video/mp4">
+              <img src="../assets/demos/demo-auto-optimize.gif" width="960" height="540" loading="lazy" data-i18n-alt="guideStep2Alt" alt="Démo animée du bouton Créer la route optimale réduisant automatiquement la distance, devenant inactif après une édition manuelle et réoptimisant au clic">
+            </video>
+          </figure>
+        </article>
+
+        <article class="guide-step">
+          <div class="guide-step-head">
+            <span class="guide-step-num" aria-hidden="true">3</span>
+            <div>
+              <h3 data-i18n="guideStep3Title">Marge intérieure, ajustement par sommet et point de départ</h3>
+              <p data-i18n="guideStep3Desc">Utilisez Marge intérieure pour réduire uniformément le périmètre vers l'intérieur. Cliquez sur un sommet numéroté de la carte pour démarrer la mission depuis ce sommet et le réduire ou l'agrandir individuellement. Cliquez sur Retirer départ ou Effacer la sélection à tout moment.</p>
+            </div>
+          </div>
+          <figure class="guide-figure">
+            <video controls muted loop playsinline preload="none" width="960" height="540" poster="../assets/demos/demo-corner-controls-poster.webp" data-i18n-aria="guideStep3Alt" aria-label="Démo animée de la marge intérieure uniforme, de l'ajustement individuel du sommet #1 et de la suppression du sommet de départ">
+              <source src="../assets/demos/demo-corner-controls.webm" type="video/webm">
+              <source src="../assets/demos/demo-corner-controls.mp4" type="video/mp4">
+              <img src="../assets/demos/demo-corner-controls.gif" width="960" height="540" loading="lazy" data-i18n-alt="guideStep3Alt" alt="Démo animée de la marge intérieure uniforme, de l'ajustement individuel du sommet #1 et de la suppression du sommet de départ">
+            </video>
+          </figure>
+        </article>
+
+        <article class="guide-step">
+          <div class="guide-step-head">
+            <span class="guide-step-num" aria-hidden="true">4</span>
+            <div>
+              <h3 data-i18n="guideStep4Title">Simuler le vol et exporter (Web ou Python)</h3>
+              <p data-i18n="guideStep4Desc">Cliquez sur Simuler en bas pour suivre l'appareil en Approche, Couverture, Contournement et Retour (RTL) de 1× à 10× ou déplacez la barre de temps. Exportez en KML, QGC .plan ou GeoJSON, ou automatisez en Python.</p>
+            </div>
+          </div>
+          <figure class="guide-figure">
+            <video controls muted loop playsinline preload="none" width="960" height="540" poster="../assets/demos/demo-simulation-poster.webp" data-i18n-aria="guideStep4Alt" aria-label="Démo animée de la simulation de vol UAV en approche, couverture jaune, contournement d'obstacles cyan et retour au point de départ">
+              <source src="../assets/demos/demo-simulation.webm" type="video/webm">
+              <source src="../assets/demos/demo-simulation.mp4" type="video/mp4">
+              <img src="../assets/demos/demo-simulation.gif" width="960" height="540" loading="lazy" data-i18n-alt="guideStep4Alt" alt="Démo animée de la simulation de vol UAV en approche, couverture jaune, contournement d'obstacles cyan et retour au point de départ">
+            </video>
+          </figure>
+          <div class="guide-python-box">
+            <span class="guide-python-label" data-i18n="guidePythonLabel">Bibliothèque Python &amp; CLI (QGC .plan · KML · GeoJSON · WPL 110 · GPX · CSV)</span>
+            <pre class="guide-code" role="region" data-i18n-aria="guidePythonAria" aria-label="Exemple d'installation et d'utilisation en Python" tabindex="0"><code>pip install survey-obstacle-planner
+survey-obstacle-planner route field.plan -o field_safe.kml --auto-optimize --clearance 2.5</code></pre>
+          </div>
+        </article>
+      </div>
+
+      <footer class="guide-dialog-footer">
+        <div class="guide-footer-links">
+          <a href="../guide/" data-i18n="navGuideFaq">Guide &amp; FAQ</a>
+          <span aria-hidden="true">·</span>
+          <a href="../sdks/" data-i18n="navSdks">SDKs</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://pypi.org/project/survey-obstacle-planner/" target="_blank" rel="noopener noreferrer">PyPI</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://www.npmjs.com/package/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">npm</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://crates.io/crates/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">crates.io</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://github.com/flavves/survey-obstacle-web" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://crowdin.com/project/survey-obstacle-planner" target="_blank" rel="noopener noreferrer" data-i18n="translateLink">Aider à traduire</a>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="guide-done-btn" data-i18n="guideDoneBtn">Commencer à planifier</button>
+        </form>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Screen reader live status region -->
+  <p id="status-region" class="visually-hidden" role="status"></p>
+
+  <script defer src="../vendor/leaflet.js"></script>
+  <script defer src="../vendor/clipper.js"></script>
+  <script defer src="../locales/lang-fr.js"></script>
+  <script defer fetchpriority="high" src="../planner.js"></script>
+  <script defer fetchpriority="high" src="../app.js"></script>
+  <script data-goatcounter="https://flavves.goatcounter.com/count" defer fetchpriority="low" src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

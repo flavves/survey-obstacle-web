@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b111b">
+  <title>QGroundControl Survey Obstacle Avoidance &amp; GeoFence Routing</title>
+  <meta name="description" content="Automatically route QGroundControl .plan survey missions around polygon and circular exclusion GeoFences for PX4 and ArduPilot with MAV_CMD_DO_SET_CAM_TRIGG_DIST.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://planner.batuhanokmen.com/qgroundcontrol-obstacle-avoidance/">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/pages.css">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Survey Obstacle Planner">
+  <meta property="og:url" content="https://planner.batuhanokmen.com/qgroundcontrol-obstacle-avoidance/">
+  <meta property="og:title" content="QGroundControl Survey Obstacle Avoidance &amp; GeoFence Routing (PX4 / ArduPilot)">
+  <meta property="og:description" content="Fix straight-line survey flights through QGroundControl exclusion fences. Clip transects, compute Visibility Graph + 2-Opt detours, and emit clean .plan & MAVLink WPL 110 files.">
+  <meta property="og:image" content="https://planner.batuhanokmen.com/og-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="QGroundControl Survey Obstacle Avoidance &amp; GeoFence Routing">
+  <meta name="twitter:description" content="Route QGC .plan surveys safely around exclusion polygons and circles for PX4 and ArduPilot.">
+  <meta name="twitter:image" content="https://planner.batuhanokmen.com/og-preview.png">
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Survey Obstacle Planner", "item": "https://planner.batuhanokmen.com/" },
+            { "@type": "ListItem", "position": 2, "name": "QGroundControl Obstacle Avoidance", "item": "https://planner.batuhanokmen.com/qgroundcontrol-obstacle-avoidance/" }
+          ]
+        },
+        {
+          "@type": "TechArticle",
+          "headline": "QGroundControl Survey Obstacle Avoidance & Exclusion GeoFence Routing",
+          "description": "How to automatically clip QGroundControl Survey ComplexItem missions around GeoFence exclusion polygons and circles for PX4 and ArduPilot.",
+          "url": "https://planner.batuhanokmen.com/qgroundcontrol-obstacle-avoidance/",
+          "image": "https://planner.batuhanokmen.com/og-preview.png",
+          "author": { "@type": "Person", "name": "Batuhan Okmen", "url": "https://batuhanokmen.com/" }
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Why does QGroundControl fly through exclusion GeoFences during a Survey mission?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Default QGroundControl Survey ComplexItems generate uninterrupted parallel lawnmower lines across the survey polygon without clipping against GeoFence exclusion polygons or circles. Survey Obstacle Planner parses your .plan Survey polygon and GeoFence exclusion shapes, clips transects around expanded safety halos, and exports explicit SimpleItem waypoints so QGC, PX4, and ArduPilot fly the exact collision-free detours."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does the exported QGC .plan preserve camera triggers and RTL?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Exported QGroundControl .plan and MAVLink QGC WPL 110 files emit MAV_CMD_DO_SET_CAM_TRIGG_DIST (206) ON at every SURVEY_ENTRY waypoint, OFF at every SURVEY_EXIT and obstacle detour leg, plus safe Home-to-Entry approach and Exit-to-Home RTL (MAV_CMD_NAV_RETURN_TO_LAUNCH 20) routing."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does Survey Obstacle Planner work with both PX4 and ArduPilot / Mission Planner?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Export QGroundControl .plan directly for QGC (PX4 and ArduPilot), or export MAVLink QGC WPL 110 (.waypoints) for Mission Planner, MAVProxy, and ArduPilot SITL/hardware."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-brand" href="../">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18L10 6l4 8 6-10"/><circle cx="10" cy="6" r="2"/><circle cx="20" cy="4" r="2"/></svg>
+        </span>
+        <span>Survey Obstacle Planner</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="../guide/">Guide &amp; FAQ</a></li>
+          <li><a href="../dji-pilot-2-kmz/">DJI .kmz</a></li>
+          <li><a href="./" aria-current="page">QGC</a></li>
+          <li><a href="../drone-gsd-calculator/">GSD</a></li>
+          <li><a href="../mission-converter/">Converter</a></li>
+          <li><a href="../sdks/">SDKs</a></li>
+          <li><a class="nav-cta" href="../?preset=barrier&optimize=1">Open Planner</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="page-main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="../">Home</a></li>
+        <li aria-current="page">QGroundControl Obstacle Avoidance</li>
+      </ol>
+    </nav>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">QGroundControl · PX4 · ArduPilot · MAVLink</span>
+        <h1>QGroundControl Survey Obstacle Avoidance &amp; GeoFence Routing</h1>
+        <p class="hero-lead">
+          Turn any <strong>QGroundControl <code>.plan</code></strong> survey with polygon or circular exclusion GeoFences into a verified, collision-free mission with automatic 2-Opt route shortening, safe Home/RTL routing, and exact <code>MAV_CMD_DO_SET_CAM_TRIGG_DIST</code> camera triggers.
+        </p>
+        <div class="cta-row">
+          <a class="btn-primary" href="../?preset=barrier&optimize=1">Try Barrier Demo in Browser</a>
+          <a class="btn-secondary" href="../sdks/">Python / C++ / Rust / ROS 2 SDKs</a>
+        </div>
+      </div>
+      <figure class="hero-media">
+        <picture>
+          <source srcset="../og-preview.webp" type="image/webp">
+          <img src="../og-preview.png" width="1200" height="630" fetchpriority="high" alt="QGroundControl survey route safely avoiding polygon and circular GeoFence obstacles with cyan detour paths">
+        </picture>
+        <figcaption>Explicit <code>SimpleItem</code> waypoints prevent QGroundControl from regenerating straight transects across fences.</figcaption>
+      </figure>
+    </section>
+
+    <section class="content-section" aria-labelledby="qgc-features-heading">
+      <h2 id="qgc-features-heading">Built for Real PX4 &amp; ArduPilot Workflows</h2>
+      <div class="card-grid">
+        <article class="card">
+          <h3>Native QGC <code>.plan</code> v3 / v4 / v5 Parser</h3>
+          <p>Reads Survey <code>ComplexItem</code> polygons, <code>geoFence.polygons</code> (with <code>inclusion: false</code>), <code>geoFence.circles</code>, planned Home position, altitude, spacing, and grid angle directly from QGroundControl files.</p>
+        </article>
+        <article class="card">
+          <h3>Autopilot-Safe Camera Triggers (CMD 206)</h3>
+          <p>Emits <code>MAV_CMD_DO_SET_CAM_TRIGG_DIST</code> (<code>206</code>) ON at <code>SURVEY_ENTRY</code> and OFF at <code>SURVEY_EXIT</code> and obstacle detours, preventing wasted shutter frames over keep-out zones.</p>
+        </article>
+        <article class="card">
+          <h3>Approach &amp; RTL Around Obstacles</h3>
+          <p>Routes both <code>Home → First Entry</code> and <code>Last Exit → Home (RTL)</code> through the same Visibility Graph so the UAV never clips a tower or building during takeoff approach or return.</p>
+        </article>
+        <article class="card">
+          <h3>Mission Planner &amp; MAVLink WPL 110</h3>
+          <p>Export standard <code>QGC WPL 110</code> (<code>.waypoints</code>) with Home seq 0, <code>NAV_WAYPOINT (16)</code>, <code>CAM_TRIGG_DIST (206)</code>, and <code>RTL (20)</code> for ArduPilot Mission Planner and SITL.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="content-section" aria-labelledby="qgc-cli-heading">
+      <h2 id="qgc-cli-heading">Re-Route a QGroundControl <code>.plan</code> in One Command</h2>
+      <p>Keep your existing QGroundControl GeoFence polygons and circles — just run the Python CLI or library to produce a safe mission file:</p>
+      <pre role="region" aria-label="QGroundControl Python CLI and API example" tabindex="0"><code>pip install survey-obstacle-planner
+
+# Re-route an existing QGC .plan around all exclusion GeoFences and auto-optimize angle
+survey-obstacle-planner route field.plan -o field_safe.plan --clearance 2.5 --inset 3.0 --auto-optimize
+
+# Or export directly to MAVLink QGC WPL 110 for Mission Planner
+survey-obstacle-planner convert field.plan -o field_safe.waypoints --auto-optimize</code></pre>
+    </section>
+
+    <section class="faq-section" aria-labelledby="faq-heading">
+      <h2 id="faq-heading">QGroundControl Obstacle Avoidance FAQ</h2>
+
+      <details class="faq-item" open>
+        <summary>Why does QGroundControl fly through exclusion GeoFences during a Survey mission?</summary>
+        <div class="faq-answer">
+          <p>Default QGroundControl Survey ComplexItems generate uninterrupted parallel lawnmower lines across the survey polygon without clipping against GeoFence exclusion polygons or circles. Survey Obstacle Planner parses your <code>.plan</code> Survey polygon and GeoFence exclusion shapes, clips transects around expanded safety halos, and exports explicit <code>SimpleItem</code> waypoints so QGC, PX4, and ArduPilot fly the exact collision-free detours.</p>
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>Does the exported QGC .plan preserve camera triggers and RTL?</summary>
+        <div class="faq-answer">
+          <p>Yes. Exported QGroundControl <code>.plan</code> and MAVLink QGC WPL 110 files emit <code>MAV_CMD_DO_SET_CAM_TRIGG_DIST</code> (206) ON at every <code>SURVEY_ENTRY</code> waypoint, OFF at every <code>SURVEY_EXIT</code> and obstacle detour leg, plus safe Home-to-Entry approach and Exit-to-Home RTL (<code>MAV_CMD_NAV_RETURN_TO_LAUNCH</code> 20) routing.</p>
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>Does Survey Obstacle Planner work with both PX4 and ArduPilot / Mission Planner?</summary>
+        <div class="faq-answer">
+          <p>Yes. Export QGroundControl <code>.plan</code> directly for QGC (PX4 and ArduPilot), or export MAVLink QGC WPL 110 (<code>.waypoints</code>) for Mission Planner, MAVProxy, and ArduPilot SITL/hardware.</p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-col">
+        <h2>Guides &amp; Tools</h2>
+        <ul>
+          <li><a href="../">Interactive Map Planner</a></li>
+          <li><a href="../guide/">Complete Guide &amp; FAQ</a></li>
+          <li><a href="../dji-pilot-2-kmz/">DJI Pilot 2 .kmz Planner</a></li>
+          <li><a href="./">QGroundControl Obstacle Avoidance</a></li>
+          <li><a href="../drone-gsd-calculator/">Drone GSD &amp; Overlap Calculator</a></li>
+          <li><a href="../mission-converter/">Mission File Converter</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Developer SDKs</h2>
+        <ul>
+          <li><a href="../sdks/">All SDKs &amp; ROS 2 Hub</a></li>
+          <li><a href="https://pypi.org/project/survey-obstacle-planner/" target="_blank" rel="noopener noreferrer">Python (PyPI)</a></li>
+          <li><a href="https://www.npmjs.com/package/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">JavaScript / TypeScript (npm)</a></li>
+          <li><a href="https://crates.io/crates/survey-obstacle-planner" target="_blank" rel="noopener noreferrer">Rust (crates.io)</a></li>
+          <li><a href="https://github.com/flavves/survey-obstacle-web" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Languages</h2>
+        <ul>
+          <li><a href="../">English</a></li>
+          <li><a href="../tr/">Türkçe</a></li>
+          <li><a href="../es/">Español</a></li>
+          <li><a href="../fr/">Français</a></li>
+          <li><a href="../az/">Azərbaycanca</a></li>
+          <li><a href="../de/">Deutsch</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>MIT Licensed Open Source · Built by <a href="https://batuhanokmen.com/" target="_blank" rel="noopener noreferrer">Batuhan Okmen</a></span>
+      <span><a href="../tr/rehber/">Türkçe Rehber</a> · <a href="../llms.txt">llms.txt</a></span>
+    </div>
+  </footer>
+
+  <script data-goatcounter="https://flavves.goatcounter.com/count" defer fetchpriority="low" src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

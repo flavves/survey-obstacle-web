@@ -1,14 +1,14 @@
 # Survey Obstacle Planner — Complete LLM & Developer Reference
 
-> Self-contained technical reference for `survey-obstacle-planner` (PyPI / Python 3.9+ / CLI) and the standalone web app (`https://planner.batuhanokmen.com/`).
+> Self-contained technical reference for `survey-obstacle-planner` (Web App, Python/PyPI, JavaScript/TypeScript/npm, C++20, Rust/crates.io, C#/.NET, ROS 2) hosted at `https://planner.batuhanokmen.com/`.
 
-- **Package Name (PyPI):** `survey-obstacle-planner` (`pip install survey-obstacle-planner`)
-- **Import Module:** `survey_obstacle_planner`
-- **CLI Entrypoint:** `survey-obstacle-planner`
-- **Live Web App:** `https://planner.batuhanokmen.com/`
-- **Repository:** `https://github.com/flavves/survey-obstacle-web`
-- **License:** MIT
-- **Runtime Dependencies:** `shapely>=2.0` (zero `pyproj`/GDAL/Qt requirement; built-in WGS84 ECEF ↔ Local NED projection).
+- **Live Web App:** `https://planner.batuhanokmen.com/` (Localized routes: `/tr/`, `/es/`, `/fr/`, `/az/`, `/de/`)
+- **Guides & Tools:** `/guide/`, `/tr/rehber/`, `/dji-pilot-2-kmz/`, `/qgroundcontrol-obstacle-avoidance/`, `/mission-converter/`, `/drone-gsd-calculator/`, `/sdks/`
+- **PyPI:** `pip install survey-obstacle-planner` (module `survey_obstacle_planner`, CLI `survey-obstacle-planner`)
+- **npm:** `npm install survey-obstacle-planner` (ESM `index.mjs`, CJS `index.cjs`, TypeScript `index.d.ts`)
+- **crates.io:** `cargo add survey-obstacle-planner` (pure safe Rust `>=1.77`)
+- **C++20 / C# / ROS 2:** Included in `cpp/` (CMake, Qt-free), `csharp/` (.NET Standard 2.0), and `ros2/` (`ament_python`)
+- **Repository:** `https://github.com/flavves/survey-obstacle-web` (MIT License)
 
 ---
 
@@ -16,7 +16,7 @@
 
 Standard UAV survey grid generators (including default lawnmower planners) either fly straight through exclusion GeoFences or fail on concave obstacles, multiple adjacent obstacles, and Home/RTL transitions.
 
-`survey-obstacle-planner` provides a deterministic geometric pipeline with bit-for-bit parity between JavaScript (`planner.js`) and Python (`survey_obstacle_planner`):
+`survey-obstacle-planner` provides a deterministic geometric pipeline with cross-language parity across JavaScript/TypeScript (`planner.js` + `ClipperLib`), Python (`shapely>=2.0`), pure C++20 (`Clipper2`), pure safe Rust (`clipper2-rust`), and pure C# (`.NET Standard 2.0` + `Clipper2`):
 
 1. **WGS84 → Local NED Projection (`LocalProjection`):** Exact ellipsoidal ECEF ↔ East/North tangent plane matching QGroundControl `convertGeoToNed` / `convertNedToGeo`.
 2. **2D CSG Obstacle Expansion:** Polygon obstacles are expanded outward with miter joins by `clearance + 0.1 m` (`ROUTING_TOLERANCE`); circular obstacles are approximated with grid-aligned circumscribed octagons (`8` sides); all exclusion obstacles are unioned into one clean polygonal region. Inclusion fences and invalid obstacles are ignored.
@@ -25,8 +25,10 @@ Standard UAV survey grid generators (including default lawnmower planners) eithe
 5. **Visibility Graph + Dijkstra (`shortest_path`):** Lazily builds a visibility graph over the vertices of the free flight region and finds the guaranteed shortest collision-free detour between consecutive segments.
 6. **Bounded 2-Opt Reordering (`optimize_order`):** Reorders clipped segments using cached visibility-graph costs and Euclidean lower-bound pruning to eliminate repeated obstacle crossings while preserving full coverage.
 7. **Automatic Optimal Angle Search (`optimize_survey` / `findOptimalSurveyPlan`):** Evaluates a `15°` coarse grid + all survey/obstacle edge orientations (parallel & perpendicular), performs a `1°` fine sweep around the top 2 valleys, and refines entry corners (`0..3`) when `start_vertex_index` is not pinned.
-8. **Approach & RTL Routing:** Routes `Home → Entry` and `Exit → Home` through the same visibility planner.
-9. **Autopilot-Safe Export:** QGC `.plan` and MAVLink `QGC WPL 110` emit explicit `MAV_CMD_NAV_WAYPOINT` (`16`) legs and `MAV_CMD_DO_SET_CAM_TRIGG_DIST` (`206`) triggers (ON at `SURVEY_ENTRY`, OFF at `SURVEY_EXIT` and during obstacle detours) so autopilots execute the exact detour route without regenerating straight transects.
+8. **Camera GSD & Overlap Calculator (`computeCameraFootprint`):** Computes Ground Sample Distance (`cm/px`), ground footprint width/height (`m`), transect spacing (`m`), and photo trigger interval (`m`) for built-in camera presets (`mavic3e`, `p4rtk`, `matrice30`, `sony_rx1r2`, `sony_a6000`) or custom sensor dimensions.
+9. **Multi-Battery Mission Split (`splitMissionByBattery`):** Partitions long routes into battery-sized sub-missions respecting max flight time and safety reserve percentage, with safe approach/return legs per battery.
+10. **Approach & RTL Routing:** Routes `Home → Entry` and `Exit → Home` through the same visibility planner.
+11. **Autopilot-Safe Export:** QGC `.plan` and MAVLink `QGC WPL 110` emit explicit `MAV_CMD_NAV_WAYPOINT` (`16`) legs and `MAV_CMD_DO_SET_CAM_TRIGG_DIST` (`206`) triggers (ON at `SURVEY_ENTRY`, OFF at `SURVEY_EXIT` and during obstacle detours). DJI Pilot 2 `.kmz` emits valid WPML 1.0.2 archives (`wpmz/template.kml` + `wpmz/waylines.wpml`) supporting Mavic 3E/3T/3M, Matrice 30/30T, and M300/350 + P1.
 
 ---
 
@@ -35,6 +37,7 @@ Standard UAV survey grid generators (including default lawnmower planners) eithe
 | Format | Identifier Aliases | Extension | Read (`load_*`) | Write (`export_*`) |
 | --- | --- | --- | :---: | :---: |
 | QGroundControl Mission | `plan`, `qgc`, `qgc_plan`, `qgc-plan` | `.plan` | Yes (Survey ComplexItem v3/v4/v5 + GeoFence polygons/circles + Home + RTL) | Yes (SimpleItem waypoints + Camera Trigger 206 + RTL 20 + GeoFence) |
+| DJI Pilot 2 (WPML 1.0.2) | `kmz`, `dji`, `wpml` | `.kmz` | No | Yes (multi-wayline WPML archive with drone profiles & photo triggers) |
 | KML 2.2 | `kml` | `.kml` | Yes (outer polygon + additional polygons + `<innerBoundaryIs>` holes + Home point) | Yes (Full Flight Path, Coverage, Transit/Detour, Waypoints, Survey Area, Obstacles folders) |
 | GeoJSON (RFC 7946) | `geojson`, `json` | `.geojson`, `.json` | Yes (FeatureCollection, Feature, Polygon with holes, MultiPolygon, circle obstacle properties) | Yes (FeatureCollection with roles: `surveyArea`, `effectiveSurveyArea`, `obstacle`, `home`, `flightPath`, `waypoint`) |
 | MAVLink Waypoints | `waypoints`, `wpl`, `mavlink` | `.waypoints`, `.wpl` | Yes (`QGC WPL 110`) | Yes (`QGC WPL 110` with Home seq 0, NAV 16, CAM_TRIGG_DIST 206, RTL 20) |
@@ -60,7 +63,7 @@ from survey_obstacle_planner import (
 - `route_mission(source, *, input_format=None, output_format=None, output_path=None, auto_optimize=None, clear_start_vertex=False, optimize_entry=True, **option_overrides) -> RoutedMission`
   - `source`: file path (`str | Path`), raw mission text (`str`), parsed `dict`, or `MissionInput`.
   - Any `SurveyOptions` field can be passed via `**option_overrides` (`grid_angle`, `spacing`, `clearance`, `boundary_inset`, `vertex_offsets`, `start_vertex_index`, `entry_point`, `turnaround_distance`, `altitude`, `speed`, `optimize_order`, `refly_90_degrees`, `fly_alternate_transects`, `hover_and_capture`, `trigger_distance`, `home_position`, `route_approach`, `route_return`, `lang`).
-- `convert_mission(source, *, to_format, input_format=None, output_path=None, reroute=True, auto_optimize=None, clear_start_vertex=False, optimize_entry=True, **option_overrides) -> str`
+- `convert_mission(source, *, to_format, input_format=None, output_path=None, reroute=True, auto_optimize=None, clear_start_vertex=False, optimize_entry=True, **option_overrides) -> str | bytes`
   - Converts between formats. When `reroute=True` (default), applies obstacle avoidance before export. When `reroute=False`, skips obstacle avoidance while preserving fence metadata.
 - `RoutedMission` properties & fluent methods:
   - Properties: `.ok`, `.stats`, `.waypoints`, `.mission`, `.result`, `.output_format`, `.content`, `.auto_optimized`, `.optimal_angle`, `.optimization`.
@@ -70,7 +73,7 @@ from survey_obstacle_planner import (
   - `.clear_start_vertex() -> RoutedMission`
   - `.set_vertex_offset(index: int, meters: float) -> RoutedMission` (positive = inward shrink, negative = outward expand)
   - `.reset_vertex_offsets() -> RoutedMission`
-  - `.export(fmt: str) -> str`
+  - `.export(fmt: str) -> str | bytes`
   - `.save(path: str | Path, fmt: str | None = None) -> Path`
 
 ### Programmatic Planning & Optimization
@@ -92,10 +95,7 @@ from survey_obstacle_planner import (
 ```
 
 - `plan_survey(mission=None, *, survey_polygon=None, obstacles=None, options=None) -> PlanResult`
-  - Accepts either `MissionInput` or keyword arguments (`survey_polygon` accepts `GeoPoint`, `(lat, lon)` tuples, or `{"lat": ..., "lon": ...}` dicts).
-  - If `options.auto_optimize=True`, automatically delegates to `optimize_survey(...)`.
 - `optimize_survey(mission=None, *, survey_polygon=None, obstacles=None, options=None, coarse_step=15, fine_radius=7, fine_step=1, optimize_entry=True, clear_start_vertex=False) -> OptimizationResult`
-  - Returns `OptimizationResult(ok, result, best_angle, best_entry_point, best_options, baseline_distance, improvement_meters, improvement_percent, evaluated_candidates)`.
 - `build_simulation_track(result: PlanResult, options: SurveyOptions | None = None) -> SimulationTrack | None`
 - `sample_simulation_track(track: SimulationTrack, elapsed_seconds: float) -> SimulationSample | None`
 
@@ -122,7 +122,7 @@ from survey_obstacle_planner import (
 | `route_approach` | `bool` | `False` | Route `Home → Survey Entry` around obstacles |
 | `route_return` | `bool` | `False` | Route `Survey Exit → Home` around obstacles |
 | `auto_optimize` | `bool` | `False` | Automatically search for shortest-distance angle and entry |
-| `lang` | `str` | `"en"` | Error & KML label language (`"en"` or `"tr"`) |
+| `lang` | `str` | `"en"` | Error & KML label language (`"en"`, `"tr"`, `"es"`, `"fr"`, `"az"`, `"de"`) |
 
 ---
 
@@ -133,7 +133,7 @@ survey-obstacle-planner route INPUT [-o OUTPUT] [--from FMT] [--to FMT] \
   [--angle DEG] [--spacing M] [--clearance M] [--inset M] \
   [--vertex-offsets M1,M2,...] [--turnaround M] [--altitude M] \
   [--entry {0,1,2,3}] [--start-vertex IDX] [--clear-start-vertex] \
-  [--auto-optimize] [--refly90] [--no-2opt] [--lang {en,tr}]
+  [--auto-optimize] [--refly90] [--no-2opt] [--lang {en,tr,es,fr,az,de}]
 
 survey-obstacle-planner convert INPUT [-o OUTPUT] [--from FMT] [--to FMT] \
   [--no-reroute] [--auto-optimize] [...same option flags...]
@@ -141,19 +141,31 @@ survey-obstacle-planner convert INPUT [-o OUTPUT] [--from FMT] [--to FMT] \
 
 ---
 
-## 5. JavaScript / Browser Engine (`planner.js`)
+## 5. JavaScript / TypeScript (`npm`) & Browser Engine (`planner.js`)
 
-`planner.js` is a zero-build UMD module exposing `window.SurveyObstaclePlanner` in browsers and `module.exports` in Node.js:
+Install via `npm install survey-obstacle-planner` (ESM `import` + CommonJS `require` + TypeScript `index.d.ts`) or load `planner.js` directly in browsers (`window.SurveyObstaclePlanner`):
+
 - `planSurvey({ surveyPolygon, obstacles, options })`
 - `findOptimalSurveyPlan({ surveyPolygon, obstacles, options, clearStartVertex, optimizeEntry })`
+- `computeCameraFootprint({ preset, altitude, frontOverlap, sideOverlap, sensorWidthMm, sensorHeightMm, focalLengthMm, imageWidthPx, imageHeightPx })`
+- `splitMissionByBattery({ result, options, maxMinutes, reservePercent })`
 - `buildSimulationTrack(result, options)` / `sampleSimulationTrack(track, elapsedSeconds)`
-- `exportToKML(...)`, `exportToQGCPlan(...)`, `exportToGeoJSON(...)`, `parseKMLPolygons(xmlText)`
+- `exportToDJIKMZ(...)`, `exportToQGCPlan(...)`, `exportToKML(...)`, `exportToGeoJSON(...)`, `parseKMLPolygons(xmlText)`
 
 ---
 
-## 6. Verified Benchmarks (Cross-Language Parity)
+## 6. Native C++20, Rust, C# & ROS 2 Packages
 
-| Scenario | Metric | QGC C++ | JavaScript (`planner.js`) | Python (`survey_obstacle_planner`) |
-| --- | --- | --- | --- | --- |
-| 100×100 m square + 80×20 m central barrier (`spacing=10 m`, `clearance=2 m`, 2-Opt ON) | Total / Coverage / 2-Opt Savings | `1092.6 m` / `806.4 m` / `-24.3%` | `1092.5 m` / `806.4 m` / `-24.3%` (`40 WP`) | `1092.5 m` / `806.4 m` / `-24.3%` (`40 WP`) |
-| 5-vertex 250×180 m field + barn + 22 m tree circle + Home (`auto_optimize=True`) | Optimal Angle / Distance / Savings | — | `84°` / `2485.1 m` / `-697.8 m` (`-21.9%`, `105 ms`) | `84°` / `2485.1 m` / `-697.8 m` (`-21.9%`, `38` evals) |
+- **C++20 (`cpp/`):** Qt-free CMake library (`survey_obstacle_planner::plan_survey`, `optimize_survey`) backed by Clipper2.
+- **Rust (`rust/` / `crates.io`):** Pure safe crate `survey-obstacle-planner` backed by `clipper2-rust`, exporting QGC `.plan`, KML, GeoJSON, and MAVLink WPL 110.
+- **C# (`csharp/`):** Pure managed `.NET Standard 2.0` library (`SurveyObstaclePlanner`) compatible with Unity, .NET 8+, and Mission Planner plugins.
+- **ROS 2 (`ros2/survey_obstacle_planner_ros`):** `ament_python` node with ENU and MAVROS converters.
+
+---
+
+## 7. Verified Benchmarks (Cross-Language Parity)
+
+| Scenario | Metric | QGC C++ | JavaScript (`planner.js`) | Python (`survey_obstacle_planner`) | C++20 / Rust / C# |
+| --- | --- | --- | --- | --- | --- |
+| 100×100 m square + 80×20 m central barrier (`spacing=10 m`, `clearance=2 m`, 2-Opt ON) | Total / Coverage / 2-Opt Savings | `1092.6 m` / `806.4 m` / `-24.3%` | `1092.5 m` / `806.4 m` / `-24.3%` (`40 WP`) | `1092.5 m` / `806.4 m` / `-24.3%` (`40 WP`) | Parity verified in CI |
+| 5-vertex 250×180 m field + barn + 22 m tree circle + Home (`auto_optimize=True`) | Optimal Angle / Distance / Savings | — | `84°` / `2485.1 m` / `-697.8 m` (`-21.9%`, `105 ms`) | `84°` / `2485.1 m` / `-697.8 m` (`-21.9%`, `38` evals) | Parity verified in CI |
