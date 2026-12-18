@@ -2242,3 +2242,17 @@
 #mission-checks[data-level="error"] { color: #fda4af; }
 #mission-checks[data-level="warning"] { color: #fcd34d; }
 #mission-checks[data-level="ok"] { color: #86efac; }
+#compare-results { display: grid; gap: 6px; }
+#compare-results button {
+  padding: 9px;
+  display: grid;
+  gap: 4px;
+  text-align: start;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+#compare-results button:hover { border-color: var(--accent-amber); }
+#compare-results strong { font-size: .82rem; color: var(--accent-amber); }
+#compare-results span, #compare-panel small, #areas-panel small { font-size: .75rem; line-height: 1.5; }

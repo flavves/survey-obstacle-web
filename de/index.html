@@ -76,7 +76,7 @@
           "isAccessibleForFree": true,
           "inLanguage": "de",
           "license": "https://opensource.org/licenses/MIT",
-          "softwareVersion": "0.7.0",
+          "softwareVersion": "0.8.0",
           "offers": {
             "@type": "Offer",
             "price": "0",
@@ -120,7 +120,7 @@
           ],
           "runtimePlatform": "Browser, Node.js >= 18, Python >= 3.9, C++20, Rust >= 1.77, .NET Standard 2.0, ROS 2",
           "license": "https://opensource.org/licenses/MIT",
-          "version": "0.7.0",
+          "version": "0.8.0",
           "keywords": [
             "UAV survey planner",
             "drone obstacle avoidance",
@@ -408,6 +408,25 @@
           </div>
         </section>
 
+        <details class="panel-details" id="areas-panel">
+          <summary data-i18n="areasTitle">Flächen und Korridore</summary>
+          <div class="details-content">
+            <div class="chip-row">
+              <button type="button" class="chip-btn" id="area-add" data-i18n="areaAdd">+ Fläche</button>
+              <button type="button" class="chip-btn" id="area-remove" data-i18n="areaRemove">Letzte entfernen</button>
+            </div>
+            <label class="check-row"><input type="checkbox" id="kml-areas"><span data-i18n="kmlAreas">Unmarkierte KML-Polygone als Flächen lesen</span></label>
+            <div id="area-summary" class="calc-readout"></div>
+            <small data-i18n="areaNote">Getrennte Flächen zeichnen. Übergänge können außerhalb liegen.</small>
+            <div class="compact-field">
+              <label for="corridor-width" data-i18n="corridorWidth">Korridorbreite (m)</label>
+              <input type="number" id="corridor-width" min="2" max="2000" value="50" step="1">
+            </div>
+            <button type="button" class="chip-btn" id="corridor-draw" data-i18n="corridorDraw">Korridor zeichnen</button>
+            <small data-i18n="corridorNote">Ersetzt die Fläche durch einen Streifen. Mittellinie mit mindestens zwei Punkten zeichnen.</small>
+          </div>
+        </details>
+
         <!-- Primary Survey Parameters -->
         <section class="panel-section" aria-labelledby="sec-params">
           <h2 id="sec-params" data-i18n="secParams">Vermessungsparameter</h2>
@@ -420,6 +439,29 @@
             </button>
             <p id="auto-optimize-status" class="auto-optimize-status" hidden></p>
           </div>
+
+          <details class="panel-details" id="compare-panel">
+            <summary data-i18n="compareTitle">Routen vergleichen</summary>
+            <div class="details-content">
+              <div class="compact-field">
+                <label for="turn-time" data-i18n="turnTime">Zusatzzeit je Kurve (s)</label>
+                <input type="number" id="turn-time" min="0" max="60" step="0.5" value="2">
+              </div>
+              <div class="two-col-inputs">
+                <div class="compact-field">
+                  <label for="cruise-power" data-i18n="cruisePower">Flug (W)</label>
+                  <input type="number" id="cruise-power" min="1" placeholder="—">
+                </div>
+                <div class="compact-field">
+                  <label for="turn-power" data-i18n="turnPower">Kurve (W)</label>
+                  <input type="number" id="turn-power" min="1" placeholder="—">
+                </div>
+              </div>
+              <small data-i18n="compareNote">Leistung optional. Zeile für Winkel und 2-Opt wählen. Zusatzzeit nur zum Vergleich.</small>
+              <button id="compare-run" type="button" class="chip-btn" data-i18n="compareRun">Alternativen berechnen</button>
+              <div id="compare-results" aria-live="polite"></div>
+            </div>
+          </details>
 
           <div class="field-group">
             <div class="field-header">

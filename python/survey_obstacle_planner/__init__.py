@@ -68,7 +68,7 @@ from .planner import (
     split_mission_by_battery,
 )
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 
 __all__ = [
     "CAMERA_PRESETS",

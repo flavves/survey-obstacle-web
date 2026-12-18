@@ -265,7 +265,29 @@
     "invalidGeometry": "Check coordinates and crossing edges.",
     "blockedLeg": "Route intersects an exclusion.",
     "missingHome": "Home is unset. Approach and return are unverified.",
-    "validationPassed": "2D route checks passed"
+    "validationPassed": "2D route checks passed",
+    "areasTitle": "Multiple areas and corridors",
+    "areaAdd": "+ Add area",
+    "areaRemove": "Remove last area",
+    "areaCount": "{count} survey areas",
+    "areaNote": "Use separate polygons. Transit may leave their boundaries.",
+    "corridorWidth": "Full corridor width (m)",
+    "corridorDraw": "Draw corridor",
+    "corridorNote": "Replaces the survey with an editable strip. Draw a centreline with at least two points.",
+    "compareTitle": "Compare routes",
+    "turnTime": "Extra seconds per turn",
+    "cruisePower": "Cruise (W)",
+    "turnPower": "Turn (W)",
+    "compareNote": "Power is optional. Select a row to apply its angle and 2-Opt. Turn costs are for comparison only.",
+    "compareRun": "Calculate alternatives",
+    "compareBusy": "Calculating…",
+    "compare_distance": "Shortest",
+    "compare_time": "Fastest",
+    "compare_turns": "Fewest turns",
+    "compare_coverage": "Most coverage",
+    "compare_balanced": "Balanced",
+    "compare_energy": "Least energy",
+    "kmlAreas": "Import unmarked KML polygons as survey areas"
   },
   "planner": {
     "minVertices": "Draw at least 3 vertices to define the survey polygon.",
@@ -295,6 +317,7 @@
       "effectiveSurveyArea": "Effective Survey Area (Inset)",
       "obstaclesFolder": "Obstacles (Exclusion Fences)",
       "obstacleItem": "Obstacle #{n}"
-    }
+    },
+    "invalidField": "Survey areas must remain separate and non-empty after inset."
   }
 }

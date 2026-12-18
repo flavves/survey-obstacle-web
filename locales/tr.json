@@ -265,7 +265,29 @@
     "invalidGeometry": "Koordinatları ve kesişen kenarları kontrol edin.",
     "blockedLeg": "Rota yasaklı alanla kesişiyor.",
     "missingHome": "Kalkış noktası yok. Gidiş ve dönüş doğrulanmadı.",
-    "validationPassed": "2B rota kontrolleri geçti"
+    "validationPassed": "2B rota kontrolleri geçti",
+    "areasTitle": "Çoklu alan ve koridor",
+    "areaAdd": "+ Alan ekle",
+    "areaRemove": "Son alanı kaldır",
+    "areaCount": "{count} tarama alanı",
+    "areaNote": "Ayrı poligonlar çizin. Geçişler alan sınırlarının dışına çıkabilir.",
+    "corridorWidth": "Toplam koridor genişliği (m)",
+    "corridorDraw": "Koridor çiz",
+    "corridorNote": "Tarama alanını düzenlenebilir bir şeritle değiştirir. En az iki noktayla merkez hattını çizin.",
+    "compareTitle": "Rotaları karşılaştır",
+    "turnTime": "Dönüş başına ek süre (sn)",
+    "cruisePower": "Seyir (W)",
+    "turnPower": "Dönüş (W)",
+    "compareNote": "Güç isteğe bağlıdır. Açı ve 2-Opt için bir satır seçin. Ek dönüş süresi yalnızca kıyasta kullanılır.",
+    "compareRun": "Alternatifleri hesapla",
+    "compareBusy": "Hesaplanıyor…",
+    "compare_distance": "En kısa",
+    "compare_time": "En hızlı",
+    "compare_turns": "En az dönüş",
+    "compare_coverage": "En fazla kapsama",
+    "compare_balanced": "Dengeli",
+    "compare_energy": "En az enerji",
+    "kmlAreas": "Etiketsiz KML poligonlarını tarama alanı olarak al"
   },
   "planner": {
     "minVertices": "Tarama alanı için en az 3 köşe noktası çizilmelidir.",
@@ -295,6 +317,7 @@
       "effectiveSurveyArea": "Etkin Tarama Alanı (Küçültülmüş)",
       "obstaclesFolder": "Engeller (Exclusion Fences)",
       "obstacleItem": "Engel #{n}"
-    }
+    },
+    "invalidField": "Kenar payı uygulandıktan sonra alanlar ayrı kalmalı ve boş olmamalı."
   }
 }

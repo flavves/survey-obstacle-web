@@ -347,3 +347,12 @@ Düzenlemeler tarayıcıdaki IndexedDB alanına kaydedilir. **Bu cihazdaki proje
 **Boşlukları azalt** üç hat aralığını dener, daha küçük bir eksik alan bulursa ayarları günceller. Değişiklik geri alınabilir. Isı haritasında tüm çekimler hesaba katılır. 500'den fazla çerçeve olduğunda çizimler seyreltilir. 30.000 çekim üzerinde analiz yapılmaz.
 
 Web arayüzü koordinatları, kesişen kenarları, tarama giriş ve çıkışlarını ve rotanın engellerle kesişimini kontrol eder. Arazi, gerçek kamera yönelimi, hava sahası veya araç dinamikleri doğrulanmaz. Uçuş öncesi görev dosyasını hedef yazılımda ayrıca kontrol edin.
+
+### Çoklu alan, koridor ve rota karşılaştırma (v0.8.0)
+
+Yeni görev araçları web uygulaması ve JavaScript/TypeScript paketindedir. Python, Rust, C++ ve C# paketleri ortak sürüm numarasını kullanır. Bu araçları henüz içermezler.
+
+- **Çoklu alan ve koridor** panelinde **Alan ekle** ile ayrı parseller çizin. Ek alanların köşelerini sürükleyebilirsiniz. Geçişler tarama sınırlarının dışına çıkabilir. Geçilmemesi gereken bölgeleri engel olarak işaretleyin. Kamera alanlar arasındaki geçişlerde kapatılır.
+- KML dosyasında etiket bulunmadığında ilk poligon alan, diğerleri engel kabul edilir. Tüm dış halkaları alan olarak okumak için içe aktarmadan önce ilgili seçeneği işaretleyin. İç halkalar engel olarak kalır. Düzenlenebilir tüm ayarları korumak için proje JSON dosyasını kullanın.
+- **Koridor çiz** seçeneğinde tam genişliği girin, merkez hattını işaretleyin ve çizimi bitirin. Bu işlem mevcut tarama alanlarının yerine düzenlenebilir bir şerit koyar. Mevcut kalkış noktası ve engeller korunur. Başlangıç açısı en uzun parçaya paraleldir. Hatlar şerit sınırında kırpılır. Keskin virajlarda kapsama haritasını inceleyin.
+- **Rotaları karşılaştır** mevcut açıyı ve 15° aralıklı açıları değerlendirir. Mesafe tabanlı kapsama eşiğini geçen ve en iyi örneklenmiş kapsamanın bir yüzde puanı içinde kalan seçenekleri kıyaslar. 20° ve üzeri yön değişimleri dönüş sayılır. Ek dönüş süresi sadece bu panelde kullanılır. Seyir ve dönüş gücünü watt cinsinden girerseniz tahmini Wh hesabı da gösterilir. Uygulanan rotada batarya sınırlarını yeniden kontrol edin.

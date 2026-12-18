@@ -265,7 +265,29 @@
     "invalidGeometry": "Vérifiez les coordonnées et intersections.",
     "blockedLeg": "La route traverse une exclusion.",
     "missingHome": "Départ absent. Aller et retour non vérifiés.",
-    "validationPassed": "Trajet 2D vérifié"
+    "validationPassed": "Trajet 2D vérifié",
+    "areasTitle": "Zones et corridors",
+    "areaAdd": "+ Ajouter une zone",
+    "areaRemove": "Supprimer la dernière",
+    "areaCount": "{count} zones",
+    "areaNote": "Tracez des zones séparées. Le transit peut sortir des limites.",
+    "corridorWidth": "Largeur du corridor (m)",
+    "corridorDraw": "Tracer un corridor",
+    "corridorNote": "Remplace la zone par une bande modifiable. Tracez un axe de deux points ou plus.",
+    "compareTitle": "Comparer les trajets",
+    "turnTime": "Secondes par virage",
+    "cruisePower": "Croisière (W)",
+    "turnPower": "Virage (W)",
+    "compareNote": "Puissance facultative. Choisissez une ligne pour appliquer angle et 2-Opt. Temps supplémentaire réservé à la comparaison.",
+    "compareRun": "Calculer les variantes",
+    "compareBusy": "Calcul…",
+    "compare_distance": "Plus court",
+    "compare_time": "Plus rapide",
+    "compare_turns": "Moins de virages",
+    "compare_coverage": "Meilleure couverture",
+    "compare_balanced": "Équilibré",
+    "compare_energy": "Énergie minimale",
+    "kmlAreas": "Importer les polygones KML non marqués comme zones"
   },
   "planner": {
     "minVertices": "Dessinez au moins 3 sommets pour définir la zone de levé.",
@@ -295,6 +317,7 @@
       "effectiveSurveyArea": "Zone de levé effective (Marge)",
       "obstaclesFolder": "Obstacles (Zones d'exclusion)",
       "obstacleItem": "Obstacle #{n}"
-    }
+    },
+    "invalidField": "Les zones doivent rester séparées et non vides."
   }
 }

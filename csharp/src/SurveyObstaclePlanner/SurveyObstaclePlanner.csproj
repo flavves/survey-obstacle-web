@@ -10,7 +10,7 @@
 
     <!-- NuGet Package Metadata -->
     <PackageId>SurveyObstaclePlanner</PackageId>
-    <Version>0.7.0</Version>
+    <Version>0.8.0</Version>
     <Authors>Batuhan Okmen</Authors>
     <Description>Pure managed C# (.NET Standard 2.0) obstacle-avoiding UAV/drone survey mission planner (Clipper2 + Visibility Graph + Dijkstra + 2-Opt + auto-optimal angle + GSD + multi-battery) with KML 2.2, GeoJSON, QGroundControl .plan, and MAVLink WPL 110 export. Compatible with Mission Planner (.NET Framework 4.7.2+), Unity, and .NET 6/8/9+.</Description>
     <PackageTags>uav;drone;survey;obstacle-avoidance;mavlink;mission-planner;qgroundcontrol;ardupilot;px4;kml;geojson;clipper2</PackageTags>

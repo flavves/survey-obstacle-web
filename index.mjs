@@ -21,6 +21,8 @@ export const {
   SurveyPathPlanner,
   planSurvey,
   findOptimalSurveyPlan,
+  buildCorridor,
+  compareSurveyPlans,
   analyzeCoverage,
   validateMission,
   computeCameraFootprint,

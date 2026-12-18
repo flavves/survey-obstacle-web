@@ -36,7 +36,8 @@
         "effectiveSurveyArea": "Effective Survey Area (Inset)",
         "obstaclesFolder": "Obstacles (Exclusion Fences)",
         "obstacleItem": "Obstacle #{n}"
-      }
+      },
+      "invalidField": "Survey areas must remain separate and non-empty after inset."
     },
     "tr": {
       "minVertices": "Tarama alanı için en az 3 köşe noktası çizilmelidir.",
@@ -66,7 +67,8 @@
         "effectiveSurveyArea": "Etkin Tarama Alanı (Küçültülmüş)",
         "obstaclesFolder": "Engeller (Exclusion Fences)",
         "obstacleItem": "Engel #{n}"
-      }
+      },
+      "invalidField": "Kenar payı uygulandıktan sonra alanlar ayrı kalmalı ve boş olmamalı."
     },
     "es": {
       "minVertices": "Dibuja al menos 3 vértices para definir el polígono de levantamiento.",
@@ -96,7 +98,8 @@
         "effectiveSurveyArea": "Área efectiva de levantamiento (Margen)",
         "obstaclesFolder": "Obstáculos (Zonas de exclusión)",
         "obstacleItem": "Obstáculo #{n}"
-      }
+      },
+      "invalidField": "Las áreas deben estar separadas y no vacías."
     },
     "fr": {
       "minVertices": "Dessinez au moins 3 sommets pour définir la zone de levé.",
@@ -126,7 +129,8 @@
         "effectiveSurveyArea": "Zone de levé effective (Marge)",
         "obstaclesFolder": "Obstacles (Zones d'exclusion)",
         "obstacleItem": "Obstacle #{n}"
-      }
+      },
+      "invalidField": "Les zones doivent rester séparées et non vides."
     },
     "az": {
       "minVertices": "Çəkiliş sahəsi üçün ən azı 3 künc nöqtəsi çəkilməlidir.",
@@ -156,7 +160,8 @@
         "effectiveSurveyArea": "Effektiv Çəkiliş Sahəsi (Kiçildilmiş)",
         "obstaclesFolder": "Maneələr (Qadağan Zonalar)",
         "obstacleItem": "Maneə #{n}"
-      }
+      },
+      "invalidField": "Sahələr ayrı olmalı və boş qalmamalıdır."
     },
     "de": {
       "minVertices": "Zeichne mindestens 3 Eckpunkte für das Vermessungspolygon.",
@@ -186,7 +191,8 @@
         "effectiveSurveyArea": "Effektiver Vermessungsbereich (Einzug)",
         "obstaclesFolder": "Hindernisse (Sperrzonen)",
         "obstacleItem": "Hindernis #{n}"
-      }
+      },
+      "invalidField": "Flächen müssen getrennt und nicht leer sein."
     }
   }
 }
