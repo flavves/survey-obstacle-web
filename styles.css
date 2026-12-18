@@ -1141,6 +1141,7 @@
 
   /* Native <details> disclosures */
   .panel-details {
+    flex: 0 0 auto;
     border-radius: var(--radius-md);
     background: var(--bg-surface-elevated);
     border: 1px solid var(--border-subtle);
