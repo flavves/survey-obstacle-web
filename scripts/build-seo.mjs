@@ -133,6 +133,7 @@ function localizeHtml(template, langMeta, localeData) {
     ['href="qgroundcontrol-obstacle-avoidance/"', 'href="../qgroundcontrol-obstacle-avoidance/"'],
     ['href="drone-gsd-calculator/"', 'href="../drone-gsd-calculator/"'],
     ['href="mission-converter/"', 'href="../mission-converter/"'],
+    ['href="api-docs/"', code === 'tr' ? 'href="../api-docs/?lang=tr"' : 'href="../api-docs/"'],
     ['href="sdks/"', 'href="../sdks/"'],
   ];
   for (const [from, to] of assetRewrites) {

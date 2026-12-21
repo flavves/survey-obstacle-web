@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Survey Obstacle Planner · API &amp; SDK</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui.css" crossorigin="anonymous" integrity="sha384-z/AtSaOHGn5MJ5auAHXUypohywlIWLBZo1jeGmhdpVIbCnFhxAH92cwdV41oyINc">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#172e38;background:#f6f8f9}
+    header{background:#102934;color:white;padding:16px 0 64px}
+    nav,main{width:min(1120px,92%);margin:auto}
+    nav,.actions,.stats{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+    nav{justify-content:space-between;font-weight:600}
+    a{color:inherit;text-underline-offset:4px}
+    nav a{color:#cde6e7;text-decoration:none;font-size:14px}
+    nav b{color:#ffd354}
+    main{margin-top:-42px}
+    section.demo{display:grid;grid-template-columns:1fr 1.15fr;background:white;border-radius:16px;box-shadow:0 5px 25px #17384912;overflow:hidden}
+    .controls{padding:28px;min-width:0}
+    .overline{font:bold 12px monospace;letter-spacing:.08em;color:#147963;text-transform:uppercase}
+    h1{font-size:clamp(24px,4vw,32px);letter-spacing:-.04em;margin:8px 0}
+    p{color:#49626e;font-size:14px}
+    input,select,button{max-width:100%;font:inherit}
+    input{font-size:14px;width:100%;padding:10px;border:1px dashed #a6bac2;border-radius:8px;margin:6px 0 14px}
+    label,small{font-size:13px;font-weight:600}
+    select,button,input::file-selector-button{border-radius:8px;background:#edf2f3;border:0;padding:10px 14px;color:inherit;cursor:pointer}
+    button{background:#ffcf47;color:#142b35;font-weight:700}
+    button:hover{background:#ffe090}
+    #save{font-weight:600;font-size:14px;color:#006859}
+    .view{background-color:#0c222d;background-image:linear-gradient(#29445188 1px,transparent 1px),linear-gradient(90deg,#29445188 1px,transparent 1px);background-size:24px 24px;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:24px;min-width:0}
+    svg#map{width:100%;max-height:305px}
+    .stats{color:#e1efef;font:14px monospace;justify-content:center;text-align:center;padding-top:14px}
+    #status{margin-bottom:0;overflow-wrap:anywhere}
+    details{margin:20px 0;background:white;padding:16px 22px;border-radius:10px}
+    summary{cursor:pointer;font-weight:600}
+    pre{overflow:auto;line-height:1.6}
+    #swagger-ui{background:white;border-radius:10px;padding:6px 0;overflow:hidden}
+    .swagger-ui .info{margin:24px 0}
+    .swagger-ui .scheme-container{box-shadow:none}
+    .swagger-ui .opblock .opblock-summary-path{min-width:0}
+    @media(max-width:750px){section.demo{grid-template-columns:1fr}.controls{padding:20px}.actions{gap:10px}.view{padding:18px}.swagger-ui .opblock-summary-description{display:none}.swagger-ui .info .title{font-size:24px}.swagger-ui .wrapper{padding:0 10px}}
+  </style>
+</head>
+<body>
+<header><nav><span><b>⌁</b> Survey Obstacle Planner</span><div class="actions"><a href="https://planner.batuhanokmen.com/">Planner ↗</a><a href="#swagger-ui">Swagger UI ↓</a></div></nav></header>
+<main>
+  <section class="demo">
+    <div class="controls">
+      <span class="overline" id="mode"></span>
+      <h1 id="title">Preview a survey route</h1>
+      <p id="intro"></p>
+      <label for="file" id="file-label">KML, GeoJSON or JSON</label>
+      <input id="file" type="file" accept=".kml,.geojson,.json">
+      <div class="actions">
+        <select id="format" aria-label="Format"><option value="geojson">GeoJSON</option><option value="kml">KML</option><option value="plan">QGC .plan</option><option value="kmz">DJI KMZ</option></select>
+        <button id="run">Plan route</button>
+        <a id="save" hidden>Download</a>
+      </div>
+      <p id="status" role="status"></p>
+    </div>
+    <div class="view">
+      <svg id="map" viewBox="0 0 440 286" role="img" aria-label="Survey route"></svg>
+      <div class="stats" id="stats"></div>
+    </div>
+  </section>
+  <details><summary id="quick">JavaScript SDK and REST example</summary><pre id="code"></pre></details>
+  <div id="swagger-ui"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui-bundle.js" crossorigin="anonymous" integrity="sha384-fUpRgC19yPykTqzdrUbdAg8NTiu16NEKf9U12J+IJWCg8/1mEI8f2+PEIz60Wyd+"></script>
+<script type="module">
+  const $ = id => document.getElementById(id);
+  const local = location.pathname.includes('/api-docs/');
+  const base = local ? 'https://survey-obstacle-api.flavves.workers.dev' : location.origin;
+  const tr = new URLSearchParams(location.search).get('lang') === 'tr' || navigator.language.startsWith('tr');
+  const t = (en, turkish) => tr ? turkish : en;
+  document.documentElement.lang = t('en','tr');
+  $('mode').textContent = local ? t('Browser SDK · local','Tarayıcı SDK · yerel') : 'REST API · v1';
+  $('intro').textContent = t('Try the sample or choose a file. ', 'Örneği dene veya bir dosya seç. ') +
+    (local ? t('Calculations run on your device. ', 'Hesaplama cihazında yapılır. ') :
+    t('Selected files are sent to the API. ', 'Seçtiğin dosya API’ye gönderilir. '));
+  const link = document.createElement('a');
+  link.href = local ? base + '/docs' : 'https://planner.batuhanokmen.com/api-docs/';
+  if (tr) link.search = '?lang=tr';
+  link.textContent = local ? t('Use REST API ↗','REST API’yi aç ↗') : t('Try locally ↗','Cihazda dene ↗');
+  $('intro').append(link);
+  if (tr) {
+    $('title').textContent = 'Tarama rotasını önizle';
+    $('file-label').textContent = 'KML, GeoJSON veya JSON';
+    $('run').textContent = 'Rota oluştur';
+    $('save').textContent = 'İndir';
+    $('quick').textContent = 'JavaScript SDK ve REST örneği';
+  }
+  function draw(route) {
+    const shapes = route.features.filter(f => ['Polygon','LineString'].includes(f.geometry.type));
+    const rings = shapes.map(({geometry:g}) => g.type === 'Polygon' ? g.coordinates[0] : g.coordinates);
+    const [lon, lat] = rings[0][0];
+    const projected = rings.map(ring => ring.map(([x,y]) => [(x-lon)*Math.cos(lat*Math.PI/180),lat-y]));
+    const points = projected.flat();
+    const xs = points.map(p=>p[0]), ys = points.map(p=>p[1]);
+    const w = Math.max(...xs)-Math.min(...xs), h = Math.max(...ys)-Math.min(...ys);
+    const scale = Math.min(410/w,258/h);
+    const cx = Math.min(...xs)+w/2, cy = Math.min(...ys)+h/2;
+    $('map').replaceChildren();
+    projected.forEach((ring,i) => {
+      const role = shapes[i].properties.role;
+      const line = role === 'flightPath';
+      const el = document.createElementNS('http://www.w3.org/2000/svg',line?'polyline':'polygon');
+      const color = line ? '#ffd35a' : role === 'obstacle' ? '#ff837e' : '#52d6b3';
+      el.setAttribute('points',ring.map(([x,y])=>[220+(x-cx)*scale,143+(y-cy)*scale].join(',')).join(' '));
+      el.setAttribute('stroke',color);
+      el.setAttribute('stroke-width',line?2.5:1.5);
+      el.setAttribute('stroke-linejoin','round');
+      el.setAttribute('fill',line?'none':color+'32');
+      $('map').append(el);
+    });
+  }
+  async function start() {
+    if (local) {
+      await new Promise((resolve,reject) => {
+        const script = document.createElement('script');
+        script.src = '../sdk.js';
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.append(script);
+      });
+    }
+    const send = local ? window.SurveyPlanner.request : fetch;
+    const spec = await (await send(base+'/openapi.json')).json();
+    const sample = spec.paths['/v1/plan'].post.requestBody.content['application/json'].example;
+    const input = JSON.stringify(sample);
+    $('code').textContent = '<script src="https://planner.batuhanokmen.com/sdk.js"><\/script>\n<script>\n  SurveyPlanner.plan('+input+').then(console.log);\n<\/script>\n\ncurl '+base+'/v1/plan -H "Content-Type: application/json" -d \''+input+'\'';
+    async function plan(format) {
+      const file = $('file').files[0];
+      const form = new FormData();
+      if (file) { form.set('file', file); form.set('format', format); }
+      const res = await send(base+'/v1/plan', file ? { method:'POST', body:form } : {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...sample,format}),
+      });
+      if (!res.ok) {
+        const error = await res.json().catch(()=>({}));
+        throw new Error(error.message || 'HTTP '+res.status);
+      }
+      return res;
+    }
+    function clear() {
+      URL.revokeObjectURL($('save').href);
+      $('save').hidden = true;
+      $('map').replaceChildren();
+      $('stats').textContent = '';
+      $('status').textContent = '';
+    }
+    async function run() {
+      clear();
+      const controls = [$('run'),$('format'),$('file')];
+      controls.forEach(el=>el.disabled=true);
+      $('status').textContent = t('Calculating…','Hesaplanıyor…');
+      try {
+        const result = await (await plan('json')).json();
+        draw(result.route);
+        $('stats').textContent = Math.round(result.totalDistance)+' m · '+result.transectCount+t(' transects · ',' hat · ')+result.waypointCount+t(' waypoints',' nokta');
+        const format = $('format').value;
+        const blob = format === 'geojson' ? new Blob([JSON.stringify(result.route)], {type:'application/geo+json'}) : await (await plan(format)).blob();
+        $('save').href = URL.createObjectURL(blob);
+        $('save').download = 'survey.'+format;
+        $('save').hidden = false;
+        $('status').textContent = t('Check the mission before flight.','Uçuş öncesinde görevi kontrol et.');
+      } catch (e) { $('status').textContent = e.message; }
+      finally { controls.forEach(el=>el.disabled=false); }
+    }
+    $('run').onclick = run;
+    $('file').onchange = $('format').onchange = clear;
+    await run();
+    if (!window.SwaggerUIBundle) {
+      $('swagger-ui').textContent = t('Unable to load Swagger UI.', 'Swagger arayüzü yüklenemedi.');
+      return;
+    }
+    SwaggerUIBundle({
+      spec: {...spec, servers:[{url:base,description:local?'Browser simulation · no HTTP requests':'Cloudflare Worker'}]},
+      dom_id:'#swagger-ui', validatorUrl:null, defaultModelsExpandDepth:-1, deepLinking:true,
+      requestInterceptor: req => {
+        if (local) req.userFetch = send;
+        return req;
+      },
+    });
+  }
+  start().catch(e => { $('status').textContent = e.message || 'Unable to load SDK'; });
+</script>
+</body>
+</html>

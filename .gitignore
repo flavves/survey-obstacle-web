@@ -23,3 +23,8 @@ csharp/**/bin/
 csharp/**/obj/
 .vscode/
 .idea/
+
+.wrangler/
+.dev.vars*
+.env
+.env.*

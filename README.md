@@ -17,6 +17,29 @@
 
 Design your survey area and no-fly obstacles in any standard GCS or GIS tool (**QGroundControl `.plan`**, **KML 2.2**, **GeoJSON**, **MAVLink WPL 110**), automatically compute the shortest collision-free route (with Visibility Graph + Dijkstra + 2-Opt + automatic optimal grid-angle search), and export ready-to-fly missions for **PX4**, **ArduPilot**, **QGroundControl**, **Mission Planner**, **QGIS**, **Google Earth**, or **DJI** workflows.
 
+## Browser SDK and REST API without installation
+
+[Try locally in the browser](https://planner.batuhanokmen.com/api-docs/) · [Live API and Swagger UI](https://survey-obstacle-api.flavves.workers.dev/docs) · [API guide](https://github.com/flavves/survey-obstacle-web/blob/main/api/README.md)
+
+The browser SDK computes the route on your device. Use `[latitude, longitude]` for mission coordinates. GeoJSON and KML use longitude first.
+
+```html
+<script src="https://planner.batuhanokmen.com/sdk.js"></script>
+<script>
+  SurveyPlanner.plan({
+    surveyPolygon: [[39.92, 32.85], [39.921, 32.85], [39.921, 32.852], [39.92, 32.852]],
+    altitude: 50, spacing: 20
+  }).then(result => console.log(result.route));
+</script>
+```
+
+The REST API processes your file on Cloudflare. This example submits KML and downloads an optimized DJI KMZ mission.
+
+```sh
+curl --fail-with-body https://survey-obstacle-api.flavves.workers.dev/v1/plan \
+  -F file=@survey.kml -F altitude=50 -F optimize=true -F format=kmz -o survey.kmz
+```
+
 ## Why Survey Obstacle Planner?
 
 - **Automatic Exclusion GeoFence Avoidance:** Clips survey transects cleanly around concave/convex polygon obstacles and circular keep-out zones with configurable safety clearance, routing transitions safely around obstacles rather than flying through them.

@@ -17,6 +17,29 @@
 
 Tarama alanınızı ve engellerinizi dünyanın kabul ettiği standart formatlarda (**QGroundControl `.plan`**, **KML 2.2**, **GeoJSON**, **MAVLink WPL 110**) hazırlayın; API, CLI veya tarayıcı üzerinden engelden kaçınan rotayı otomatik en uygun açıyla hesaplayın ve **PX4**, **ArduPilot**, **QGroundControl**, **Mission Planner**, **QGIS**, **Google Earth** ya da **DJI** iş akışlarınıza uygun formatta dışa aktarın.
 
+## Kurulumsuz tarayıcı SDK’sı ve REST API
+
+[Tarayıcıda dene](https://planner.batuhanokmen.com/api-docs/?lang=tr) · [Canlı API ve Swagger](https://survey-obstacle-api.flavves.workers.dev/docs?lang=tr) · [API kılavuzu](https://github.com/flavves/survey-obstacle-web/blob/main/api/README.md)
+
+Tarayıcı SDK’sı rotayı cihazında hesaplar. JSON görevlerinde koordinatları `[enlem, boylam]` olarak gir. GeoJSON ve KML dosyalarında boylam önce gelir.
+
+```html
+<script src="https://planner.batuhanokmen.com/sdk.js"></script>
+<script>
+  SurveyPlanner.plan({
+    surveyPolygon: [[39.92, 32.85], [39.921, 32.85], [39.921, 32.852], [39.92, 32.852]],
+    altitude: 50, spacing: 20
+  }).then(result => console.log(result.route));
+</script>
+```
+
+REST API dosyayı Cloudflare üzerinde işler. Örneğin, KML gönderip optimize edilmiş DJI KMZ dosyası alabilirsin.
+
+```sh
+curl --fail-with-body https://survey-obstacle-api.flavves.workers.dev/v1/plan \
+  -F file=@survey.kml -F altitude=50 -F optimize=true -F format=kmz -o survey.kmz
+```
+
 ## Neden Survey Engel Planlayıcı?
 
 - **Otomatik GeoFence Engel Kaçınma:** İçbükey/dışbükey poligon engeller ve dairesel yasaklı bölgeler etrafında ayarlanabilir güvenlik payıyla tarama hatlarını kırpar, geçişleri engellerin içinden değil güvenli kenarlarından dolaştırır.

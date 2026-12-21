@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "survey-obstacle-api",
+  "main": "worker.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "ratelimits": [
+    { "name": "PLAN_LIMIT", "namespace_id": "591347", "simple": { "limit": 30, "period": 60 } }
+  ]
+}

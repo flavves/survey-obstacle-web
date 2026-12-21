@@ -100,6 +100,22 @@ const { chromium } = require('playwright');
     await page.locator('#areas-panel > summary').click();
     await page.locator('#area-add').click();
     assert.equal(await page.locator('#draw-banner').isVisible(), true);
+    // GitHub Pages runs the same examples without HTTP calls to a Worker.
+    await page.goto('http://localhost/api-docs/?lang=tr');
+    await page.waitForSelector('#map polyline');
+    assert.equal(await page.locator('#stats').innerText(), '1036 m · 10 hat · 24 nokta');
+    const localPlan = await page.evaluate(async () => {
+      const schema = await (await SurveyPlanner.request('/openapi.json')).json();
+      const input = schema.paths['/v1/plan'].post.requestBody.content['application/json'].example;
+      const data = await SurveyPlanner.plan(input);
+      return data.route.features.find(f => f.properties.role === 'flightPath').geometry.type;
+    });
+    assert.equal(localPlan, 'LineString');
+    await page.setInputFiles('#file', { name: 'areas.kml', mimeType: 'application/vnd.google-earth.kml+xml', buffer: kml });
+    await page.selectOption('#format', 'kmz');
+    await click('#run');
+    await page.waitForSelector('#save:visible');
+    assert.ok((await download('#save')).includes('wpmz/waylines.wpml'));
     assert.deepEqual(errors, []);
     console.log('Browser checks passed');
   } finally {

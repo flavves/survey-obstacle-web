@@ -17,6 +17,12 @@ jobs:
           node-version: "22"
       - name: Run JS, i18n & npm package tests
         run: npm test
+      - name: Test API and verify Cloudflare Worker bundle
+        working-directory: api
+        run: |
+          npm ci
+          npm test
+          npm run check
       - name: Verify npm tarball contents
         run: npm pack --dry-run
 
