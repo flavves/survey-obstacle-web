@@ -73,6 +73,27 @@ def test_ros2_plan_mission_request_produces_enu_poses_and_mavros_waypoints() -> 
     assert resp["exported_content"].startswith("QGC WPL 110\n")
 
 
+def test_ros2_request_accepts_free_endpoints_in_both_spellings() -> None:
+    proj = LocalProjection(GeoPoint(lat=47.397742, lon=8.545594))
+
+    def ring(points: list[tuple[float, float]]) -> list[dict[str, float]]:
+        return [{"lat": p.lat, "lon": p.lon} for p in (proj.to_geo(xy) for xy in points)]
+
+    def distance(**extra: bool) -> float:
+        payload = {
+            "survey_polygon": ring([(0, 0), (100, 0), (100, 60), (0, 60)]),
+            "obstacles": [{"type": "polygon", "vertices": ring([(30, 10), (50, 10), (50, 45), (30, 45)])}],
+            "options": {"grid_angle": 90.0, "spacing": 10.0, **extra},
+        }
+        resp = plan_mission_request(json.dumps(payload))
+        assert resp["ok"] is True
+        return resp["stats"]["total_distance"]
+
+    fixed = distance()
+    assert distance(free_endpoints=True) < fixed - 1
+    assert distance(freeEndpoints=True) == distance(free_endpoints=True)
+
+
 def test_ros2_request_handles_invalid_polygon_gracefully() -> None:
     resp = plan_mission_request({"survey_polygon": [[37.9, 32.5], [37.91, 32.51]]})
     assert resp["ok"] is False

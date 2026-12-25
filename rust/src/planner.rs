@@ -415,15 +415,22 @@ impl SurveyPathPlanner {
     }
 
     pub fn optimize_order(&mut self, segments: &[CoverageSegment]) -> Vec<CoverageSegment> {
-        if segments.len() < 4 {
+        self.optimize_order_with(segments, None)
+    }
+
+    /// Like [`Self::optimize_order`], but with `free_ends` the route may start and end at any segment.
+    pub fn optimize_order_with(
+        &mut self,
+        segments: &[CoverageSegment],
+        free_ends: Option<FreeEnds>,
+    ) -> Vec<CoverageSegment> {
+        if segments.len() < if free_ends.is_some() { 2 } else { 4 } {
             return segments.to_vec();
         }
 
-        let mut order = Vec::with_capacity(segments.len());
         let mut sweeps = Vec::with_capacity(segments.len());
         let mut sweep = 0usize;
         for (i, seg) in segments.iter().enumerate() {
-            order.push(i * 2);
             if i > 0 {
                 let prev_vec = segments[i - 1].coverage.b.sub(segments[i - 1].coverage.a);
                 let curr_vec = seg.coverage.b.sub(seg.coverage.a);
@@ -436,69 +443,19 @@ impl SurveyPathPlanner {
             sweeps.push(sweep);
         }
 
-        let endpoint = |index: usize| -> Point2D {
-            let seg = segments[index >> 1];
-            if (index & 1) != 0 {
-                seg.flight.b
-            } else {
-                seg.flight.a
-            }
+        let mut search = OrderSearch {
+            planner: self,
+            segments,
+            sweeps,
+            free_ends,
+            cache: HashMap::new(),
         };
-
-        let mut dist_cache: HashMap<(usize, usize), f64> = HashMap::new();
-        let max_passes = 4usize;
-        let search_window = 64usize;
-        let count = order.len();
-
-        for _ in 0..max_passes {
-            let mut improved = false;
-            for first in 1..(count - 1) {
-                let before = order[first - 1] ^ 1;
-                let start = order[first];
-                let last_cand = (first + search_window).min(count - 2);
-                for last in first..=last_cand {
-                    if sweeps[order[last] >> 1] != sweeps[start >> 1] {
-                        break;
-                    }
-                    let end = order[last] ^ 1;
-                    let after = order[last + 1];
-
-                    let mut get_dist = |src: usize, dst: usize| -> f64 {
-                        let key = if src <= dst { (src, dst) } else { (dst, src) };
-                        if let Some(&cached) = dist_cache.get(&key) {
-                            return cached;
-                        }
-                        let path = self.shortest_path(endpoint(src), endpoint(dst));
-                        let len = if path.is_empty() {
-                            f64::INFINITY
-                        } else {
-                            path.windows(2).map(|w| pt_dist(w[0], w[1])).sum()
-                        };
-                        dist_cache.insert(key, len);
-                        len
-                    };
-
-                    let original = get_dist(before, start) + get_dist(end, after);
-                    let lower_bound = pt_dist(endpoint(before), endpoint(end))
-                        + pt_dist(endpoint(start), endpoint(after));
-                    if lower_bound + ROUTING_TOLERANCE >= original {
-                        continue;
-                    }
-                    let swapped = get_dist(before, end) + get_dist(start, after);
-                    if swapped + ROUTING_TOLERANCE >= original {
-                        continue;
-                    }
-
-                    order[first..=last].reverse();
-                    for item in &mut order[first..=last] {
-                        *item ^= 1;
-                    }
-                    improved = true;
-                    break;
-                }
-            }
-            if !improved {
-                break;
+        let mut order = search.run((0..segments.len()).map(|i| i * 2).collect());
+        if free_ends.is_some() {
+            // Both flight directions of the sweep are tried, because neither end is given.
+            let other = search.run((0..segments.len()).map(|i| i * 2 + 1).collect());
+            if search.route_length(&other) + ROUTING_TOLERANCE < search.route_length(&order) {
+                order = other;
             }
         }
 
@@ -516,6 +473,213 @@ impl SurveyPathPlanner {
                 }
             })
             .collect()
+    }
+}
+
+/// Points outside the route whose straight distance counts when the ends are free, such as Home.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct FreeEnds {
+    pub from: Option<Point2D>,
+    pub to: Option<Point2D>,
+}
+
+const MAX_PASSES: usize = 4;
+const SEARCH_WINDOW: usize = 64;
+const MAX_MOVED: usize = 3;
+/// The open side of the first and last segment.
+const OUTSIDE: usize = usize::MAX;
+
+/// Search state for one set of segments. Index `2i` enters segment `i` at its start, `2i + 1` at its end.
+struct OrderSearch<'a> {
+    planner: &'a mut SurveyPathPlanner,
+    segments: &'a [CoverageSegment],
+    sweeps: Vec<usize>,
+    free_ends: Option<FreeEnds>,
+    cache: HashMap<(usize, usize), f64>,
+}
+
+impl OrderSearch<'_> {
+    fn endpoint(&self, index: usize) -> Point2D {
+        let flight = self.segments[index >> 1].flight;
+        if (index & 1) != 0 {
+            flight.b
+        } else {
+            flight.a
+        }
+    }
+
+    /// Distance to or from a point outside the route, or `None` between two segments.
+    fn outer_leg(&self, src: usize, dst: usize) -> Option<f64> {
+        let ends = self.free_ends.unwrap_or_default();
+        if src == OUTSIDE {
+            Some(ends.from.map_or(0.0, |p| pt_dist(p, self.endpoint(dst))))
+        } else if dst == OUTSIDE {
+            Some(ends.to.map_or(0.0, |p| pt_dist(self.endpoint(src), p)))
+        } else {
+            None
+        }
+    }
+
+    fn straight(&self, src: usize, dst: usize) -> f64 {
+        self.outer_leg(src, dst)
+            .unwrap_or_else(|| pt_dist(self.endpoint(src), self.endpoint(dst)))
+    }
+
+    fn routed(&mut self, src: usize, dst: usize) -> f64 {
+        if let Some(length) = self.outer_leg(src, dst) {
+            return length;
+        }
+        let key = (src.min(dst), src.max(dst));
+        if let Some(&cached) = self.cache.get(&key) {
+            return cached;
+        }
+        let path = self
+            .planner
+            .shortest_path(self.endpoint(src), self.endpoint(dst));
+        let length = if path.is_empty() {
+            f64::INFINITY
+        } else {
+            path.windows(2).map(|w| pt_dist(w[0], w[1])).sum()
+        };
+        self.cache.insert(key, length);
+        length
+    }
+
+    fn exit_before(order: &[usize], i: usize) -> usize {
+        if i > 0 {
+            order[i - 1] ^ 1
+        } else {
+            OUTSIDE
+        }
+    }
+
+    fn entry_at(order: &[usize], i: usize) -> usize {
+        order.get(i).copied().unwrap_or(OUTSIDE)
+    }
+
+    fn in_sweep(&self, index: usize, sweep: usize) -> bool {
+        index != OUTSIDE && self.sweeps[index >> 1] == sweep
+    }
+
+    fn flip_run(run: &mut [usize]) {
+        run.reverse();
+        for index in run {
+            *index ^= 1;
+        }
+    }
+
+    /// Reverses runs of segments, and their directions, where that shortens the route.
+    fn reverse_pass(&mut self, order: &mut [usize], open: bool) -> bool {
+        let lowest = if open { 0 } else { 1 };
+        let end_of_range = order.len() - if open { 0 } else { 1 };
+        let mut improved = false;
+        for first in lowest..end_of_range {
+            let before = Self::exit_before(order, first);
+            let start = order[first];
+            for last in first..(first + SEARCH_WINDOW + 1).min(end_of_range) {
+                if self.sweeps[order[last] >> 1] != self.sweeps[start >> 1] {
+                    break;
+                }
+                let end = order[last] ^ 1;
+                let after = Self::entry_at(order, last + 1);
+                let original = self.routed(before, start) + self.routed(end, after);
+                let lower_bound = self.straight(before, end) + self.straight(start, after);
+                if lower_bound + ROUTING_TOLERANCE >= original
+                    || self.routed(before, end) + self.routed(start, after) + ROUTING_TOLERANCE
+                        >= original
+                {
+                    continue;
+                }
+                Self::flip_run(&mut order[first..=last]);
+                improved = true;
+                break;
+            }
+        }
+        improved
+    }
+
+    /// Moves a short run of segments to another gap of the same sweep, either way round.
+    fn try_move(&mut self, order: &mut [usize], first: usize, length: usize) -> bool {
+        let past = first + length;
+        let sweep = self.sweeps[order[first] >> 1];
+        if past > order.len() || self.sweeps[order[past - 1] >> 1] != sweep {
+            return false;
+        }
+        let before = Self::exit_before(order, first);
+        let start = order[first];
+        let end = order[past - 1] ^ 1;
+        let after = Self::entry_at(order, past);
+        if before == OUTSIDE && after == OUTSIDE {
+            return false;
+        }
+        let around = self.routed(before, start) + self.routed(end, after);
+        let closed = self.routed(before, after);
+        if closed + ROUTING_TOLERANCE >= around {
+            return false;
+        }
+        for gap in first.saturating_sub(SEARCH_WINDOW)..=(past + SEARCH_WINDOW).min(order.len()) {
+            if gap >= first && gap <= past {
+                continue;
+            }
+            let left = Self::exit_before(order, gap);
+            let right = Self::entry_at(order, gap);
+            if !self.in_sweep(left, sweep) && !self.in_sweep(right, sweep) {
+                continue;
+            }
+            let original = around + self.routed(left, right);
+            for (head, tail) in [(start, end), (end, start)] {
+                if closed + self.straight(left, head) + self.straight(tail, right) + ROUTING_TOLERANCE
+                    >= original
+                    || closed + self.routed(left, head) + self.routed(tail, right) + ROUTING_TOLERANCE
+                        >= original
+                {
+                    continue;
+                }
+                if head == end {
+                    Self::flip_run(&mut order[first..past]);
+                }
+                if gap > first {
+                    order[first..gap].rotate_left(length);
+                } else {
+                    order[gap..past].rotate_right(length);
+                }
+                return true;
+            }
+        }
+        false
+    }
+
+    fn move_pass(&mut self, order: &mut [usize]) -> bool {
+        let mut improved = false;
+        for first in 0..order.len() {
+            improved |= (1..=MAX_MOVED).any(|length| self.try_move(order, first, length));
+        }
+        improved
+    }
+
+    fn run(&mut self, mut order: Vec<usize>) -> Vec<usize> {
+        for _ in 0..MAX_PASSES {
+            if !self.reverse_pass(&mut order, false) {
+                break;
+            }
+        }
+        if self.free_ends.is_some() {
+            for _ in 0..MAX_PASSES {
+                let reversed = self.reverse_pass(&mut order, true);
+                let moved = self.move_pass(&mut order);
+                if !reversed && !moved {
+                    break;
+                }
+            }
+        }
+        order
+    }
+
+    fn route_length(&mut self, order: &[usize]) -> f64 {
+        let inner: f64 = (0..order.len())
+            .map(|i| self.routed(Self::exit_before(order, i), order[i]))
+            .sum();
+        inner + self.routed(Self::exit_before(order, order.len()), OUTSIDE)
     }
 }
 
@@ -1024,7 +1188,19 @@ fn plan_survey_single(
         }
 
         if obstacle_error.is_empty() {
-            if !opts.fly_alternate_transects && opts.optimize_order && segments.len() >= 4 {
+            // A pinned start corner keeps the start, so it switches free endpoints off.
+            let free_ends = (opts.free_endpoints && valid_start_idx.is_none()).then(|| {
+                let home = opts.home_position.map(|h| proj.to_local(h));
+                FreeEnds {
+                    from: home.filter(|_| opts.route_approach),
+                    to: home.filter(|_| opts.route_return),
+                }
+            });
+            let fewest = if free_ends.is_some() { 2 } else { 4 };
+            if !opts.fly_alternate_transects
+                && opts.optimize_order
+                && segments.len() >= fewest
+            {
                 let mut raw_dist = 0.0;
                 let mut prev_end = None::<Point2D>;
                 let mut raw_valid = true;
@@ -1043,7 +1219,7 @@ fn plan_survey_single(
                 if raw_valid {
                     unoptimized_distance = Some(raw_dist);
                 }
-                segments = routing_planner.optimize_order(&segments);
+                segments = routing_planner.optimize_order_with(&segments, free_ends);
             }
 
             let mut planned: Vec<Vec<TransectPoint>> = Vec::new();

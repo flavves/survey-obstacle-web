@@ -4,7 +4,7 @@ Standalone **C++20** implementation of the obstacle-avoiding UAV survey mission 
 
 Implements the **[Ökmen Algorithm](https://github.com/flavves/survey-obstacle-web/blob/main/ALGORITHM.md)** by Batuhan Ökmen.
 
-Uses **Clipper2** (Boost 1.0 license, fetched automatically via CMake `FetchContent` or linked from system `find_package(Clipper2)`) for 2D polygon CSG and delivers deterministic algorithmic parity with the JavaScript (`npm`) and Python (`PyPI`) packages:
+Uses **Clipper2** (Boost 1.0 license, fetched automatically via CMake `FetchContent` or linked from system `find_package(Clipper2)`) for 2D polygon CSG and plans the same routes as the JavaScript (`npm`) package on shared test cases:
 
 - WGS84 ECEF ↔ Local NED tangent plane projection (`LocalProjection`)
 - 2D polygon & circular obstacle avoidance (miter inflation + 8-sided circumscribed octagons)

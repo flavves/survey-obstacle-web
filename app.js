@@ -198,6 +198,7 @@
       altitude: 30,
       entryPoint: 0,
       optimizeOrder: true,
+      freeEndpoints: false,
       refly90Degrees: false,
       flyAlternateTransects: false,
       routeApproach: true,
@@ -441,6 +442,7 @@
     entryBtns: Array.from(document.querySelectorAll('[data-entry]')),
     btnRotateEntry: document.getElementById('btn-rotate-entry'),
     chk2Opt: document.getElementById('chk-2opt'),
+    chkFreeEnds: document.getElementById('chk-free-ends'),
     chkRefly: document.getElementById('chk-refly'),
     chkAlternate: document.getElementById('chk-alternate'),
     chkApproach: document.getElementById('chk-approach'),
@@ -2743,6 +2745,7 @@
     });
   }
   bindCheckbox(el.chk2Opt, 'optimizeOrder', true);
+  bindCheckbox(el.chkFreeEnds, 'freeEndpoints', true);
   bindCheckbox(el.chkRefly, 'refly90Degrees', true);
   bindCheckbox(el.chkAlternate, 'flyAlternateTransects', true);
   bindCheckbox(el.chkApproach, 'routeApproach', true);
@@ -2821,6 +2824,7 @@
     );
     el.chkRefly.checked = state.options.refly90Degrees;
     el.chk2Opt.checked = state.options.optimizeOrder;
+    el.chkFreeEnds.checked = Boolean(state.options.freeEndpoints);
   }
 
   function loadPreset(name) {

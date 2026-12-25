@@ -14,6 +14,7 @@ Reduction compared with the back-and-forth order, in percent. Negative values ar
 | 2-opt, straight-line cost | 3.2 (2.8 to 3.6) | 0.0 | 11.8 | 1.1% |
 | **Ökmen Algorithm** | 5.6 (5.1 to 6.1) | 2.5 | 23.1 | 0.0% |
 | 2-opt, routed cost, no search limits | 5.7 (5.2 to 6.2) | 2.5 | 23.4 | 0.0% |
+| **Ökmen Algorithm, free start and end** | 6.9 (6.4 to 7.5) | 3.9 | 30.5 | 0.0% |
 
 The Ökmen Algorithm against each alternative, field by field:
 
@@ -23,6 +24,8 @@ The Ökmen Algorithm against each alternative, field by field:
 | Nearest neighbour | 70.7% | 9.4% | 19.9% | -2.80% |
 | 2-opt, straight-line cost | 59.4% | 38.0% | 2.6% | -2.55% |
 | 2-opt, routed cost, no search limits | 0.0% | 92.4% | 7.6% | 0.12% |
+
+Only the last row of the first table may move the start and the end of the route. With `freeEndpoints` the route is 1.5% (1.3 to 1.6) shorter than the default on average, median 0.7%. It is shorter on 79.0% of the fields and longer on 0.0%.
 
 Mean route reduction of the Ökmen Algorithm by field type, in percent:
 
@@ -45,6 +48,8 @@ Mean route reduction of the Ökmen Algorithm by field type, in percent:
 
 Choosing the start and end freely would shorten the optimum by a further 2.4% (2.1 to 2.7) on average.
 
+With `freeEndpoints` the Ökmen Algorithm is 0.4% (0.3 to 0.5) above that free optimum on average (median 0.0%, worst 8.0%), and optimal within 0.1 m on 80.9% of the fields.
+
 ## Angle search
 
 90 of 96 fields. All three rows use the Ökmen ordering. The search also chooses the entry corner.
@@ -61,12 +66,13 @@ Whole plan at a fixed angle, 117 fields, one at a time, in milliseconds. Depends
 
 | Method | Median | 95th percentile | Worst |
 | --- | ---: | ---: | ---: |
-| Back-and-forth order | 3.0 | 46.9 | 65.2 |
-| Nearest neighbour | 3.6 | 60.5 | 91.6 |
-| **Ökmen Algorithm** | 5.5 | 135.5 | 252.8 |
+| Back-and-forth order | 2.0 | 34.7 | 47.5 |
+| Nearest neighbour | 2.8 | 47.3 | 65.7 |
+| **Ökmen Algorithm** | 4.2 | 105.8 | 204.0 |
+| **Ökmen Algorithm, free start and end** | 12.8 | 295.9 | 484.2 |
 
-The full angle search took a median of 1.0 s, a 95th percentile of 19.6 s and at most 36.2 s. This was measured with 12 searches running in parallel, so a single search is faster.
+The full angle search took a median of 0.7 s, a 95th percentile of 14.8 s and at most 28.6 s. This was measured with 12 searches running in parallel, so a single search is faster.
 
 ## Checks
 
-All 11237 routes keep the requested clearance from every obstacle in a separate geometric check (smallest margin 0.100 m). Every ordering method flew the same coverage length on the same field.
+All 13262 routes keep the requested clearance from every obstacle in a separate geometric check (smallest margin 0.100 m). Every ordering method flew the same coverage length on the same field.

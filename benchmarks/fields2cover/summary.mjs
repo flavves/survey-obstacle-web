@@ -61,11 +61,12 @@ export function summarizeComparison({ rows, options }) {
     ['search', 'Complete plans with a free line angle', 'okmen-search', 'Each planner also chooses the line angle.'],
   ]) {
     const methods = [reference, ...CELL_METHODS[suite]];
-    const all = byField(rows, suite, [reference]);
+    // Fields without a route at the longest-edge angle are not given to Fields2Cover, so they do not count.
+    const all = byField(rows, suite, [reference]).filter((g) => methods.every((m) => g[m]));
     const complete = byField(rows, suite, methods);
     if (!complete.length) continue;
     out.push(`## ${title}`, '',
-      `${note} ${complete.length} fields where every method returned a complete plan, of ${all.length} that the Ökmen Algorithm can connect. Its own 100% follows from that choice of fields. No turnaround extensions.`, '',
+      `${note} ${complete.length} fields where every method returned a complete plan, of ${all.length} that were given to both planners. Its own 100% follows from that choice of fields. No turnaround extensions.`, '',
       table(['Method', 'Route length vs Ökmen, mean % (95% CI)', 'Survey lines, mean m', 'Connections, mean m', 'Area covered, mean %', 'Area covered, worst %', 'Turns, mean', 'Complete plans'],
         methods.map((m) => [LABEL[m],
           m === reference ? 'reference' : withInterval(complete.map((g) => 100 * (g[m].total_m / g[reference].total_m - 1))),

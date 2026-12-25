@@ -7,7 +7,7 @@ repository. Base grid generation is ported from QGroundControl's SurveyComplexIt
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 
 from shapely.geometry import Point, Polygon, box
@@ -488,15 +488,27 @@ class SurveyPathPlanner:
         result.reverse()
         return result
 
-    def optimize_order(self, segments: list[_CoverageSegment]) -> list[_CoverageSegment]:
-        if len(segments) < 4:
+    def optimize_order(
+        self,
+        segments: list[_CoverageSegment],
+        *,
+        free_ends: bool = False,
+        approach_from: Point2D | None = None,
+        return_to: Point2D | None = None,
+    ) -> list[_CoverageSegment]:
+        """Reorder and reverse segments to shorten the detours between them.
+
+        With ``free_ends`` the route may start and end at any segment. ``approach_from`` and ``return_to`` then
+        add the straight distance to the first and from the last segment, such as the legs to Home.
+        """
+        if len(segments) < (2 if free_ends else 4):
             return segments
 
-        order: list[int] = []
+        sweep_order: list[int] = []
         sweeps: list[int] = []
         sweep = 0
         for i, seg in enumerate(segments):
-            order.append(i * 2)
+            sweep_order.append(i * 2)
             if i > 0:
                 prev_vec = _pt_sub(segments[i - 1].coverage[1], segments[i - 1].coverage[0])
                 curr_vec = _pt_sub(seg.coverage[1], seg.coverage[0])
@@ -523,32 +535,123 @@ class SurveyPathPlanner:
             dist_cache[key] = length
             return length
 
+        def straight(src: int, dst: int) -> float:
+            return _pt_dist(endpoint(src), endpoint(dst))
+
+        outside = -1  # the open side of the first and last segment
+
+        def leg(measure: Callable[[int, int], float], src: int, dst: int) -> float:
+            if src == outside:
+                return _pt_dist(approach_from, endpoint(dst)) if approach_from is not None else 0.0
+            if dst == outside:
+                return _pt_dist(endpoint(src), return_to) if return_to is not None else 0.0
+            return measure(src, dst)
+
+        def exit_before(order: list[int], i: int) -> int:
+            return order[i - 1] ^ 1 if i > 0 else outside
+
+        def entry_at(order: list[int], i: int) -> int:
+            return order[i] if i < len(order) else outside
+
         max_passes = 4
         search_window = 64
-        count = len(order)
-        for _ in range(max_passes):
+        max_moved = 3
+
+        def reverse_pass(order: list[int], is_open: bool) -> bool:
+            """Reverse runs of segments, and their directions, where that shortens the route."""
+            lowest = 0 if is_open else 1
+            highest = len(order) - (1 if is_open else 2)
             improved = False
-            for first in range(1, count - 1):
-                before = order[first - 1] ^ 1
+            for first in range(lowest, highest + 1):
+                before = exit_before(order, first)
                 start = order[first]
-                last_cand = min(first + search_window, count - 2)
-                for last in range(first, last_cand + 1):
+                for last in range(first, min(first + search_window, highest) + 1):
                     if sweeps[order[last] >> 1] != sweeps[start >> 1]:
                         break
                     end = order[last] ^ 1
-                    after = order[last + 1]
-                    original = distance(before, start) + distance(end, after)
-                    lower_bound = _pt_dist(endpoint(before), endpoint(end)) + _pt_dist(endpoint(start), endpoint(after))
+                    after = entry_at(order, last + 1)
+                    original = leg(distance, before, start) + leg(distance, end, after)
                     if (
-                        lower_bound + ROUTING_TOLERANCE >= original
-                        or distance(before, end) + distance(start, after) + ROUTING_TOLERANCE >= original
+                        leg(straight, before, end) + leg(straight, start, after) + ROUTING_TOLERANCE >= original
+                        or leg(distance, before, end) + leg(distance, start, after) + ROUTING_TOLERANCE >= original
                     ):
                         continue
                     order[first : last + 1] = [idx ^ 1 for idx in reversed(order[first : last + 1])]
                     improved = True
                     break
-            if not improved:
-                break
+            return improved
+
+        def try_move(order: list[int], first: int, length: int) -> bool:
+            """Move a short run of segments to another gap of the same sweep, either way round."""
+            past = first + length
+            sweep_index = sweeps[order[first] >> 1]
+            if past > len(order) or sweeps[order[past - 1] >> 1] != sweep_index:
+                return False
+            before = exit_before(order, first)
+            start = order[first]
+            end = order[past - 1] ^ 1
+            after = entry_at(order, past)
+            if before == outside and after == outside:
+                return False
+            around = leg(distance, before, start) + leg(distance, end, after)
+            closed = leg(distance, before, after)
+            if closed + ROUTING_TOLERANCE >= around:
+                return False
+            for gap in range(max(0, first - search_window), min(len(order), past + search_window) + 1):
+                if first <= gap <= past:
+                    continue
+                left = exit_before(order, gap)
+                right = entry_at(order, gap)
+                if (left == outside or sweeps[left >> 1] != sweep_index) and (
+                    right == outside or sweeps[right >> 1] != sweep_index
+                ):
+                    continue
+                original = around + leg(distance, left, right)
+                for head, tail in ((start, end), (end, start)):
+                    if (
+                        closed + leg(straight, left, head) + leg(straight, tail, right) + ROUTING_TOLERANCE >= original
+                        or closed + leg(distance, left, head) + leg(distance, tail, right) + ROUTING_TOLERANCE
+                        >= original
+                    ):
+                        continue
+                    moved = order[first:past]
+                    if head == end:
+                        moved = [idx ^ 1 for idx in reversed(moved)]
+                    del order[first:past]
+                    target = gap - length if gap > first else gap
+                    order[target:target] = moved
+                    return True
+            return False
+
+        def move_pass(order: list[int]) -> bool:
+            improved = False
+            for first in range(len(order)):
+                if any(try_move(order, first, length) for length in range(1, max_moved + 1)):
+                    improved = True
+            return improved
+
+        def search(order: list[int]) -> list[int]:
+            for _ in range(max_passes):
+                if not reverse_pass(order, False):
+                    break
+            if free_ends:
+                for _ in range(max_passes):
+                    was_reversed = reverse_pass(order, True)
+                    was_moved = move_pass(order)
+                    if not was_reversed and not was_moved:
+                        break
+            return order
+
+        def route_length(order: list[int]) -> float:
+            inner = sum(leg(distance, exit_before(order, i), order[i]) for i in range(len(order)))
+            return inner + leg(distance, order[-1] ^ 1, outside)
+
+        order = search(list(sweep_order))
+        if free_ends:
+            # Both flight directions of the sweep are tried, because neither end is given.
+            other = search([idx ^ 1 for idx in sweep_order])
+            if route_length(other) + ROUTING_TOLERANCE < route_length(order):
+                order = other
 
         optimized: list[_CoverageSegment] = []
         for idx in order:
@@ -892,7 +995,9 @@ def _plan_survey_single(
                 break
 
         if not obstacle_error:
-            if not opts.fly_alternate_transects and opts.optimize_order and len(segments) >= 4:
+            # A pinned start corner keeps the start, so it switches free endpoints off.
+            free_ends = opts.free_endpoints and valid_start_idx is None
+            if not opts.fly_alternate_transects and opts.optimize_order and len(segments) >= (2 if free_ends else 4):
                 raw_dist = 0.0
                 prev_end: Point2D | None = None
                 raw_valid = True
@@ -907,7 +1012,13 @@ def _plan_survey_single(
                     prev_end = seg.flight[1]
                 if raw_valid:
                     unoptimized_distance = raw_dist
-                segments = routing_planner.optimize_order(segments)
+                home = proj.to_local(coerce_geo_point(opts.home_position)) if opts.home_position is not None else None
+                segments = routing_planner.optimize_order(
+                    segments,
+                    free_ends=free_ends,
+                    approach_from=home if opts.route_approach else None,
+                    return_to=home if opts.route_return else None,
+                )
 
             planned: list[list[tuple[GeoPoint, CoordType]]] = []
             current: Point2D | None = None

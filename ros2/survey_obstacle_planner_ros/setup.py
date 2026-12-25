@@ -7,7 +7,7 @@ package_name = "survey_obstacle_planner_ros"
 
 setup(
     name=package_name,
-    version="0.8.2",
+    version="0.9.0",
     packages=find_packages(exclude=["test"]),
     data_files=[
         ("share/ament_index/resource_index/packages", [f"resource/{package_name}"]),

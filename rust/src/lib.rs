@@ -27,6 +27,6 @@ pub use geo::{
 pub use planner::{
     build_simulation_track, camera_presets, compute_camera_footprint, optimize_mission,
     optimize_survey, plan_mission, plan_survey, sample_simulation_track, split_mission_by_battery,
-    CoverageSegment, SurveyPathPlanner,
+    CoverageSegment, FreeEnds, SurveyPathPlanner,
 };
 pub use types::*;

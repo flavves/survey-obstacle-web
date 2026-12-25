@@ -15,8 +15,8 @@ import { summarize } from './summary.mjs';
 const planner = createRequire(import.meta.url)('../planner.js');
 
 export const METHODS = {
-  ordering: ['sweep', 'nearest', 'two-opt-straight', 'okmen', 'two-opt-unbounded'],
-  exact: ['sweep', 'nearest', 'two-opt-straight', 'okmen', 'exact-fixed', 'exact-free'],
+  ordering: ['sweep', 'nearest', 'two-opt-straight', 'okmen', 'okmen-free', 'two-opt-unbounded'],
+  exact: ['sweep', 'nearest', 'two-opt-straight', 'okmen', 'okmen-free', 'exact-fixed', 'exact-free'],
   angle: ['edge-angle', 'search', 'search-no-guard'],
 };
 
@@ -79,7 +79,7 @@ function parseArgs(args) {
 
 // Timed one at a time on the main thread, so parallel load does not distort the figures.
 function timePlanning(seed) {
-  const methods = ['sweep', 'nearest', 'okmen'];
+  const methods = ['sweep', 'nearest', 'okmen', 'okmen-free'];
   for (let i = 0; i < 24; ++i) runTask({ suite: 'ordering', index: i, seed: seed + 1000, methods });
   return Array.from({ length: 120 }, (_, i) => runTask({ suite: 'ordering', index: i, seed, methods })).flat();
 }

@@ -350,3 +350,66 @@ fn boundary_inset_per_vertex_start_corner_camera_battery_and_exporters() {
     assert!(export_qgc_plan(&res, &mission).contains("\"fileType\": \"Plan\""));
     assert!(export_waypoints(&res, &mission).starts_with("QGC WPL 110\n"));
 }
+
+/// Route lengths recorded from planner.js. The file is only present in a repository checkout.
+#[test]
+fn shared_cases_match_the_javascript_version() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/parity/cases.txt");
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return;
+    };
+    let mut count = 0;
+    for line in text.lines().filter(|l| !l.is_empty() && !l.starts_with('#')) {
+        count += 1;
+        let mut tokens = line.split(' ');
+        let mode = tokens.next().unwrap();
+        let mut token = || tokens.next().unwrap();
+        fn number<'a>(token: &mut impl FnMut() -> &'a str) -> f64 {
+            token().parse().unwrap()
+        }
+        fn point<'a>(token: &mut impl FnMut() -> &'a str) -> GeoPoint {
+            let lat = number(token);
+            GeoPoint::new(lat, number(token))
+        }
+        fn ring<'a>(token: &mut impl FnMut() -> &'a str) -> Vec<GeoPoint> {
+            let size = number(token) as usize;
+            (0..size).map(|_| point(token)).collect()
+        }
+        let mut options = SurveyOptions {
+            spacing: number(&mut token),
+            clearance: number(&mut token),
+            turnaround_distance: number(&mut token),
+            grid_angle: number(&mut token),
+            free_endpoints: mode != "default",
+            ..SurveyOptions::default()
+        };
+        let home = point(&mut token);
+        let expected = number(&mut token);
+        if mode == "free-home" {
+            options.home_position = Some(home);
+            options.route_approach = true;
+            options.route_return = true;
+        }
+        if mode == "free-pinned" {
+            options.start_vertex_index = Some(0);
+        }
+        let polygon = ring(&mut token);
+        let size = number(&mut token) as usize;
+        let mut obstacles = Vec::new();
+        for _ in 0..size {
+            obstacles.push(if token() == "C" {
+                let center = point(&mut token);
+                Obstacle::circle(center, number(&mut token), "")
+            } else {
+                Obstacle::polygon(ring(&mut token), "")
+            });
+        }
+        let result = plan_survey(&polygon, &obstacles, &options);
+        assert_eq!(result.ok, expected > 0.0, "{mode}: {:?}", result.error);
+        if expected > 0.0 {
+            let total = result.stats.unwrap().total_distance;
+            assert!((total - expected).abs() < 0.5, "{mode}: {total} instead of {expected}");
+        }
+    }
+    assert_eq!(count, 24);
+}

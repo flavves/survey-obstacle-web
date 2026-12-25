@@ -5,7 +5,8 @@ namespace SurveyObstaclePlanner
 {
     public static class PlannerConstants
     {
-        public const double GeometryTolerance = 1e-5;
+        // Must stay well above the integer grid in Area2D.cs (1e-5 m). Otherwise points on a border count as outside.
+        public const double GeometryTolerance = 1e-4;
         public const double DefaultObstacleClearance = 2.0;
         public const double RoutingTolerance = 0.1;
         public const int CircleSides = 8;
@@ -172,6 +173,8 @@ namespace SurveyObstaclePlanner
         public bool Refly90Degrees { get; set; }
         public bool FlyAlternateTransects { get; set; }
         public bool OptimizeOrder { get; set; } = true;
+        /// <summary>Let the route around obstacles start and end at any survey line.</summary>
+        public bool FreeEndpoints { get; set; }
         public bool HoverAndCapture { get; set; }
         public double TriggerDistance { get; set; } = 15.0;
         public double Altitude { get; set; } = 30.0;
@@ -195,6 +198,7 @@ namespace SurveyObstaclePlanner
             Refly90Degrees = Refly90Degrees,
             FlyAlternateTransects = FlyAlternateTransects,
             OptimizeOrder = OptimizeOrder,
+            FreeEndpoints = FreeEndpoints,
             HoverAndCapture = HoverAndCapture,
             TriggerDistance = TriggerDistance,
             Altitude = Altitude,

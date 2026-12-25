@@ -11,7 +11,7 @@ namespace survey_obstacle_planner {
 
 namespace {
 
-inline constexpr double kClipperScale = 10000.0;
+inline constexpr double kClipperScale = 100000.0;
 inline constexpr double kInvClipperScale = 1.0 / kClipperScale;
 inline constexpr double kMinAreaScaled = 1e-10 * kClipperScale * kClipperScale;
 

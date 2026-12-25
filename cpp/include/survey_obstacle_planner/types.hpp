@@ -9,7 +9,8 @@
 
 namespace survey_obstacle_planner {
 
-inline constexpr double kGeometryTolerance = 1e-5;
+// Must stay well above the integer grid in area2d.cpp (1e-5 m). Otherwise points on a border count as outside.
+inline constexpr double kGeometryTolerance = 1e-4;
 inline constexpr double kDefaultObstacleClearance = 2.0;
 inline constexpr double kRoutingTolerance = 0.1;
 inline constexpr int kCircleSides = 8;
@@ -113,6 +114,7 @@ struct SurveyOptions {
     bool refly_90_degrees = false;
     bool fly_alternate_transects = false;
     bool optimize_order = true;
+    bool free_endpoints = false;
     bool hover_and_capture = false;
     double trigger_distance = 15.0;
     double altitude = 30.0;

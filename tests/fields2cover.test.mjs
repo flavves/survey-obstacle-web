@@ -60,3 +60,11 @@ test('planning fields have no turnaround extensions', () => {
   const lost = evaluate({ task: { suite: 'plan', index: 0, seed: 1 }, answers: [{ method: 'f2c-plan-cells', connections: [[]], swaths: [[[[0, 0], [1, 0]]]], generated: 1, length: 1, area_change: 892.2 }] });
   assert.equal(lost.find((r) => r.method === 'f2c-plan-cells').status, 'split changed the area by 892 m2');
 });
+
+test('fields that were not given to Fields2Cover do not count as incomplete', () => {
+  const row = (field, method) => ({ suite: 'search', field, method, status: 'ok', total_m: 10, coverage_m: 8, connection_m: 2, covered_share: 1, turns: 1, clearance_margin_m: 0.1 });
+  const rows = [...['okmen-search', 'f2c-best-angle', 'f2c-cells-best-angle'].map((m) => row('search-0', m)), row('search-1', 'okmen-search')];
+  const { markdown } = summarizeComparison({ rows, options: {} });
+  assert.match(markdown, /of 1 that were given to both planners/);
+  assert.ok(!markdown.includes('50.0%'));
+});

@@ -110,6 +110,7 @@
     "entryBR": "Inf. Der.",
     "secAdvanced": "Algoritmo avanzado y vista",
     "opt2Opt": "Optimización de ruta 2-Opt",
+    "optFreeEnds": "Inicio y final libres",
     "optRefly": "Segunda pasada a 90° (Refly)",
     "optAlternate": "Volar líneas alternas",
     "optApproach": "Evitar obstáculos en Home → Entrada",

@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cmath>
+#include <fstream>
 #include <functional>
 #include <iostream>
 #include <sstream>
@@ -396,6 +397,73 @@ void test_camera_battery_and_exporters() {
     check(wpl.rfind("QGC WPL 110\n", 0) == 0, "invalid MAVLink WPL 110");
 }
 
+// Route lengths recorded from planner.js. PARITY_CASES is set by CMake.
+void test_shared_cases_match_the_javascript_version() {
+    std::ifstream file(PARITY_CASES);
+    check(file.good(), std::string("cannot read ") + PARITY_CASES);
+    int count = 0;
+    for (std::string line; std::getline(file, line);) {
+        if (line.empty() || line[0] == '#') {
+            continue;
+        }
+        ++count;
+        std::istringstream in(line);
+        const auto point = [&in] {
+            GeoPoint p;
+            in >> p.lat >> p.lon;
+            return p;
+        };
+        const auto ring = [&in, &point] {
+            size_t size = 0;
+            in >> size;
+            std::vector<GeoPoint> points(size);
+            std::generate(points.begin(), points.end(), point);
+            return points;
+        };
+        std::string mode;
+        SurveyOptions options;
+        in >> mode >> options.spacing >> options.clearance >> options.turnaround_distance >> options.grid_angle;
+        const GeoPoint home = point();
+        double expected = 0.0;
+        in >> expected;
+        options.free_endpoints = mode != "default";
+        if (mode == "free-home") {
+            options.home_position = home;
+            options.route_approach = true;
+            options.route_return = true;
+        }
+        if (mode == "free-pinned") {
+            options.start_vertex_index = 0;
+        }
+        const std::vector<GeoPoint> polygon = ring();
+        std::vector<Obstacle> obstacles;
+        size_t size = 0;
+        in >> size;
+        for (size_t i = 0; i < size; ++i) {
+            std::string kind;
+            in >> kind;
+            if (kind == "C") {
+                CircleObstacle circle;
+                circle.center = point();
+                in >> circle.radius;
+                obstacles.emplace_back(circle);
+            } else {
+                PolygonObstacle area;
+                area.vertices = ring();
+                obstacles.emplace_back(area);
+            }
+        }
+        check(static_cast<bool>(in), "incomplete case");
+        const auto result = plan_survey(polygon, obstacles, options);
+        check(result.ok == (expected > 0.0), mode + ": " + result.error);
+        if (result.ok) {
+            check(std::abs(result.stats->total_distance - expected) < 0.5,
+                  mode + ": " + std::to_string(result.stats->total_distance) + " instead of " + std::to_string(expected));
+        }
+    }
+    check(count == 24, "expected 24 cases");
+}
+
 }  // namespace
 
 int main() {
@@ -409,6 +477,7 @@ int main() {
         {"coverage_completeness_guard", test_coverage_completeness_guard},
         {"boundary_inset_per_vertex_and_start_corner", test_boundary_inset_per_vertex_and_start_corner},
         {"camera_battery_and_exporters", test_camera_battery_and_exporters},
+        {"shared_cases_match_the_javascript_version", test_shared_cases_match_the_javascript_version},
     };
 
     int passed = 0;

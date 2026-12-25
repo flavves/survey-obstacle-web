@@ -1,6 +1,6 @@
 {
   "name": "survey-obstacle-planner",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "description": "Obstacle-avoiding UAV/drone survey mission planner (Visibility Graph + Dijkstra + 2-Opt + Auto-Angle + GSD + Multi-Battery) with QGC .plan, DJI Pilot 2 .kmz (WPML), KML, and GeoJSON export.",
   "homepage": "https://planner.batuhanokmen.com/",
   "repository": {
@@ -55,7 +55,7 @@
     "photogrammetry"
   ],
   "scripts": {
-    "test": "node --test tests/planner.test.js tests/i18n.test.js tests/npm-package.test.mjs tests/seo.test.mjs tests/benchmarks.test.mjs tests/fields2cover.test.mjs",
+    "test": "node --test tests/planner.test.js tests/i18n.test.js tests/npm-package.test.mjs tests/seo.test.mjs tests/benchmarks.test.mjs tests/fields2cover.test.mjs tests/polygon_coverage.test.mjs",
     "sync-locales": "node scripts/sync-locales.mjs",
     "build:seo": "node scripts/build-seo.mjs",
     "bench": "node benchmarks/run.mjs",

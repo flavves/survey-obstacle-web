@@ -6,7 +6,7 @@ namespace SurveyObstaclePlanner
 {
     public sealed class Area2D
     {
-        private const double ClipperScale = 10000.0;
+        private const double ClipperScale = 100000.0;
         private const double InvClipperScale = 1.0 / ClipperScale;
         private const double MinAreaScaled = 1e-10 * ClipperScale * ClipperScale;
 

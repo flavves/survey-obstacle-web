@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from pathlib import Path
 
 import pytest
 
@@ -660,3 +661,58 @@ def test_optimize_survey_coverage_completeness_guard() -> None:
     assert unguarded.result.stats.coverage_distance < expected_cov * 0.85
     assert guarded.result.stats.coverage_distance >= expected_cov * 0.95 - 1e-3
     assert guarded.result.stats.coverage_distance > unguarded.result.stats.coverage_distance + 30.0
+
+
+PARITY_CASES = Path(__file__).resolve().parents[2] / "tests" / "parity" / "cases.txt"
+
+
+def _parity_lines() -> list[str]:
+    if not PARITY_CASES.exists():
+        return []  # not a repository checkout
+    lines = [line for line in PARITY_CASES.read_text().splitlines() if line and not line.startswith("#")]
+    assert len(lines) == 24
+    return lines
+
+
+@pytest.mark.parametrize("line", _parity_lines(), ids=lambda line: line.split()[0])
+def test_shared_cases_match_the_javascript_version(line: str) -> None:
+    mode, *rest = line.split()
+    tokens = iter(rest)
+
+    def number() -> float:
+        return float(next(tokens))
+
+    def point() -> GeoPoint:
+        lat = number()
+        return GeoPoint(lat, number())
+
+    def ring() -> list[GeoPoint]:
+        return [point() for _ in range(int(next(tokens)))]
+
+    spacing, clearance, turnaround, angle = (number() for _ in range(4))
+    home = point()
+    expected = number()
+    polygon = ring()
+    obstacles = [
+        CircleObstacle(point(), number()) if next(tokens) == "C" else PolygonObstacle(ring())
+        for _ in range(int(next(tokens)))
+    ]
+    with_home = mode == "free-home"
+    result = plan_survey(
+        survey_polygon=polygon,
+        obstacles=obstacles,
+        options=SurveyOptions(
+            grid_angle=angle,
+            spacing=spacing,
+            clearance=clearance,
+            turnaround_distance=turnaround,
+            free_endpoints=mode != "default",
+            home_position=home if with_home else None,
+            route_approach=with_home,
+            route_return=with_home,
+            start_vertex_index=0 if mode == "free-pinned" else None,
+        ),
+    )
+    assert result.ok == (expected > 0), f"{mode}: {result.error}"
+    if expected > 0:
+        assert result.stats.total_distance == pytest.approx(expected, abs=0.5), mode

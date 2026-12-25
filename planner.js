@@ -702,15 +702,17 @@
       return result;
     }
 
-    optimizeOrder(segments) {
-      if (segments.length < 4) {
+    // With `freeEnds` the route may start and end at any segment. Its optional `from` and `to` points
+    // add the straight distance to the first and from the last segment, such as the legs to Home.
+    optimizeOrder(segments, freeEnds = null) {
+      if (segments.length < (freeEnds ? 2 : 4)) {
         return segments;
       }
-      const order = [];
+      const sweepOrder = [];
       const sweeps = [];
       let sweep = 0;
       for (let i = 0; i < segments.length; ++i) {
-        order.push(i * 2);
+        sweepOrder.push(i * 2);
         if (i > 0) {
           const prevVec = ptSub(segments[i - 1].coverage.p2, segments[i - 1].coverage.p1);
           const currVec = ptSub(segments[i].coverage.p2, segments[i].coverage.p1);
@@ -739,48 +741,131 @@
         return length;
       };
 
+      const straight = (from, to) => ptDist(endpoint(from), endpoint(to));
+      // OUTSIDE stands for the open side of the first and last segment.
+      const OUTSIDE = -1;
+      const leg = (measure, from, to) => {
+        if (from === OUTSIDE) return freeEnds.from ? ptDist(freeEnds.from, endpoint(to)) : 0;
+        if (to === OUTSIDE) return freeEnds.to ? ptDist(endpoint(from), freeEnds.to) : 0;
+        return measure(from, to);
+      };
+      const exitBefore = (order, i) => (i > 0 ? order[i - 1] ^ 1 : OUTSIDE);
+      const entryAt = (order, i) => (i < order.length ? order[i] : OUTSIDE);
+      const sweepOf = (index) => sweeps[index >> 1];
+
       const MAX_PASSES = 4;
       const SEARCH_WINDOW = 64;
-      for (let pass = 0; pass < MAX_PASSES; ++pass) {
+      const MAX_MOVED = 3;
+
+      // Reverse [first..last] and flip each segment's direction bit where that shortens the route.
+      const reversePass = (order, open) => {
+        const lowest = open ? 0 : 1;
+        const highest = order.length - (open ? 1 : 2);
         let improved = false;
-        for (let first = 1; first + 1 < order.length; ++first) {
-          const before = order[first - 1] ^ 1;
+        for (let first = lowest; first <= highest; ++first) {
+          const before = exitBefore(order, first);
           const start = order[first];
-          const lastCandidate = Math.min(first + SEARCH_WINDOW, order.length - 2);
+          const lastCandidate = Math.min(first + SEARCH_WINDOW, highest);
           for (let last = first; last <= lastCandidate; ++last) {
-            if (sweeps[order[last] >> 1] !== sweeps[start >> 1]) {
+            if (sweepOf(order[last]) !== sweepOf(start)) {
               break;
             }
             const end = order[last] ^ 1;
-            const after = order[last + 1];
-            const original = distance(before, start) + distance(end, after);
-            const lowerBound = ptDist(endpoint(before), endpoint(end)) + ptDist(endpoint(start), endpoint(after));
+            const after = entryAt(order, last + 1);
+            const original = leg(distance, before, start) + leg(distance, end, after);
+            const lowerBound = leg(straight, before, end) + leg(straight, start, after);
             if (
               lowerBound + ROUTING_TOLERANCE >= original ||
-              distance(before, end) + distance(start, after) + ROUTING_TOLERANCE >= original
+              leg(distance, before, end) + leg(distance, start, after) + ROUTING_TOLERANCE >= original
             ) {
               continue;
             }
-            // Reverse [first..last] and flip each segment's direction bit
-            let l = first;
-            let r = last;
-            while (l < r) {
-              const tmp = order[l];
-              order[l] = order[r];
-              order[r] = tmp;
-              l++;
-              r--;
-            }
-            for (let i = first; i <= last; ++i) {
-              order[i] ^= 1;
+            const reversed = order.slice(first, last + 1).reverse();
+            for (let i = 0; i < reversed.length; ++i) {
+              order[first + i] = reversed[i] ^ 1;
             }
             improved = true;
             break;
           }
         }
-        if (!improved) {
-          break;
+        return improved;
+      };
+
+      // Move up to MAX_MOVED consecutive segments to another gap of the same sweep, either way round.
+      const tryMove = (order, first, length) => {
+        const past = first + length;
+        const sweepIndex = sweepOf(order[first]);
+        if (past > order.length || sweepOf(order[past - 1]) !== sweepIndex) return false;
+        const before = exitBefore(order, first);
+        const start = order[first];
+        const end = order[past - 1] ^ 1;
+        const after = entryAt(order, past);
+        if (before === OUTSIDE && after === OUTSIDE) return false;
+        const around = leg(distance, before, start) + leg(distance, end, after);
+        const closed = leg(distance, before, after);
+        if (closed + ROUTING_TOLERANCE >= around) return false;
+        const stop = Math.min(order.length, past + SEARCH_WINDOW);
+        for (let gap = Math.max(0, first - SEARCH_WINDOW); gap <= stop; ++gap) {
+          if (gap >= first && gap <= past) continue;
+          const left = exitBefore(order, gap);
+          const right = entryAt(order, gap);
+          if (
+            (left === OUTSIDE || sweepOf(left) !== sweepIndex) &&
+            (right === OUTSIDE || sweepOf(right) !== sweepIndex)
+          ) {
+            continue;
+          }
+          const original = around + leg(distance, left, right);
+          for (const [head, tail] of [[start, end], [end, start]]) {
+            if (
+              closed + leg(straight, left, head) + leg(straight, tail, right) + ROUTING_TOLERANCE >= original ||
+              closed + leg(distance, left, head) + leg(distance, tail, right) + ROUTING_TOLERANCE >= original
+            ) {
+              continue;
+            }
+            let moved = order.splice(first, length);
+            if (head === end) moved = moved.reverse().map((index) => index ^ 1);
+            order.splice(gap > first ? gap - length : gap, 0, ...moved);
+            return true;
+          }
         }
+        return false;
+      };
+      const movePass = (order) => {
+        let improved = false;
+        for (let first = 0; first < order.length; ++first) {
+          for (let length = 1; length <= MAX_MOVED; ++length) {
+            if (tryMove(order, first, length)) {
+              improved = true;
+              break;
+            }
+          }
+        }
+        return improved;
+      };
+
+      const search = (order) => {
+        for (let pass = 0; pass < MAX_PASSES && reversePass(order, false); ++pass);
+        for (let pass = 0; freeEnds && pass < MAX_PASSES; ++pass) {
+          const reversed = reversePass(order, true);
+          const moved = movePass(order);
+          if (!reversed && !moved) break;
+        }
+        return order;
+      };
+
+      let order = search([...sweepOrder]);
+      if (freeEnds) {
+        // Both flight directions of the sweep are tried, because neither end is given.
+        const routeLength = (candidate) => {
+          let total = leg(distance, exitBefore(candidate, candidate.length), OUTSIDE);
+          for (let i = 0; i < candidate.length; ++i) {
+            total += leg(distance, exitBefore(candidate, i), candidate[i]);
+          }
+          return total;
+        };
+        const other = search(sweepOrder.map((index) => index ^ 1));
+        if (routeLength(other) + ROUTING_TOLERANCE < routeLength(order)) order = other;
       }
 
       const optimized = [];
@@ -1354,6 +1439,7 @@
       refly90Degrees: false,
       flyAlternateTransects: false,
       optimizeOrder: true,
+      freeEndpoints: false,
       hoverAndCapture: false,
       triggerDistance: 15,
       altitude: 30,
@@ -1559,7 +1645,15 @@
           obstacleError = msg.noAreaLeft;
         }
         // Measure unoptimized distance for UI comparison when 2-opt is enabled
-        if (!opts.flyAlternateTransects && opts.optimizeOrder && segments.length >= 4) {
+        // A pinned start corner keeps the start, so it switches free endpoints off.
+        const freeEnds =
+          opts.freeEndpoints && validStartVertexIndex === null
+            ? {
+                from: opts.homePosition && opts.routeApproach ? proj.toLocal(opts.homePosition) : null,
+                to: opts.homePosition && opts.routeReturn ? proj.toLocal(opts.homePosition) : null,
+              }
+            : null;
+        if (!opts.flyAlternateTransects && opts.optimizeOrder && segments.length >= (freeEnds ? 2 : 4)) {
           let rawDist = 0;
           let prevEnd = null;
           let rawValid = true;
@@ -1576,7 +1670,7 @@
             prevEnd = seg.flight.p2;
           }
           if (rawValid) unoptimizedDistance = rawDist;
-          segments = routingPlanner.optimizeOrder(segments);
+          segments = routingPlanner.optimizeOrder(segments, freeEnds);
         }
 
         const planned = [];
@@ -1961,6 +2055,7 @@
       refly90Degrees: false,
       flyAlternateTransects: false,
       optimizeOrder: true,
+      freeEndpoints: false,
       hoverAndCapture: false,
       triggerDistance: 15,
       altitude: 30,

@@ -125,6 +125,24 @@ REORDER(S, F):
 - The first and last segments stay in place, which preserves the survey entry and exit.
 - The primary sweep and the 90° refly sweep are never mixed.
 
+#### Free start and end
+
+With the option `freeEndpoints` (`free_endpoints` in Python, C++ and Rust, `FreeEndpoints` in C#), the first and last segment may change too. It is off by default, so existing missions keep their routes.
+
+```text
+REORDER_FREE(S, F, home):
+    A ← REORDER(S, F)
+    B ← REORDER(S with every line reversed, F)
+    for each of A and B:
+        repeat at most 4 times, stopping when a pass finds no improvement:
+            try the reversals of REORDER, now including the first and last segment
+            try to move each run of up to 3 consecutive segments to another gap
+                in the same sweep, in either direction
+    return A, or B if it is shorter by more than ε
+```
+
+A connection before the first or after the last segment costs nothing. If the home legs are planned as well, it costs the straight distance to home instead. Detours of the home legs are not part of the search. The search uses the same window, cache and lower bounds as `REORDER`. A pinned start corner fixes the start, so it switches the option off.
+
 ### 4. Angle search
 
 ```text
@@ -144,10 +162,11 @@ The coverage reference is $\min(\ell_{\max},\ k \cdot \text{area}(P) / s)$, wher
 
 ## Properties and limits
 
-- **Clearance.** Planned lines and connections stay outside $K$ in the 2D model, up to the geometric tolerance ($10^{-4}$ m in JavaScript, $10^{-5}$ m elsewhere).
+- **Clearance.** Planned lines and connections stay outside $K$ in the 2D model, up to the geometric tolerance ($10^{-5}$ m in Python, $10^{-4}$ m elsewhere).
 - **Detours are shortest within $F$.** In a polygonal region a shortest path bends only at boundary vertices, so the visibility graph contains it. For circles this holds for the octagon, not the true arc.
 - **The full route is not guaranteed to be globally optimal.** The 2-opt search is local and bounded, and the angle search samples candidates.
 - **The angle search never returns a longer route than the requested settings** when those settings are feasible, meet the coverage guard and do not have their start corner cleared. This holds for the planner's own route length, which uses a spherical Earth. At 39° latitude that overstates north-south legs relative to east-west legs by about 0.4%, so candidates closer than that can be ranked differently than on the ellipsoid.
+- **Free start and end never lengthen the survey route** at a given angle when home legs are off. With home legs the search uses their straight length. In 2 of 114 test missions the total became longer, by at most 0.25%.
 - **Deterministic.** The search uses no randomness.
 - **Cost.** With $V$ free-space vertices, graph construction tests $O(V^2)$ vertex pairs, each against every boundary edge. Reordering examines at most $4 \cdot 65 \cdot n$ moves. A plan is limited to 1000 segments.
 - **Not modelled.** Terrain, wind, vehicle dynamics, moving obstacles and airspace rules. Review every mission before flight.
@@ -176,6 +195,20 @@ These figures come from the [benchmark suite](benchmarks/README.md), run with `n
 On 843 small fields with 4 to 14 segments, an exact solver found the shortest order with the same first and last segment. The Ökmen Algorithm is 0.6% longer on average (95% CI 0.5 to 0.8) and reaches the optimum within 0.1 m in 82.2% of fields. The 95th percentile gap is 4.2% and the worst is 23.3%. The back-and-forth order is already optimal in 75.2% of these small fields.
 
 Keeping the first and last segment in place has its own cost: with a free start and end, the optimum would be 2.4% shorter on average.
+
+### Gain from a free start and end
+
+`freeEndpoints` recovers most of that cost.
+
+| | Default | Free start and end |
+| --- | ---: | ---: |
+| Mean reduction from the back-and-forth order, 1133 fields (95% CI) | 5.6% (5.1 to 6.1) | 6.9% (6.4 to 7.5) |
+| Mean gap to the optimum with the same freedom, 843 small fields (95% CI) | 0.6% (0.5 to 0.8) | 0.4% (0.3 to 0.5) |
+| Worst gap | 23.3% | 8.0% |
+| Optimal within 0.1 m | 82.2% | 80.9% |
+| Planning time at a fixed angle, median | 4 ms | 13 ms |
+
+Compared field by field, the route is 1.5% shorter on average (median 0.7%), shorter in 79.0% of fields and longer in none. Planning takes about three times as long.
 
 ### Angle search
 
@@ -208,13 +241,33 @@ The last row isolates the solver, because costs, start and end are the same. The
 - **At the same angle Fields2Cover is ahead.** Its routes are slightly shorter and cover slightly more. It may choose where to start and end, which the Ökmen Algorithm may not.
 - **With a free angle the Ökmen Algorithm flies shorter routes but covers less.** Most of the difference comes from shorter survey lines, not from shorter connections.
 - **Splitting the area into cells did not help Fields2Cover here.** Its routes were then about as long as those of the Ökmen Algorithm at the same angle (−0.3%, 95% CI −0.6 to 0.1) and 6.4% longer with the best angle per cell. They also covered less area than its own plans on the whole area.
-- **Fields2Cover did not always connect everything.** On the whole area it returned a complete plan for 98.9% of the fields at the same angle and 95.6% with a free angle. The comparison only uses fields that the Ökmen Algorithm can connect, so its own share is 100% by construction. Incomplete plans are left out of the averages.
+- **Fields2Cover did not always connect everything.** On the whole area it returned a complete plan for 98.9% of the fields at the same angle and for all 87 fields with a free angle. With a split into cells it was 96.9% and 93.1%. The comparison only uses fields that the Ökmen Algorithm can connect, so its own share is 100% by construction. Incomplete plans are left out of the averages.
 
 Fields2Cover is made for tractors that travel along field and obstacle borders. These results describe its use for a drone survey, not its quality in agriculture.
 
+### Comparison with the planner of Bähnemann et al.
+
+[polygon_coverage_planning](https://github.com/ethz-asl/polygon_coverage_planning) [4] was made for drones. It splits the free area into cells, chooses a sweep direction for each cell and orders the cells with a solver for the generalized travelling salesman problem. We ran it on 87 fields of the angle suite, where both planners choose their own line angles, start and end. The [method](benchmarks/polygon_coverage/README.md) and [full tables](benchmarks/results/polygon_coverage/summary.md) are in the repository.
+
+The table covers the 76 fields where every setting returned a complete plan. Route lengths are relative to the Ökmen Algorithm with free start and end.
+
+| Setting of Bähnemann et al. | Route length (95% CI) | Shorter than Ökmen | Area covered, Bähnemann et al. | Area covered, Ökmen |
+| --- | ---: | ---: | ---: | ---: |
+| Default, first line on the border | +30.9% (26.1 to 36.0) | 0.0% | 97.8% | 97.3% |
+| Lines half a spacing inside | +20.4% (15.3 to 25.9) | 15.8% | 95.1% | 97.3% |
+| Half a spacing inside, neighbouring cells offset | +3.7% (0.8 to 7.0) | 59.2% | 90.5% | 97.3% |
+
+- **With one or two obstacles its best setting flies shorter routes but covers less.** They are 4.0% shorter on average and cover 91.3% instead of 97.5%. If the camera also recorded on the connections, it would cover 94.2%, and the route length per covered area would be about the same (−0.6%).
+- **With four or eight obstacles the Ökmen Algorithm flies shorter routes.** The best setting of the other planner is then 13.2% longer on average and covers less. Every obstacle adds cells, and every cell adds turns and connections.
+- **It turns more often.** Its plans have 134 to 149 turns on average, against 57.
+- **That best setting failed on 11 of the 87 fields.** The other two settings returned a complete plan on all of them.
+- **Planning times are similar.** The medians are 0.7 to 1.4 s against 0.9 s, and the slowest fields took 11 to 14 s against 28 s. The implementations use different languages.
+
+We minimized its route length. Its own default is flight time, which would favour plans with fewer turns.
+
 ### Planning time
 
-At a fixed angle, a plan takes a median of 6 ms and a 95th percentile of 136 ms. The angle search takes a median of 1.0 s, and the slowest field took 36 s, with 12 searches running in parallel. Measured in JavaScript on an Intel Core i9-13900H.
+At a fixed angle, a plan takes a median of 4 ms and a 95th percentile of 106 ms, or 13 ms and 296 ms with a free start and end. The angle search takes a median of 0.7 s, and the slowest field took 29 s, with 12 searches running in parallel. Measured in JavaScript on an Intel Core i9-13900H.
 
 ### Worked example
 
@@ -229,13 +282,13 @@ This layout favours reordering and is not typical. Only 6.7% of the benchmark fi
 
 ### Not yet measured
 
-Fields2Cover is the only published planner compared so far. The Ökmen Algorithm has not been tested on real survey sites, planning times have not been compared with other planners, and battery savings have not been measured in flight.
+Only two published planners have been compared so far. The Ökmen Algorithm has not been tested on real survey sites, and battery savings have not been measured in flight.
 
 ## Related work
 
 Coverage path planning around obstacles is an established research area. Galceran and Carreras [1] survey the field, and Cabreira et al. [2] cover UAVs specifically. Boustrophedon decomposition [3] divides the free space into cells and sweeps each one. Bähnemann et al. [4] choose the sweep direction per cell and order the cells as a generalized travelling salesman problem, including obstacles during transitions. Fields2Cover [9] is an open-source library with swath generation, decomposition and route planning for agricultural vehicles.
 
-The Ökmen Algorithm does not decompose the area into cells. It keeps a single grid angle, cuts the lines at the buffered obstacles, and reorders the resulting segments directly using routed distances. This keeps the pattern compatible with ordinary survey grids, but a single angle can be a poor fit for fields where different regions favour different directions.
+The Ökmen Algorithm does not decompose the area into cells. It keeps a single grid angle, cuts the lines at the buffered obstacles, and reorders the resulting segments directly using routed distances. This keeps the pattern compatible with ordinary survey grids, but a single angle can be a poor fit for fields where different regions favour different directions. The [comparison](#comparison-with-the-planner-of-bähnemann-et-al) shows where each approach is ahead.
 
 ## Implementations
 

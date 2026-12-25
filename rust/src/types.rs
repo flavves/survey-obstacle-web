@@ -1,6 +1,7 @@
 //! Core data structures for obstacle-avoiding UAV survey mission planning.
 
-pub const GEOMETRY_TOLERANCE: f64 = 1e-5;
+/// Must stay well above the integer grid in area2d.rs (1e-5 m). Otherwise points on a border count as outside.
+pub const GEOMETRY_TOLERANCE: f64 = 1e-4;
 pub const DEFAULT_OBSTACLE_CLEARANCE: f64 = 2.0;
 pub const ROUTING_TOLERANCE: f64 = 0.1;
 pub const CIRCLE_SIDES: usize = 8;
@@ -188,6 +189,8 @@ pub struct SurveyOptions {
     pub refly_90_degrees: bool,
     pub fly_alternate_transects: bool,
     pub optimize_order: bool,
+    /// Let the route around obstacles start and end at any survey line.
+    pub free_endpoints: bool,
     pub hover_and_capture: bool,
     pub trigger_distance: f64,
     pub altitude: f64,
@@ -213,6 +216,7 @@ impl Default for SurveyOptions {
             refly_90_degrees: false,
             fly_alternate_transects: false,
             optimize_order: true,
+            free_endpoints: false,
             hover_and_capture: false,
             trigger_distance: 15.0,
             altitude: 30.0,

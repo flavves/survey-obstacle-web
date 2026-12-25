@@ -133,12 +133,13 @@ function exact(count, { routed }, fixedEnds) {
 
 const BOUNDS = { passes: 4, window: 64 };
 
-// `null` keeps the planner's own implementation.
+// `null` keeps the planner's own implementation. `okmen-free` also turns on its free endpoints.
 export const ORDERINGS = {
   sweep: (n) => Array.from({ length: n }, (_, i) => i * 2),
   nearest: (n, c) => nearestNeighbour(n, c),
   'two-opt-straight': (n, c) => twoOpt(n, c.straight, c.straight, BOUNDS),
   okmen: null,
+  'okmen-free': null,
   'two-opt-routed': (n, c) => twoOpt(n, c.routed, c.straight, BOUNDS),
   'two-opt-unbounded': (n, c) => twoOpt(n, c.routed, c.straight, { passes: 1000, window: Infinity }),
   'exact-fixed': (n, c) => exact(n, c, true),
@@ -158,7 +159,7 @@ export function planWithOrdering(planner, input, ordering) {
     };
   }
   try {
-    return planner.planSurvey({ ...input, options: { ...input.options, optimizeOrder: true } });
+    return planner.planSurvey({ ...input, options: { ...input.options, optimizeOrder: true, freeEndpoints: ordering === 'okmen-free' } });
   } finally {
     prototype.optimizeOrder = original;
   }

@@ -26,8 +26,17 @@ public:
     /// Shortest collision-free polyline between `start` and `end` (empty if unreachable).
     std::vector<Point2D> shortest_path(const Point2D& start, const Point2D& end);
 
+    /// Points outside the route whose straight distance counts when the ends are free, such as Home.
+    struct FreeEnds {
+        std::optional<Point2D> from = std::nullopt;
+        std::optional<Point2D> to = std::nullopt;
+    };
+
     /// Bounded 2-Opt reordering of clipped coverage segments minimizing inter-segment detour transit.
-    std::vector<CoverageSegment> optimize_order(const std::vector<CoverageSegment>& segments);
+    /// With `free_ends` the route may start and end at any segment.
+    std::vector<CoverageSegment> optimize_order(
+        const std::vector<CoverageSegment>& segments,
+        const std::optional<FreeEnds>& free_ends = std::nullopt);
 
 private:
     bool has_vertex(const Point2D& point) const;

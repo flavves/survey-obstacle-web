@@ -62,7 +62,7 @@ from survey_obstacle_planner import (
 
 - `route_mission(source, *, input_format=None, output_format=None, output_path=None, auto_optimize=None, clear_start_vertex=False, optimize_entry=True, **option_overrides) -> RoutedMission`
   - `source`: file path (`str | Path`), raw mission text (`str`), parsed `dict`, or `MissionInput`.
-  - Any `SurveyOptions` field can be passed via `**option_overrides` (`grid_angle`, `spacing`, `clearance`, `boundary_inset`, `vertex_offsets`, `start_vertex_index`, `entry_point`, `turnaround_distance`, `altitude`, `speed`, `optimize_order`, `refly_90_degrees`, `fly_alternate_transects`, `hover_and_capture`, `trigger_distance`, `home_position`, `route_approach`, `route_return`, `lang`).
+  - Any `SurveyOptions` field can be passed via `**option_overrides` (`grid_angle`, `spacing`, `clearance`, `boundary_inset`, `vertex_offsets`, `start_vertex_index`, `entry_point`, `turnaround_distance`, `altitude`, `speed`, `optimize_order`, `free_endpoints`, `refly_90_degrees`, `fly_alternate_transects`, `hover_and_capture`, `trigger_distance`, `home_position`, `route_approach`, `route_return`, `lang`).
 - `convert_mission(source, *, to_format, input_format=None, output_path=None, reroute=True, auto_optimize=None, clear_start_vertex=False, optimize_entry=True, **option_overrides) -> str | bytes`
   - Converts between formats. When `reroute=True` (default), applies obstacle avoidance before export. When `reroute=False`, skips obstacle avoidance while preserving fence metadata.
 - `RoutedMission` properties & fluent methods:
@@ -114,6 +114,7 @@ from survey_obstacle_planner import (
 | `refly_90_degrees` | `bool` | `False` | Add perpendicular cross-grid pass |
 | `fly_alternate_transects` | `bool` | `False` | Fly odd transects then even transects |
 | `optimize_order` | `bool` | `True` | Enable bounded 2-Opt segment reordering |
+| `free_endpoints` | `bool` | `False` | Let the reordering choose the first and last line. Never longer without Home, ignored with a pinned start corner |
 | `hover_and_capture` | `bool` | `False` | Insert hover stops every `trigger_distance` meters |
 | `trigger_distance` | `float` | `15.0` | Camera trigger interval in meters |
 | `altitude` | `float` | `30.0` | Mission relative altitude in meters |
@@ -133,7 +134,7 @@ survey-obstacle-planner route INPUT [-o OUTPUT] [--from FMT] [--to FMT] \
   [--angle DEG] [--spacing M] [--clearance M] [--inset M] \
   [--vertex-offsets M1,M2,...] [--turnaround M] [--altitude M] \
   [--entry {0,1,2,3}] [--start-vertex IDX] [--clear-start-vertex] \
-  [--auto-optimize] [--refly90] [--no-2opt] [--lang {en,tr,es,fr,az,de}]
+  [--auto-optimize] [--refly90] [--no-2opt] [--free-endpoints] [--lang {en,tr,es,fr,az,de}]
 
 survey-obstacle-planner convert INPUT [-o OUTPUT] [--from FMT] [--to FMT] \
   [--no-reroute] [--auto-optimize] [...same option flags...]

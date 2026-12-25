@@ -157,14 +157,15 @@ export function evaluate({ task, answers }) {
   return rows;
 }
 
-function runFields2Cover(tasks, workers) {
+// Sends every task to a container as JSON and reads one JSON answer per line.
+export function runContainer(image, tasks, workers) {
   return new Promise((resolve, reject) => {
-    const child = spawn('docker', ['run', '--rm', '-i', '--network', 'none', '-e', `WORKERS=${workers}`, IMAGE], { stdio: ['pipe', 'pipe', 'inherit'] });
+    const child = spawn('docker', ['run', '--rm', '-i', '--network', 'none', '-e', `WORKERS=${workers}`, image], { stdio: ['pipe', 'pipe', 'inherit'] });
     let text = '';
     child.stdout.on('data', (chunk) => { text += chunk; });
     child.on('error', reject);
     child.on('close', (code) => {
-      if (code !== 0) reject(new Error(`Fields2Cover container ended with code ${code}`));
+      if (code !== 0) reject(new Error(`${image} ended with code ${code}`));
       else resolve(text.split('\n').filter((line) => line.startsWith('{')).map((line) => JSON.parse(line)));
     });
     child.stdin.on('error', () => {});
@@ -172,14 +173,25 @@ function runFields2Cover(tasks, workers) {
   });
 }
 
-const COLUMNS = ['suite', 'field', 'shape', 'obstacles', 'segments', 'method', 'status', 'total_m', 'connection_m',
+export const COLUMNS = ['suite', 'field', 'shape', 'obstacles', 'segments', 'method', 'status', 'total_m', 'connection_m',
   'coverage_m', 'covered_share', 'turns', 'clearance_margin_m'];
 const cell = (v) => (v === undefined ? '' : typeof v === 'number' && !Number.isInteger(v) ? v.toFixed(4) : String(v).replaceAll(',', ';'));
 
-function groupById(items) {
+export function groupById(items) {
   const groups = new Map();
   for (const item of items) groups.set(item.id, [...(groups.get(item.id) ?? []), item]);
   return groups;
+}
+
+export function report({ rows, markdown, problems, out, columns = COLUMNS }) {
+  fs.mkdirSync(out, { recursive: true });
+  fs.writeFileSync(path.join(out, 'results.csv'), [columns.join(','), ...rows.map((r) => columns.map((c) => cell(r[c])).join(','))].join('\n') + '\n');
+  fs.writeFileSync(path.join(out, 'summary.md'), markdown);
+  console.log(markdown);
+  if (problems.length) {
+    console.error(`${problems.length} failed checks:\n${problems.slice(0, 20).join('\n')}`);
+    process.exitCode = 1;
+  }
 }
 
 async function main() {
@@ -199,7 +211,7 @@ async function main() {
   const prepared = (await runPool(import.meta.url, tasks.map((task) => ({ step: 'prepare', task })), options.workers)).flat();
   clock(`Prepared ${prepared.length} Fields2Cover tasks`, from);
   from = performance.now();
-  const answers = groupById(await runFields2Cover(prepared, options.workers));
+  const answers = groupById(await runContainer(IMAGE, prepared, options.workers));
   clock('Fields2Cover', from);
   from = performance.now();
   const expected = groupById(prepared);
@@ -213,14 +225,7 @@ async function main() {
   clock('Evaluation', from);
 
   const { markdown, problems } = summarizeComparison({ rows, options });
-  fs.mkdirSync(options.out, { recursive: true });
-  fs.writeFileSync(path.join(options.out, 'results.csv'), [COLUMNS.join(','), ...rows.map((r) => COLUMNS.map((c) => cell(r[c])).join(','))].join('\n') + '\n');
-  fs.writeFileSync(path.join(options.out, 'summary.md'), markdown);
-  console.log(markdown);
-  if (problems.length) {
-    console.error(`${problems.length} failed checks:\n${problems.slice(0, 20).join('\n')}`);
-    process.exitCode = 1;
-  }
+  report({ rows, markdown, problems, out: options.out });
 }
 
 serveTasks(import.meta.url, (message) => (message.step === 'prepare' ? prepare(message.task) : evaluate(message)));

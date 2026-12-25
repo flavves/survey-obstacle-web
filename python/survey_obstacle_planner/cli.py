@@ -72,6 +72,11 @@ def _add_common_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--refly90", action="store_true", default=None, help="Enable 90-degree cross-grid refly")
     parser.add_argument("--no-2opt", action="store_true", help="Disable 2-Opt route shortening")
     parser.add_argument(
+        "--free-endpoints",
+        action="store_true",
+        help="Let the route around obstacles start and end at any survey line",
+    )
+    parser.add_argument(
         "--lang",
         choices=SUPPORTED_LANGUAGES,
         default=None,
@@ -117,6 +122,8 @@ def _extract_overrides(args: argparse.Namespace) -> dict:
         overrides["refly_90_degrees"] = True
     if args.no_2opt:
         overrides["optimize_order"] = False
+    if args.free_endpoints:
+        overrides["free_endpoints"] = True
     if args.lang is not None:
         overrides["lang"] = args.lang
     return overrides

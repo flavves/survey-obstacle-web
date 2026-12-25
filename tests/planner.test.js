@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const planner = require('../planner.js');
 
 const {
@@ -879,4 +881,57 @@ test('comparison ranks validated plans with optional power and turn overhead', (
     assert.ok(item.coverage <= list.find(i => i.objective === 'coverage').coverage);
   }
   assert.equal(planner.compareSurveyPlans(input).length, 5);
+});
+
+test('shared cases give the recorded route lengths', () => {
+  const lines = fs.readFileSync(path.join(__dirname, 'parity', 'cases.txt'), 'utf8').split('\n').filter((l) => l && l[0] !== '#');
+  assert.equal(lines.length, 24);
+  for (const line of lines) {
+    const t = line.split(' ');
+    const mode = t.shift();
+    const next = () => Number(t.shift());
+    const point = () => ({ lat: next(), lon: next() });
+    const ring = () => Array.from({ length: next() }, point);
+    const [spacing, clearance, turnaroundDistance, gridAngle] = [next(), next(), next(), next()];
+    const home = point();
+    const expected = next();
+    const surveyPolygon = ring();
+    const obstacles = Array.from({ length: next() }, () =>
+      t.shift() === 'C' ? { type: 'circle', center: point(), radius: next() } : { type: 'polygon', vertices: ring() });
+    const options = {
+      spacing, clearance, turnaroundDistance, gridAngle, freeEndpoints: mode !== 'default',
+      ...(mode === 'free-home' && { homePosition: home, routeApproach: true, routeReturn: true }),
+      ...(mode === 'free-pinned' && { startVertexIndex: 0 }),
+    };
+    const result = planSurvey({ surveyPolygon, obstacles, options });
+    assert.equal(result.ok, expected > 0, `${mode}: ${result.error}`);
+    if (expected > 0) assert.ok(Math.abs(result.stats.totalDistance - expected) < 0.5, `${mode}: ${result.stats.totalDistance} instead of ${expected}`);
+    if (mode === 'free-pinned') {
+      const pinned = planSurvey({ surveyPolygon, obstacles, options: { ...options, freeEndpoints: false } });
+      assert.deepEqual(result.waypoints, pinned.waypoints, 'a pinned start corner must switch free endpoints off');
+    }
+  }
+});
+
+test('free endpoints fly the same lines on a route that is never longer', () => {
+  const { origin, polygon } = makeSquareField();
+  const lineKeys = (result) => result.coverageSegments
+    .map((line) => line.map((p) => `${p.lat.toFixed(7)},${p.lon.toFixed(7)}`).sort().join(' ')).sort();
+  let shorter = 0;
+  for (const rect of [{ left: 10, top: -60, width: 80, height: 20 }, { left: 30, top: -80, width: 20, height: 50 }, { left: 0, top: -55, width: 60, height: 12 }]) {
+    for (const refly90Degrees of [false, true]) {
+      for (const gridAngle of [0, 30, 90]) {
+        const obstacles = [{ type: 'polygon', vertices: localRectToGeo(origin, rect.left, rect.top, rect.width, rect.height) }];
+        const options = { gridAngle, spacing: 10, turnaroundDistance: 5, refly90Degrees };
+        const fixed = planSurvey({ surveyPolygon: polygon, obstacles, options });
+        const free = planSurvey({ surveyPolygon: polygon, obstacles, options: { ...options, freeEndpoints: true } });
+        assert.ok(fixed.ok && free.ok);
+        assertAllSegmentsClearRect(free.waypoints, origin, rect, 1.95);
+        assert.deepEqual(lineKeys(free), lineKeys(fixed));
+        assert.ok(free.stats.totalDistance <= fixed.stats.totalDistance + 1e-6);
+        if (free.stats.totalDistance < fixed.stats.totalDistance - 1) ++shorter;
+      }
+    }
+  }
+  assert.ok(shorter > 0, 'free endpoints never helped');
 });

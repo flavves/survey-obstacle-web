@@ -298,6 +298,12 @@ def test_cli_route_and_convert(tmp_path: Path, capsys) -> None:
     stdout = capsys.readouterr().out
     assert "Saved" in stdout
 
+    out_free = tmp_path / "free.plan"
+    assert cli_main(["route", str(in_plan), "-o", str(out_free), "--spacing", "20", "--free-endpoints"]) == 0
+    expected = route_mission(in_plan, spacing=20, free_endpoints=True)
+    assert expected.ok
+    assert f"{expected.stats.total_distance:.1f} m total" in capsys.readouterr().out
+
     out_gpx = tmp_path / "converted.gpx"
     rc2 = cli_main(["convert", str(in_plan), "-o", str(out_gpx), "--to", "gpx"])
     assert rc2 == 0

@@ -233,16 +233,24 @@ namespace SurveyObstaclePlanner
             return result;
         }
 
-        public List<CoverageSegment> OptimizeOrder(IReadOnlyList<CoverageSegment> segments)
-        {
-            if (segments.Count < 4) return new List<CoverageSegment>(segments);
+        public List<CoverageSegment> OptimizeOrder(IReadOnlyList<CoverageSegment> segments) =>
+            OptimizeOrder(segments, false, null, null);
 
-            var order = new int[segments.Count];
+        /// <summary>
+        /// With <paramref name="freeEnds"/> the route may start and end at any segment. The optional points add the
+        /// straight distance to the first and from the last segment, such as the legs to Home.
+        /// </summary>
+        public List<CoverageSegment> OptimizeOrder(
+            IReadOnlyList<CoverageSegment> segments, bool freeEnds, Point2D? approachFrom, Point2D? returnTo)
+        {
+            if (segments.Count < (freeEnds ? 2 : 4)) return new List<CoverageSegment>(segments);
+
+            var sweepOrder = new int[segments.Count];
             var sweeps = new int[segments.Count];
             int sweep = 0;
             for (int i = 0; i < segments.Count; i++)
             {
-                order[i] = i * 2;
+                sweepOrder[i] = i * 2;
                 if (i > 0)
                 {
                     Point2D prevVec = segments[i - 1].Coverage.B - segments[i - 1].Coverage.A;
@@ -280,37 +288,156 @@ namespace SurveyObstaclePlanner
                 return len;
             }
 
+            double Straight(int src, int dst) => SurveyPlanner.PtDist(Endpoint(src), Endpoint(dst));
+
+            const int outside = -1; // the open side of the first and last segment
+            double Leg(Func<int, int, double> measure, int src, int dst)
+            {
+                if (src == outside) return approachFrom.HasValue ? SurveyPlanner.PtDist(approachFrom.Value, Endpoint(dst)) : 0.0;
+                if (dst == outside) return returnTo.HasValue ? SurveyPlanner.PtDist(Endpoint(src), returnTo.Value) : 0.0;
+                return measure(src, dst);
+            }
+            Func<int, int, double> routed = Distance;
+            Func<int, int, double> direct = Straight;
+
+            const double tolerance = PlannerConstants.RoutingTolerance;
             const int maxPasses = 4;
             const int searchWindow = 64;
-            int count = order.Length;
-            for (int pass = 0; pass < maxPasses; pass++)
+            const int maxMoved = 3;
+            int count = sweepOrder.Length;
+            int ExitBefore(int[] order, int i) => i > 0 ? order[i - 1] ^ 1 : outside;
+            int EntryAt(int[] order, int i) => i < count ? order[i] : outside;
+            int SweepOf(int index) => sweeps[index >> 1];
+            void FlipRun(int[] order, int start, int length)
             {
+                Array.Reverse(order, start, length);
+                for (int k = start; k < start + length; k++) order[k] ^= 1;
+            }
+
+            // Reverse [first..last] and flip each segment's direction bit where that shortens the route.
+            bool ReversePass(int[] order, bool open)
+            {
+                int lowest = open ? 0 : 1;
+                int highest = count - (open ? 1 : 2);
                 bool improved = false;
-                for (int first = 1; first < count - 1; first++)
+                for (int first = lowest; first <= highest; first++)
                 {
-                    int before = order[first - 1] ^ 1;
+                    int before = ExitBefore(order, first);
                     int start = order[first];
-                    int lastCand = Math.Min(first + searchWindow, count - 2);
+                    int lastCand = Math.Min(first + searchWindow, highest);
                     for (int last = first; last <= lastCand; last++)
                     {
-                        if (sweeps[order[last] >> 1] != sweeps[start >> 1]) break;
+                        if (SweepOf(order[last]) != SweepOf(start)) break;
                         int end = order[last] ^ 1;
-                        int after = order[last + 1];
-                        double original = Distance(before, start) + Distance(end, after);
-                        double lowerBound = SurveyPlanner.PtDist(Endpoint(before), Endpoint(end)) +
-                                            SurveyPlanner.PtDist(Endpoint(start), Endpoint(after));
-                        if (lowerBound + PlannerConstants.RoutingTolerance >= original ||
-                            Distance(before, end) + Distance(start, after) + PlannerConstants.RoutingTolerance >= original)
+                        int after = EntryAt(order, last + 1);
+                        double original = Leg(routed, before, start) + Leg(routed, end, after);
+                        if (Leg(direct, before, end) + Leg(direct, start, after) + tolerance >= original ||
+                            Leg(routed, before, end) + Leg(routed, start, after) + tolerance >= original)
                         {
                             continue;
                         }
-                        Array.Reverse(order, first, last - first + 1);
-                        for (int k = first; k <= last; k++) order[k] ^= 1;
+                        FlipRun(order, first, last - first + 1);
                         improved = true;
                         break;
                     }
                 }
-                if (!improved) break;
+                return improved;
+            }
+
+            // Move a short run of segments to another gap of the same sweep, either way round.
+            bool TryMove(int[] order, int first, int length)
+            {
+                int past = first + length;
+                int sweepIndex = SweepOf(order[first]);
+                if (past > count || SweepOf(order[past - 1]) != sweepIndex) return false;
+                int before = ExitBefore(order, first);
+                int start = order[first];
+                int end = order[past - 1] ^ 1;
+                int after = EntryAt(order, past);
+                if (before == outside && after == outside) return false;
+                double around = Leg(routed, before, start) + Leg(routed, end, after);
+                double closed = Leg(routed, before, after);
+                if (closed + tolerance >= around) return false;
+                int stop = Math.Min(count, past + searchWindow);
+                for (int gap = Math.Max(0, first - searchWindow); gap <= stop; gap++)
+                {
+                    if (gap >= first && gap <= past) continue;
+                    int left = ExitBefore(order, gap);
+                    int right = EntryAt(order, gap);
+                    if ((left == outside || SweepOf(left) != sweepIndex) &&
+                        (right == outside || SweepOf(right) != sweepIndex))
+                    {
+                        continue;
+                    }
+                    double original = around + Leg(routed, left, right);
+                    foreach (bool flipped in new[] { false, true })
+                    {
+                        int head = flipped ? end : start;
+                        int tail = flipped ? start : end;
+                        if (closed + Leg(direct, left, head) + Leg(direct, tail, right) + tolerance >= original ||
+                            closed + Leg(routed, left, head) + Leg(routed, tail, right) + tolerance >= original)
+                        {
+                            continue;
+                        }
+                        if (flipped) FlipRun(order, first, length);
+                        var moved = new int[length];
+                        Array.Copy(order, first, moved, 0, length);
+                        if (gap > first)
+                        {
+                            Array.Copy(order, past, order, first, gap - past);
+                            Array.Copy(moved, 0, order, gap - length, length);
+                        }
+                        else
+                        {
+                            Array.Copy(order, gap, order, gap + length, first - gap);
+                            Array.Copy(moved, 0, order, gap, length);
+                        }
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            bool MovePass(int[] order)
+            {
+                bool improved = false;
+                for (int first = 0; first < count; first++)
+                {
+                    for (int length = 1; length <= maxMoved; length++)
+                    {
+                        if (!TryMove(order, first, length)) continue;
+                        improved = true;
+                        break;
+                    }
+                }
+                return improved;
+            }
+
+            int[] Search(int[] order)
+            {
+                for (int pass = 0; pass < maxPasses && ReversePass(order, false); pass++) { }
+                for (int pass = 0; freeEnds && pass < maxPasses; pass++)
+                {
+                    bool reversed = ReversePass(order, true);
+                    bool moved = MovePass(order);
+                    if (!reversed && !moved) break;
+                }
+                return order;
+            }
+
+            double RouteLength(int[] order)
+            {
+                double total = Leg(routed, ExitBefore(order, count), outside);
+                for (int i = 0; i < count; i++) total += Leg(routed, ExitBefore(order, i), order[i]);
+                return total;
+            }
+
+            int[] order = Search((int[])sweepOrder.Clone());
+            if (freeEnds)
+            {
+                // Both flight directions of the sweep are tried, because neither end is given.
+                int[] other = Search(Array.ConvertAll(sweepOrder, index => index ^ 1));
+                if (RouteLength(other) + tolerance < RouteLength(order)) order = other;
             }
 
             var optimized = new List<CoverageSegment>(count);
@@ -902,7 +1029,9 @@ namespace SurveyObstaclePlanner
 
                 if (string.IsNullOrEmpty(obstacleError))
                 {
-                    if (!opts.FlyAlternateTransects && opts.OptimizeOrder && segments.Count >= 4)
+                    // A pinned start corner keeps the start, so it switches free endpoints off.
+                    bool freeEnds = opts.FreeEndpoints && !validStartIdx.HasValue;
+                    if (!opts.FlyAlternateTransects && opts.OptimizeOrder && segments.Count >= (freeEnds ? 2 : 4))
                     {
                         double rawDist = 0.0;
                         Point2D? prevEnd = null;
@@ -923,7 +1052,12 @@ namespace SurveyObstaclePlanner
                             prevEnd = seg.Flight.B;
                         }
                         if (rawValid) unoptimizedDistance = rawDist;
-                        segments = routingPlanner.OptimizeOrder(segments);
+                        Point2D? homeLocal = opts.HomePosition.HasValue ? proj.ToLocal(opts.HomePosition.Value) : (Point2D?)null;
+                        segments = routingPlanner.OptimizeOrder(
+                            segments,
+                            freeEnds,
+                            opts.RouteApproach ? homeLocal : null,
+                            opts.RouteReturn ? homeLocal : null);
                     }
 
                     var planned = new List<List<TransectPoint>>();

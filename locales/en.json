@@ -110,6 +110,7 @@
     "entryBR": "Bottom Right",
     "secAdvanced": "Advanced Algorithm & Display",
     "opt2Opt": "2-Opt Route Optimization",
+    "optFreeEnds": "Free Start & End Points",
     "optRefly": "Refly at 90° Offset",
     "optAlternate": "Fly Alternate Transects",
     "optApproach": "Route Home → Entry Around Obstacles",

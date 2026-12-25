@@ -20,14 +20,18 @@ Each run writes `summary.md` with the tables and `results.csv` with one row per 
 | `two-opt-straight` | The same bounded 2-opt, but priced with straight-line distances |
 | `okmen` | The planner's own implementation |
 | `two-opt-unbounded` | 2-opt with detour lengths, without the pass and window limits |
+| `okmen-free` | The planner's own implementation with `freeEndpoints` |
 
-All of them keep the first and last segment of the back-and-forth order, as the Ökmen Algorithm does.
+All except `okmen-free` keep the first and last segment of the back-and-forth order.
 
-**2. How far is the result from the optimum?** On small fields with up to 14 segments, a Held-Karp dynamic program finds the shortest order and directions. `exact-fixed` keeps the same first and last segment. `exact-free` may start and end anywhere, which shows what that restriction costs.
+**2. How far is the result from the optimum?** On small fields with up to 14 segments, a Held-Karp dynamic program finds the shortest order and directions. `exact-fixed` keeps the same first and last segment. `exact-free` may start and end anywhere, which shows what that restriction costs and how good `okmen-free` is.
 
 **3. What does the angle search add?** `edge-angle` aligns the grid with the longest survey edge. `search` is the full angle and entry-corner search with the 95% coverage guard. `search-no-guard` disables the guard.
 
-**4. How does it compare with another planner?** [`fields2cover/`](fields2cover/README.md) runs Fields2Cover 2.1.0 on the same fields. It needs Docker and is not part of `npm run bench`.
+**4. How does it compare with other planners?** Both comparisons use the same fields, need Docker and are not part of `npm run bench`.
+
+- [`fields2cover/`](fields2cover/README.md) runs Fields2Cover 2.1.0.
+- [`polygon_coverage/`](polygon_coverage/README.md) runs the planner of Bähnemann et al., which splits the area into cells.
 
 ## Fields
 
@@ -53,10 +57,10 @@ Obstacles are circles, convex polygons or long thin barriers in random direction
 - **Area covered** is the share of a sample grid, outside the buffered obstacles, that lies within half a line spacing of a survey line.
 - **Turns** are heading changes of at least 20°.
 
-A run fails with exit code 1 if a route breaks the clearance, if orderings differ in coverage, or if the exact solver returns a longer route than the heuristic.
+A run fails with exit code 1 if a route breaks the clearance, if orderings differ in coverage, if the exact solver returns a longer route than the heuristic, or if a free start and end makes a route longer.
 
 ## Limits
 
 - The fields are synthetic. Real parcels and obstacle maps may behave differently.
-- `nearest` is a simple baseline, and Fields2Cover is the only external planner so far. Use `--export fields.json` to write the same fields in metres for comparison with other tools.
+- `nearest` is a simple baseline, and only two external planners have been compared. Use `--export fields.json` to write the same fields in metres for comparison with other tools.
 - Route length is not battery use. Wind, acceleration and turn time are not modelled.

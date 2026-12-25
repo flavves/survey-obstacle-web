@@ -16,7 +16,7 @@ const numericFields = {
   speed: [0.5, 100], clearance: [0, 10000], triggerDistance: [1, 10000],
   boundaryInset: [0, 10000], turnaroundDistance: [0, 10000],
 };
-const flags = ['clipToBoundary', 'refly90Degrees', 'flyAlternateTransects', 'optimizeOrder',
+const flags = ['clipToBoundary', 'refly90Degrees', 'flyAlternateTransects', 'optimizeOrder', 'freeEndpoints',
   'routeApproach', 'routeReturn', 'hoverAndCapture'];
 const options = [...Object.keys(numericFields), ...flags, 'homePosition', 'additionalPolygons', 'entryPoint'];
 const fields = ['format', 'optimize', 'autoOptimize', 'droneProfile', 'resolution', 'camera',

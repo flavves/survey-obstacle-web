@@ -76,6 +76,7 @@ class SurveyOptions:
     refly_90_degrees: bool = False
     fly_alternate_transects: bool = False
     optimize_order: bool = True
+    free_endpoints: bool = False
     hover_and_capture: bool = False
     trigger_distance: float = 15.0
     altitude: float = 30.0

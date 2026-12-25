@@ -304,7 +304,7 @@ Bu proje, **Ökmen Algoritması** için referans uygulamadır. Matematiksel mode
 3. **Alan Küçültme ve Köşe Bazlı Pay:** Dış poligonun tüm kenarlarını eşit içeri alma veya tekil köşeleri açıortay normali boyunca küçültme/büyütme (kendini kesen ters düğüm korumalı).
 4. **Parametrik Kırpma (`SurveyPathPlanner.clip`):** Tarama hatları `surveyArea \ obstacles` alanına, dönüş uzantıları `flightArea \ obstacles` alanına göre kırpılır.
 5. **Görünürlük Grafı + Dijkstra (`shortest_path`):** Serbest uçuş alanının köşeleri üzerinde tembel (lazy) kurulan görünürlük grafı ile ardışık segmentler arasında garantili en kısa engelsiz geçiş yolu bulunur.
-6. **Sınırlı 2-Opt Optimizasyonu (`optimize_order`):** Mesafe önbelleği ve Öklid alt-sınır budamasıyla kırpılmış segmentleri yeniden sıralayarak gereksiz engel dolaşmalarını azaltır.
+6. **Sınırlı 2-Opt Optimizasyonu (`optimize_order`):** Mesafe önbelleği ve Öklid alt-sınır budamasıyla kırpılmış segmentleri yeniden sıralayarak gereksiz engel dolaşmalarını azaltır. `free_endpoints` (JavaScript'te `freeEndpoints`) açıkken taramanın nerede başlayıp biteceğini de seçebilir. Bu, [ölçümlerimizde](https://github.com/flavves/survey-obstacle-web/blob/main/ALGORITHM.md#gain-from-a-free-start-and-end) rotayı ortalama %1,5 daha kısaltır.
 7. **Otomatik Açı Optimizasyonu & Home/RTL Yönlendirmesi:** Kenar doğrultuları ve `1°` ince aramayla en kısa uçuş açısını bulur; Home giriş/çıkış bacaklarını aynı görünürlük grafıyla engellerden dolaştırır.
 
 | Kıyaslama Senaryosu | JS / TS (`npm`) | Python (`PyPI`) | Saf C++20 (`cpp/`) | Saf Rust (`rust/`) | Saf C# (`csharp/`) |

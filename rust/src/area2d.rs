@@ -7,7 +7,7 @@ use clipper2_rust::{
 
 use crate::types::{Bounds2D, Point2D};
 
-const CLIPPER_SCALE: f64 = 10_000.0;
+const CLIPPER_SCALE: f64 = 100_000.0;
 const INV_CLIPPER_SCALE: f64 = 1.0 / CLIPPER_SCALE;
 const MIN_AREA_SCALED: f64 = 1e-10 * CLIPPER_SCALE * CLIPPER_SCALE;
 

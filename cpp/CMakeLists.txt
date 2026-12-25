@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.16)
 
 project(
     survey_obstacle_planner
-    VERSION 0.8.2
+    VERSION 0.9.0
     DESCRIPTION "Qt-free C++20 obstacle-avoiding UAV survey mission planner (Clipper2 + Visibility Graph + Dijkstra + 2-Opt)"
     LANGUAGES CXX
 )
@@ -86,6 +86,8 @@ if(SURVEY_PLANNER_BUILD_TESTS)
     if(BUILD_TESTING)
         add_executable(test_planner tests/test_planner.cpp)
         target_link_libraries(test_planner PRIVATE survey_obstacle_planner::survey_obstacle_planner)
+        target_compile_definitions(test_planner PRIVATE
+            PARITY_CASES="${CMAKE_CURRENT_SOURCE_DIR}/../tests/parity/cases.txt")
         if(MSVC)
             target_compile_options(test_planner PRIVATE /W4 /permissive-)
         else()

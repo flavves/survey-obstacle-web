@@ -110,6 +110,7 @@
     "entryBR": "Bas Droite",
     "secAdvanced": "Algorithme avancé & Affichage",
     "opt2Opt": "Optimisation de route 2-Opt",
+    "optFreeEnds": "Départ et arrivée libres",
     "optRefly": "Double passage à 90° (Refly)",
     "optAlternate": "Lignes alternées",
     "optApproach": "Éviter les obstacles Home → Entrée",

@@ -85,6 +85,7 @@ def _apply_option_overrides(base: SurveyOptions, raw_opts: dict[str, Any]) -> Su
             pick("fly_alternate_transects", "flyAlternateTransects", base.fly_alternate_transects)
         ),
         optimize_order=bool(pick("optimize_order", "optimizeOrder", base.optimize_order)),
+        free_endpoints=bool(pick("free_endpoints", "freeEndpoints", base.free_endpoints)),
         hover_and_capture=bool(pick("hover_and_capture", "hoverAndCapture", base.hover_and_capture)),
         trigger_distance=float(pick("trigger_distance", "triggerDistance", base.trigger_distance)),
         altitude=float(pick("altitude", "altitude", base.altitude)),

@@ -685,7 +685,21 @@ PlanResult plan_survey_single(
         }
 
         if (obstacle_error.empty()) {
-            if (!opts.fly_alternate_transects && opts.optimize_order && segments.size() >= 4) {
+            // A pinned start corner keeps the start, so it switches free endpoints off.
+            std::optional<SurveyPathPlanner::FreeEnds> free_ends = std::nullopt;
+            if (opts.free_endpoints && !valid_start_idx.has_value()) {
+                free_ends.emplace();
+                if (opts.home_position.has_value()) {
+                    const Point2D home_local = proj.to_local(*opts.home_position);
+                    if (opts.route_approach) {
+                        free_ends->from = home_local;
+                    }
+                    if (opts.route_return) {
+                        free_ends->to = home_local;
+                    }
+                }
+            }
+            if (!opts.fly_alternate_transects && opts.optimize_order && segments.size() >= (free_ends ? 2u : 4u)) {
                 double raw_dist = 0.0;
                 std::optional<Point2D> prev_end = std::nullopt;
                 bool raw_valid = true;
@@ -706,7 +720,7 @@ PlanResult plan_survey_single(
                 if (raw_valid) {
                     unoptimized_distance = raw_dist;
                 }
-                segments = routing_planner.optimize_order(segments);
+                segments = routing_planner.optimize_order(segments, free_ends);
             }
 
             std::vector<std::vector<TransectPoint>> planned;
@@ -1436,18 +1450,19 @@ std::vector<Point2D> SurveyPathPlanner::shortest_path(const Point2D& start, cons
 }
 
 std::vector<CoverageSegment> SurveyPathPlanner::optimize_order(
-    const std::vector<CoverageSegment>& segments) {
-    if (segments.size() < 4) {
+    const std::vector<CoverageSegment>& segments,
+    const std::optional<FreeEnds>& free_ends) {
+    if (segments.size() < (free_ends ? 2u : 4u)) {
         return segments;
     }
 
-    std::vector<int> order;
+    std::vector<int> sweep_order;
     std::vector<int> sweeps;
-    order.reserve(segments.size());
+    sweep_order.reserve(segments.size());
     sweeps.reserve(segments.size());
     int sweep = 0;
     for (size_t i = 0; i < segments.size(); ++i) {
-        order.push_back(static_cast<int>(i * 2));
+        sweep_order.push_back(static_cast<int>(i * 2));
         if (i > 0) {
             const Point2D prev_vec = segments[i - 1].coverage.b - segments[i - 1].coverage.a;
             const Point2D curr_vec = segments[i].coverage.b - segments[i].coverage.a;
@@ -1484,39 +1499,159 @@ std::vector<CoverageSegment> SurveyPathPlanner::optimize_order(
         return len;
     };
 
+    auto straight = [&](int src, int dst) { return pt_dist(endpoint(src), endpoint(dst)); };
+
+    using Order = std::vector<int>;
+    constexpr int kOutside = -1;  // the open side of the first and last segment
+    auto leg = [&](auto&& measure, int src, int dst) -> double {
+        if (src == kOutside) {
+            return free_ends->from ? pt_dist(*free_ends->from, endpoint(dst)) : 0.0;
+        }
+        if (dst == kOutside) {
+            return free_ends->to ? pt_dist(endpoint(src), *free_ends->to) : 0.0;
+        }
+        return measure(src, dst);
+    };
+    auto exit_before = [&](const Order& order, int i) {
+        return i > 0 ? order[static_cast<size_t>(i - 1)] ^ 1 : kOutside;
+    };
+    auto entry_at = [&](const Order& order, int i) {
+        return i < static_cast<int>(order.size()) ? order[static_cast<size_t>(i)] : kOutside;
+    };
+    auto sweep_of = [&](int index) { return sweeps[static_cast<size_t>(index >> 1)]; };
+    auto flip_run = [](Order::iterator begin, Order::iterator end) {
+        std::reverse(begin, end);
+        std::for_each(begin, end, [](int& index) { index ^= 1; });
+    };
+
     constexpr int kMaxPasses = 4;
     constexpr int kSearchWindow = 64;
-    const int count = static_cast<int>(order.size());
-    for (int pass = 0; pass < kMaxPasses; ++pass) {
+    constexpr int kMaxMoved = 3;
+    const int count = static_cast<int>(sweep_order.size());
+
+    // Reverse [first..last] and flip each segment's direction bit where that shortens the route.
+    auto reverse_pass = [&](Order& order, bool open) {
+        const int lowest = open ? 0 : 1;
+        const int highest = count - (open ? 1 : 2);
         bool improved = false;
-        for (int first = 1; first < count - 1; ++first) {
-            const int before = order[static_cast<size_t>(first - 1)] ^ 1;
+        for (int first = lowest; first <= highest; ++first) {
+            const int before = exit_before(order, first);
             const int start = order[static_cast<size_t>(first)];
-            const int last_cand = std::min(first + kSearchWindow, count - 2);
+            const int last_cand = std::min(first + kSearchWindow, highest);
             for (int last = first; last <= last_cand; ++last) {
-                if (sweeps[static_cast<size_t>(order[static_cast<size_t>(last)] >> 1)] !=
-                    sweeps[static_cast<size_t>(start >> 1)]) {
+                if (sweep_of(order[static_cast<size_t>(last)]) != sweep_of(start)) {
                     break;
                 }
                 const int end = order[static_cast<size_t>(last)] ^ 1;
-                const int after = order[static_cast<size_t>(last + 1)];
-                const double original = distance(before, start) + distance(end, after);
-                const double lower_bound =
-                    pt_dist(endpoint(before), endpoint(end)) + pt_dist(endpoint(start), endpoint(after));
+                const int after = entry_at(order, last + 1);
+                const double original = leg(distance, before, start) + leg(distance, end, after);
+                const double lower_bound = leg(straight, before, end) + leg(straight, start, after);
                 if (lower_bound + kRoutingTolerance >= original ||
-                    distance(before, end) + distance(start, after) + kRoutingTolerance >= original) {
+                    leg(distance, before, end) + leg(distance, start, after) + kRoutingTolerance >= original) {
                     continue;
                 }
-                std::reverse(order.begin() + first, order.begin() + last + 1);
-                for (int k = first; k <= last; ++k) {
-                    order[static_cast<size_t>(k)] ^= 1;
-                }
+                flip_run(order.begin() + first, order.begin() + last + 1);
                 improved = true;
                 break;
             }
         }
-        if (!improved) {
-            break;
+        return improved;
+    };
+
+    // Move a short run of segments to another gap of the same sweep, either way round.
+    auto try_move = [&](Order& order, int first, int length) {
+        const int past = first + length;
+        const int sweep_index = sweep_of(order[static_cast<size_t>(first)]);
+        if (past > count || sweep_of(order[static_cast<size_t>(past - 1)]) != sweep_index) {
+            return false;
+        }
+        const int before = exit_before(order, first);
+        const int start = order[static_cast<size_t>(first)];
+        const int end = order[static_cast<size_t>(past - 1)] ^ 1;
+        const int after = entry_at(order, past);
+        if (before == kOutside && after == kOutside) {
+            return false;
+        }
+        const double around = leg(distance, before, start) + leg(distance, end, after);
+        const double closed = leg(distance, before, after);
+        if (closed + kRoutingTolerance >= around) {
+            return false;
+        }
+        const int stop = std::min(count, past + kSearchWindow);
+        for (int gap = std::max(0, first - kSearchWindow); gap <= stop; ++gap) {
+            if (gap >= first && gap <= past) {
+                continue;
+            }
+            const int left = exit_before(order, gap);
+            const int right = entry_at(order, gap);
+            if ((left == kOutside || sweep_of(left) != sweep_index) &&
+                (right == kOutside || sweep_of(right) != sweep_index)) {
+                continue;
+            }
+            const double original = around + leg(distance, left, right);
+            for (const bool flipped : {false, true}) {
+                const int head = flipped ? end : start;
+                const int tail = flipped ? start : end;
+                if (closed + leg(straight, left, head) + leg(straight, tail, right) + kRoutingTolerance >= original ||
+                    closed + leg(distance, left, head) + leg(distance, tail, right) + kRoutingTolerance >= original) {
+                    continue;
+                }
+                if (flipped) {
+                    flip_run(order.begin() + first, order.begin() + past);
+                }
+                if (gap > first) {
+                    std::rotate(order.begin() + first, order.begin() + past, order.begin() + gap);
+                } else {
+                    std::rotate(order.begin() + gap, order.begin() + first, order.begin() + past);
+                }
+                return true;
+            }
+        }
+        return false;
+    };
+    auto move_pass = [&](Order& order) {
+        bool improved = false;
+        for (int first = 0; first < count; ++first) {
+            for (int length = 1; length <= kMaxMoved; ++length) {
+                if (try_move(order, first, length)) {
+                    improved = true;
+                    break;
+                }
+            }
+        }
+        return improved;
+    };
+
+    auto search = [&](Order order) {
+        for (int pass = 0; pass < kMaxPasses && reverse_pass(order, false); ++pass) {
+        }
+        for (int pass = 0; free_ends && pass < kMaxPasses; ++pass) {
+            const bool reversed = reverse_pass(order, true);
+            const bool moved = move_pass(order);
+            if (!reversed && !moved) {
+                break;
+            }
+        }
+        return order;
+    };
+
+    Order order = search(sweep_order);
+    if (free_ends) {
+        // Both flight directions of the sweep are tried, because neither end is given.
+        auto route_length = [&](const Order& candidate) {
+            double total = leg(distance, exit_before(candidate, count), kOutside);
+            for (int i = 0; i < count; ++i) {
+                total += leg(distance, exit_before(candidate, i), candidate[static_cast<size_t>(i)]);
+            }
+            return total;
+        };
+        Order other = sweep_order;
+        for (int& index : other) {
+            index ^= 1;
+        }
+        other = search(std::move(other));
+        if (route_length(other) + kRoutingTolerance < route_length(order)) {
+            order = std::move(other);
         }
     }
 

@@ -216,7 +216,7 @@ const djiKmzBytes = exportToDJIKMZ(opt.result, { options: opt.bestOptions, drone
 
 ## Pure C++20 Library (Qt-Free)
 
-Standalone C++20 implementation under [`cpp/`](https://github.com/flavves/survey-obstacle-web/tree/main/cpp) with **zero Qt dependencies** (uses **Clipper2** via CMake `FetchContent` or system `find_package(Clipper2)`), built-in KML / GeoJSON / QGC `.plan` / MAVLink WPL 110 exporters, and exact deterministic parity with JS & Python:
+Standalone C++20 implementation under [`cpp/`](https://github.com/flavves/survey-obstacle-web/tree/main/cpp) with **zero Qt dependencies** (uses **Clipper2** via CMake `FetchContent` or system `find_package(Clipper2)`), built-in KML / GeoJSON / QGC `.plan` / MAVLink WPL 110 exporters, and the same routes as the JavaScript version on [shared test cases](https://github.com/flavves/survey-obstacle-web/blob/main/tests/parity/cases.txt):
 
 ```bash
 cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release
@@ -364,7 +364,7 @@ Survey Obstacle Planner is the reference implementation of the **Ökmen Algorith
 3. **Boundary Inset & Per-Corner Offset:** Applies uniform inward inset or per-vertex normal-bisector shrink/expand with winding-number self-intersection protection.
 4. **Parametric Clipping (`SurveyPathPlanner.clip`):** Clips coverage transects against `surveyArea \ obstacles` and turnaround extensions against `flightArea \ obstacles`, handling concave shapes, multiple obstacles, and collinear edges accurately.
 5. **Visibility Graph + Dijkstra (`shortest_path`):** Lazily builds a visibility graph over the vertices of the free flight space and finds the guaranteed shortest collision-free detour between consecutive segments.
-6. **Bounded 2-Opt Optimization (`optimize_order`):** Reorders clipped segments with cached visibility-graph costs and Euclidean lower-bound pruning to minimize repeated obstacle crossings while preserving coverage and entry/exit endpoints.
+6. **Bounded 2-Opt Optimization (`optimize_order`):** Reorders clipped segments with cached visibility-graph costs and Euclidean lower-bound pruning to minimize repeated obstacle crossings while preserving coverage and entry/exit endpoints. With `free_endpoints` (`freeEndpoints` in JavaScript), it may also choose where the survey starts and ends, which shortens the route by a further 1.5% on average in our [benchmarks](https://github.com/flavves/survey-obstacle-web/blob/main/ALGORITHM.md#gain-from-a-free-start-and-end).
 7. **Automatic Optimal Angle Search & Home/RTL Routing:** Evaluates geometry-aligned edge angles and a coarse-to-fine `1°` sweep to minimize total flight distance, and routes `Home → Entry` / `Exit → Home` through the same visibility planner.
 
 | Benchmark Scenario | JS / TS (`npm`) | Python (`PyPI`) | Pure C++20 (`cpp/`) | Pure Rust (`rust/`) | Pure C# (`csharp/`) |

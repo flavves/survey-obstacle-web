@@ -110,6 +110,7 @@
     "entryBR": "Sağ Alt",
     "secAdvanced": "Gelişmiş Algoritma & Görünüm",
     "opt2Opt": "2-Opt Rota Kısaltma",
+    "optFreeEnds": "Serbest Başlangıç ve Bitiş",
     "optRefly": "90° Çapraz İkinci Tarama (Refly)",
     "optAlternate": "Atlamalı Hatlar (Alternate Transects)",
     "optApproach": "Home → Giriş Engel Kaçınma",

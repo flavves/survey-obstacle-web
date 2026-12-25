@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-25
+
+### Fixed
+
+- **Safety: C++, Rust and C# routes could cross an obstacle.** The tolerance for points on a border was smaller than the integer grid of the geometry library, so points on a border were classified unreliably. In a test on 600 synthetic fields, 30 of 525 C++ routes, 30 of 544 Rust routes and 36 of 528 C# routes crossed an obstacle. Another 10 or 11 kept less than the requested clearance, and some fields got a longer route than needed or none. With the fix each version returns 566 routes and all of them keep the clearance. **If you use version 0.8.2 or older of these three packages, update and plan your missions again.** The same check found no such route from the JavaScript and Python versions, which the web planner and the ROS 2 package use.
+- C++, Rust and C# now plan the same routes as JavaScript. Every language is tested against the shared cases in `tests/parity/`.
+- Correct the published comparison with Fields2Cover: it completed all 87 fields that it was given with a free line angle, not 95.6%. Four fields that it never received had been counted as incomplete.
+
+### Added
+
+- Option `freeEndpoints` (`free_endpoints` in Python, C++, Rust and ROS 2, `FreeEndpoints` in C#, `--free-endpoints` on the command line, a checkbox in the web planner). The reordering may then choose the first and last survey line. Routes are 1.5% shorter on average on the benchmark fields. It is off by default.
+- Compare the Ökmen Algorithm with the planner of Bähnemann et al. in `benchmarks/polygon_coverage/`.
 - Add reproducible benchmarks for the Ökmen Algorithm in `benchmarks/`, with ordering baselines, an exact solver for small fields and independent route checks. Run them with `npm run bench`.
 - Report the measured results in `ALGORITHM.md`.
 - Compare the Ökmen Algorithm with Fields2Cover 2.1.0 on the same fields in `benchmarks/fields2cover/`, and report where each one is better.

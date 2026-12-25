@@ -76,6 +76,8 @@ export interface SurveyOptions {
   refly90Degrees?: boolean;
   flyAlternateTransects?: boolean;
   optimizeOrder?: boolean;
+  /** Let the route around obstacles start and end at any survey line. Ignored while `startVertexIndex` is set. */
+  freeEndpoints?: boolean;
   hoverAndCapture?: boolean;
   triggerDistance?: number;
   altitude?: number;
@@ -375,7 +377,8 @@ export class SurveyPathPlanner {
   clip(line: { p1: Point2D; p2: Point2D }): { p1: Point2D; p2: Point2D }[];
   shortestPath(from: Point2D, to: Point2D): Point2D[];
   optimizeOrder<T extends { coverage: { p1: Point2D; p2: Point2D }; flight: { p1: Point2D; p2: Point2D } }>(
-    segments: T[]
+    segments: T[],
+    freeEnds?: { from?: Point2D | null; to?: Point2D | null } | null
   ): T[];
 }
 

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using System.Linq;
 using Xunit;
 
@@ -251,6 +253,70 @@ namespace SurveyObstaclePlanner.Tests
             Assert.Contains("\"FeatureCollection\"", MissionExporter.ExportGeoJson(res, mission));
             Assert.Contains("\"fileType\": \"Plan\"", MissionExporter.ExportQgcPlan(res, mission));
             Assert.StartsWith("QGC WPL 110\n", MissionExporter.ExportWaypoints(res, mission));
+        }
+
+        /// <summary>Route lengths recorded from planner.js in tests/parity/cases.txt.</summary>
+        [Fact]
+        public void SharedCasesMatchTheJavaScriptVersion()
+        {
+            DirectoryInfo? folder = new DirectoryInfo(AppContext.BaseDirectory);
+            while (folder != null && !File.Exists(Path.Combine(folder.FullName, "tests", "parity", "cases.txt")))
+            {
+                folder = folder.Parent;
+            }
+            Assert.NotNull(folder);
+            int count = 0;
+            foreach (string line in File.ReadLines(Path.Combine(folder!.FullName, "tests", "parity", "cases.txt")))
+            {
+                if (line.Length == 0 || line[0] == '#') continue;
+                count++;
+                string[] tokens = line.Split(' ');
+                int at = 1;
+                double Number() => double.Parse(tokens[at++], CultureInfo.InvariantCulture);
+                GeoPoint Point()
+                {
+                    double lat = Number();
+                    return new GeoPoint(lat, Number());
+                }
+                List<GeoPoint> Ring() => Enumerable.Range(0, (int)Number()).Select(_ => Point()).ToList();
+
+                string mode = tokens[0];
+                var options = new SurveyOptions
+                {
+                    Spacing = Number(),
+                    Clearance = Number(),
+                    TurnaroundDistance = Number(),
+                    GridAngle = Number(),
+                    FreeEndpoints = mode != "default",
+                };
+                GeoPoint home = Point();
+                double expected = Number();
+                if (mode == "free-home")
+                {
+                    options.HomePosition = home;
+                    options.RouteApproach = true;
+                    options.RouteReturn = true;
+                }
+                if (mode == "free-pinned") options.StartVertexIndex = 0;
+                List<GeoPoint> polygon = Ring();
+                var obstacles = new List<Obstacle>();
+                for (int left = (int)Number(); left > 0; left--)
+                {
+                    if (tokens[at++] == "C")
+                    {
+                        GeoPoint center = Point();
+                        obstacles.Add(new CircleObstacle(center, Number()));
+                    }
+                    else
+                    {
+                        obstacles.Add(new PolygonObstacle(Ring()));
+                    }
+                }
+                PlanResult result = SurveyPlanner.PlanSurvey(polygon, obstacles, options);
+                Assert.True(result.Ok == expected > 0, $"{mode}: {result.Error}");
+                if (expected > 0) Assert.InRange(result.Stats!.TotalDistance, expected - 0.5, expected + 0.5);
+            }
+            Assert.Equal(24, count);
         }
     }
 }

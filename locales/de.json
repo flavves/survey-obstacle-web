@@ -110,6 +110,7 @@
     "entryBR": "Unten Rechts",
     "secAdvanced": "Erweiterter Algorithmus & Ansicht",
     "opt2Opt": "2-Opt Routenoptimierung",
+    "optFreeEnds": "Freier Start- und Endpunkt",
     "optRefly": "Kreuzflug um 90° (Refly)",
     "optAlternate": "Alternierende Bahnen",
     "optApproach": "Hindernisumgehung Home → Einstieg",
