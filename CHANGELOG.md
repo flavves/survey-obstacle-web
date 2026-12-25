@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Add reproducible benchmarks for the Ökmen Algorithm in `benchmarks/`, with ordering baselines, an exact solver for small fields and independent route checks. Run them with `npm run bench`.
+- Report the measured results in `ALGORITHM.md`.
+
+## [0.8.2] - 2026-12-25
+
 - docs: name the planning engine the Ökmen Algorithm (in full, the Ökmen Survey Planning Algorithm). Package names and APIs are unchanged.
 - Add `ALGORITHM.md` with the mathematical model, pseudocode, limits, related work, and citation.
 - Correct source comments that credited the obstacle planner to QGroundControl, and credit QGroundControl for the base survey grid.

@@ -28,3 +28,5 @@ csharp/**/obj/
 .dev.vars*
 .env
 .env.*
+
+benchmarks/results/quick/

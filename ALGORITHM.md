@@ -147,12 +147,47 @@ The coverage reference is $\min(\ell_{\max},\ k \cdot \text{area}(P) / s)$, wher
 - **Clearance.** Planned lines and connections stay outside $K$ in the 2D model, up to the geometric tolerance ($10^{-4}$ m in JavaScript, $10^{-5}$ m elsewhere).
 - **Detours are shortest within $F$.** In a polygonal region a shortest path bends only at boundary vertices, so the visibility graph contains it. For circles this holds for the octagon, not the true arc.
 - **The full route is not guaranteed to be globally optimal.** The 2-opt search is local and bounded, and the angle search samples candidates.
-- **The angle search never returns a longer route than the requested settings** when those settings are feasible, meet the coverage guard and do not have their start corner cleared.
+- **The angle search never returns a longer route than the requested settings** when those settings are feasible, meet the coverage guard and do not have their start corner cleared. This holds for the planner's own route length, which uses a spherical Earth. At 39° latitude that overstates north-south legs relative to east-west legs by about 0.4%, so candidates closer than that can be ranked differently than on the ellipsoid.
 - **Deterministic.** The search uses no randomness.
 - **Cost.** With $V$ free-space vertices, graph construction tests $O(V^2)$ vertex pairs, each against every boundary edge. Reordering examines at most $4 \cdot 65 \cdot n$ moves. A plan is limited to 1000 segments.
 - **Not modelled.** Terrain, wind, vehicle dynamics, moving obstacles and airspace rules. Review every mission before flight.
 
-## Measured example
+## Measured results
+
+These figures come from the [benchmark suite](benchmarks/README.md), run with `node benchmarks/run.mjs --full`. The [full tables](benchmarks/results/full/summary.md) and per-field data are in the repository. All fields are synthetic. A separate geometric check confirmed the requested clearance on every route.
+
+### Segment ordering
+
+1133 fields with 1 to 8 obstacles. Every method flies the same survey lines with the same detour routing, so coverage is identical and only the order differs. Reductions are relative to the back-and-forth order.
+
+| Method | Mean route reduction (95% CI) | Median | Fields made longer |
+| --- | ---: | ---: | ---: |
+| Nearest neighbour | 2.7% (2.2 to 3.3) | 0.6% | 36.0% |
+| 2-opt with straight-line distances | 3.2% (2.8 to 3.6) | 0.0% | 1.1% |
+| **Ökmen Algorithm** | **5.6% (5.1 to 6.1)** | **2.5%** | **0.0%** |
+
+- **Pricing connections by detour length matters.** Compared with the same 2-opt on straight-line distances, routes are 2.5% shorter on average. They are shorter in 59.4% of fields and longer in 2.6%.
+- **The gain depends on the field.** It averages 9.5% on concave fields and under 4% on rectangular and convex ones, and it grows with the number of obstacles. In 28.0% of fields the order did not improve at all.
+- **It does not always win.** Nearest neighbour found a shorter route in 19.9% of fields.
+- **The search limits cost little.** Removing the pass and window limits shortens routes by a further 0.1% on average.
+
+### Distance from the optimum
+
+On 843 small fields with 4 to 14 segments, an exact solver found the shortest order with the same first and last segment. The Ökmen Algorithm is 0.6% longer on average (95% CI 0.5 to 0.8) and reaches the optimum within 0.1 m in 82.2% of fields. The 95th percentile gap is 4.2% and the worst is 23.3%. The back-and-forth order is already optimal in 75.2% of these small fields.
+
+Keeping the first and last segment in place has its own cost: with a free start and end, the optimum would be 2.4% shorter on average.
+
+### Angle search
+
+On 90 fields, the angle and entry-corner search shortens the route by 2.3% on average (95% CI 1.7 to 3.0) compared with a grid along the longest survey edge. Part of that is not better routing: 1.0 of the 2.3 percentage points comes from flying shorter survey lines, and the area covered falls from 97.9% to 97.3%.
+
+The 95% coverage guard rarely acts. It changed the route in 5 of the 90 fields, and in 4 of them it kept 2.5 to 3.6 percentage points more of the area covered.
+
+### Planning time
+
+At a fixed angle, a plan takes a median of 6 ms and a 95th percentile of 136 ms. The angle search takes a median of 1.0 s, and the slowest field took 36 s, with 12 searches running in parallel. Measured in JavaScript on an Intel Core i9-13900H.
+
+### Worked example
 
 A 100 × 100 m field with an 80 × 20 m central obstacle, 10 m spacing, 2 m clearance and a grid angle of 0°:
 
@@ -161,7 +196,11 @@ A 100 × 100 m field with an 80 × 20 m central obstacle, 10 m spacing, 2 m clea
 | Clipping and shortest detours only | 1442.4 m | 806.5 m |
 | With `REORDER` | 1092.6 m (−24.3%) | 806.5 m |
 
-This compares the Ökmen Algorithm with its own unoptimized order on one synthetic field. It has not yet been benchmarked against other published planners, and battery savings have not been measured in flight.
+This layout favours reordering and is not typical. Only 6.7% of the benchmark fields improved by 20% or more.
+
+### Not yet measured
+
+The Ökmen Algorithm has not been compared with other published planners or on real survey sites, and battery savings have not been measured in flight.
 
 ## Related work
 
