@@ -27,7 +27,11 @@ function legToObstacle(a, b, o) {
 }
 
 export function measure(result, field, proj) {
-  const path = result.waypoints.map((w) => ({ ...proj.toLocal(w.coord), type: w.coordType, transect: w.transectIndex }));
+  return measurePath(result.waypoints.map((w) => ({ ...proj.toLocal(w.coord), type: w.coordType, transect: w.transectIndex })), field);
+}
+
+// `path` holds local points with a waypoint type and the index of the survey line they belong to.
+export function measurePath(path, field) {
   let total = 0;
   let connection = 0;
   let coverage = 0;

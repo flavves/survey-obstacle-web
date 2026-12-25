@@ -1,8 +1,8 @@
 import { makeRng } from './fields.mjs';
 
-const EQUAL = 0.1; // metres; the planner ignores improvements smaller than this
+export const EQUAL = 0.1; // metres; the planner ignores improvements smaller than this
 
-const mean = (v) => v.reduce((a, b) => a + b, 0) / v.length;
+export const mean = (v) => v.reduce((a, b) => a + b, 0) / v.length;
 export function quantile(values, q) {
   const v = [...values].sort((a, b) => a - b);
   const at = (v.length - 1) * q;
@@ -21,10 +21,10 @@ function interval(values, resamples = 2000) {
   return [quantile(means, 0.025), quantile(means, 0.975)];
 }
 
-const f = (x, d = 1) => (Object.is(Number(x.toFixed(d)), -0) ? (0).toFixed(d) : x.toFixed(d));
-const withInterval = (v, unit = '') => { const [a, b] = interval(v); return `${f(mean(v))}${unit} (${f(a)} to ${f(b)})`; };
-const share = (v, test) => `${f((100 * v.filter(test).length) / v.length)}%`;
-const table = (head, rows) => [`| ${head.join(' | ')} |`, `| ${head.map((_, i) => (i ? '---:' : '---')).join(' | ')} |`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n');
+export const f = (x, d = 1) => (Object.is(Number(x.toFixed(d)), -0) ? (0).toFixed(d) : x.toFixed(d));
+export const withInterval = (v, unit = '') => { const [a, b] = interval(v); return `${f(mean(v))}${unit} (${f(a)} to ${f(b)})`; };
+export const share = (v, test) => `${f((100 * v.filter(test).length) / v.length)}%`;
+export const table = (head, rows) => [`| ${head.join(' | ')} |`, `| ${head.map((_, i) => (i ? '---:' : '---')).join(' | ')} |`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n');
 
 const LABEL = {
   sweep: 'Back-and-forth order', nearest: 'Nearest neighbour', 'two-opt-straight': '2-opt, straight-line cost',
@@ -33,7 +33,7 @@ const LABEL = {
   'edge-angle': 'Longest-edge angle', search: '**Angle search, 95% guard**', 'search-no-guard': 'Angle search, no guard',
 };
 
-function byField(rows, suite, required) {
+export function byField(rows, suite, required) {
   const fields = new Map();
   for (const r of rows) if (r.suite === suite) fields.set(r.field, { ...fields.get(r.field), [r.method]: r });
   return [...fields.values()].filter((g) => required.every((m) => g[m]?.status === 'ok'));

@@ -55,7 +55,7 @@
     "photogrammetry"
   ],
   "scripts": {
-    "test": "node --test tests/planner.test.js tests/i18n.test.js tests/npm-package.test.mjs tests/seo.test.mjs tests/benchmarks.test.mjs",
+    "test": "node --test tests/planner.test.js tests/i18n.test.js tests/npm-package.test.mjs tests/seo.test.mjs tests/benchmarks.test.mjs tests/fields2cover.test.mjs",
     "sync-locales": "node scripts/sync-locales.mjs",
     "build:seo": "node scripts/build-seo.mjs",
     "bench": "node benchmarks/run.mjs",

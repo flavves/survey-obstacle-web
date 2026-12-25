@@ -145,15 +145,16 @@ export const ORDERINGS = {
   'exact-free': (n, c) => exact(n, c, false),
 };
 
-export function planWithOrdering(planner, input, name) {
-  const method = ORDERINGS[name];
-  if (method === undefined) throw new Error(`Unknown ordering: ${name}`);
+// `ordering` is a name from ORDERINGS or a function (count, costs, segments, routingPlanner) => order.
+export function planWithOrdering(planner, input, ordering) {
+  const method = typeof ordering === 'function' ? ordering : ORDERINGS[ordering];
+  if (method === undefined) throw new Error(`Unknown ordering: ${ordering}`);
   const prototype = planner.SurveyPathPlanner.prototype;
   const original = prototype.optimizeOrder;
   if (method) {
     prototype.optimizeOrder = function (segments) {
       if (segments.length < 4) return segments;
-      return applyOrder(segments, method(segments.length, costs(this, segments)));
+      return applyOrder(segments, method(segments.length, costs(this, segments), segments, this));
     };
   }
   try {

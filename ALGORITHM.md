@@ -183,6 +183,35 @@ On 90 fields, the angle and entry-corner search shortens the route by 2.3% on av
 
 The 95% coverage guard rarely acts. It changed the route in 5 of the 90 fields, and in 4 of them it kept 2.5 to 3.6 percentage points more of the area covered.
 
+### Comparison with Fields2Cover
+
+[Fields2Cover](https://github.com/Fields2Cover/Fields2Cover) [9] is an open-source coverage planner for agricultural vehicles. We ran version 2.1.0 on the first fields of the same suites. The [method](benchmarks/fields2cover/README.md) and [full tables](benchmarks/results/fields2cover/summary.md) are in the repository.
+
+**Its solver orders the same lines slightly better.** On 566 fields both planners got the same survey lines, and every order was flown with the same shortest detours. Negative values are shorter routes than those of the Ökmen Algorithm.
+
+| Ordering method | Start and end | Mean route length (95% CI) | Shorter than Ökmen | Longer |
+| --- | --- | ---: | ---: | ---: |
+| Fields2Cover, default search | free | 0.0% (−0.2 to 0.2) | 56.0% | 35.5% |
+| Fields2Cover, guided search for 1 s | free | −0.8% (−1.0 to −0.7) | 70.7% | 20.1% |
+| Its solver with our routed distances | free | −1.7% (−1.9 to −1.5) | 83.6% | 6.4% |
+| Its solver with our routed distances | same as ours | −0.9% (−1.1 to −0.8) | 73.0% | 10.8% |
+
+The last row isolates the solver, because costs, start and end are the same. The bounded 2-opt therefore leaves about 0.9% of route length unused on these fields. The solver was given 1 s per field.
+
+**Complete plans are close.** Here each planner places and connects its own lines, without turnaround extensions.
+
+| Plan | Fields | Fields2Cover route length vs Ökmen (95% CI) | Area covered, Fields2Cover | Area covered, Ökmen |
+| --- | ---: | ---: | ---: | ---: |
+| Same line angle | 532 | −0.7% (−1.0 to −0.4) | 98.7% | 97.9% |
+| Each planner chooses the angle | 81 | +2.2% (1.5 to 2.9) | 98.8% | 97.4% |
+
+- **At the same angle Fields2Cover is ahead.** Its routes are slightly shorter and cover slightly more. It may choose where to start and end, which the Ökmen Algorithm may not.
+- **With a free angle the Ökmen Algorithm flies shorter routes but covers less.** Most of the difference comes from shorter survey lines, not from shorter connections.
+- **Splitting the area into cells did not help Fields2Cover here.** Its routes were then about as long as those of the Ökmen Algorithm at the same angle (−0.3%, 95% CI −0.6 to 0.1) and 6.4% longer with the best angle per cell. They also covered less area than its own plans on the whole area.
+- **Fields2Cover did not always connect everything.** On the whole area it returned a complete plan for 98.9% of the fields at the same angle and 95.6% with a free angle. The comparison only uses fields that the Ökmen Algorithm can connect, so its own share is 100% by construction. Incomplete plans are left out of the averages.
+
+Fields2Cover is made for tractors that travel along field and obstacle borders. These results describe its use for a drone survey, not its quality in agriculture.
+
 ### Planning time
 
 At a fixed angle, a plan takes a median of 6 ms and a 95th percentile of 136 ms. The angle search takes a median of 1.0 s, and the slowest field took 36 s, with 12 searches running in parallel. Measured in JavaScript on an Intel Core i9-13900H.
@@ -200,11 +229,11 @@ This layout favours reordering and is not typical. Only 6.7% of the benchmark fi
 
 ### Not yet measured
 
-The Ökmen Algorithm has not been compared with other published planners or on real survey sites, and battery savings have not been measured in flight.
+Fields2Cover is the only published planner compared so far. The Ökmen Algorithm has not been tested on real survey sites, planning times have not been compared with other planners, and battery savings have not been measured in flight.
 
 ## Related work
 
-Coverage path planning around obstacles is an established research area. Galceran and Carreras [1] survey the field, and Cabreira et al. [2] cover UAVs specifically. Boustrophedon decomposition [3] divides the free space into cells and sweeps each one. Bähnemann et al. [4] choose the sweep direction per cell and order the cells as a generalized travelling salesman problem, including obstacles during transitions.
+Coverage path planning around obstacles is an established research area. Galceran and Carreras [1] survey the field, and Cabreira et al. [2] cover UAVs specifically. Boustrophedon decomposition [3] divides the free space into cells and sweeps each one. Bähnemann et al. [4] choose the sweep direction per cell and order the cells as a generalized travelling salesman problem, including obstacles during transitions. Fields2Cover [9] is an open-source library with swath generation, decomposition and route planning for agricultural vehicles.
 
 The Ökmen Algorithm does not decompose the area into cells. It keeps a single grid angle, cuts the lines at the buffered obstacles, and reorders the resulting segments directly using routed distances. This keeps the pattern compatible with ordinary survey grids, but a single angle can be a poor fit for fields where different regions favour different directions.
 
@@ -244,3 +273,4 @@ Please also state the release you used.
 6. E. W. Dijkstra, "A note on two problems in connexion with graphs," *Numerische Mathematik*, 1, 269–271, 1959.
 7. G. A. Croes, "A method for solving traveling-salesman problems," *Operations Research*, 6(6), 791–812, 1958. (2-opt)
 8. B. R. Vatti, "A generic solution to polygon clipping," *Communications of the ACM*, 35(7), 56–63, 1992. (Basis of Clipper)
+9. G. Mier, J. Valente and S. de Bruin, "Fields2Cover: An Open-Source Coverage Path Planning Library for Unmanned Agricultural Vehicles," *IEEE Robotics and Automation Letters*, 8(4), 2166–2172, 2023. [doi:10.1109/LRA.2023.3248439](https://doi.org/10.1109/LRA.2023.3248439)

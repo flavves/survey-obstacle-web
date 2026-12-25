@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Add reproducible benchmarks for the Ökmen Algorithm in `benchmarks/`, with ordering baselines, an exact solver for small fields and independent route checks. Run them with `npm run bench`.
 - Report the measured results in `ALGORITHM.md`.
+- Compare the Ökmen Algorithm with Fields2Cover 2.1.0 on the same fields in `benchmarks/fields2cover/`, and report where each one is better.
 
 ## [0.8.2] - 2026-12-25
 

@@ -27,6 +27,8 @@ All of them keep the first and last segment of the back-and-forth order, as the 
 
 **3. What does the angle search add?** `edge-angle` aligns the grid with the longest survey edge. `search` is the full angle and entry-corner search with the 95% coverage guard. `search-no-guard` disables the guard.
 
+**4. How does it compare with another planner?** [`fields2cover/`](fields2cover/README.md) runs Fields2Cover 2.1.0 on the same fields. It needs Docker and is not part of `npm run bench`.
+
 ## Fields
 
 [`fields.mjs`](fields.mjs) cycles through rectangular, convex and concave (L and U) surveys and through the obstacle counts, so every combination gets the same number of samples.
@@ -56,5 +58,5 @@ A run fails with exit code 1 if a route breaks the clearance, if orderings diffe
 ## Limits
 
 - The fields are synthetic. Real parcels and obstacle maps may behave differently.
-- `nearest` is a simple baseline. No external planner is included yet. Use `--export fields.json` to write the same fields in metres for comparison with other tools.
+- `nearest` is a simple baseline, and Fields2Cover is the only external planner so far. Use `--export fields.json` to write the same fields in metres for comparison with other tools.
 - Route length is not battery use. Wind, acceleration and turn time are not modelled.

@@ -2,14 +2,14 @@
 // Usage: node benchmarks/run.mjs [--full] [--ordering N] [--exact N] [--angle N] [--seed 1]
 //                                [--workers N] [--out DIR] [--export fields.json]
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { isMainThread, parentPort, Worker } from 'node:worker_threads';
+import { isMainThread } from 'node:worker_threads';
 import { makeField, toPlannerInput } from './fields.mjs';
 import { EXACT_LIMIT, planWithOrdering } from './ordering.mjs';
 import { coveredShare, measure } from './checks.mjs';
+import { DEFAULT_WORKERS, runPool, serveTasks } from './pool.mjs';
 import { summarize } from './summary.mjs';
 
 const planner = createRequire(import.meta.url)('../planner.js');
@@ -64,7 +64,7 @@ function parseArgs(args) {
   const argv = args.filter((a) => a !== '--full');
   const options = {
     ...(argv.length < args.length ? FULL : QUICK), seed: 1,
-    workers: Math.max(1, Math.min(12, Math.floor(os.availableParallelism() * 0.6))),
+    workers: DEFAULT_WORKERS,
     out: path.join(path.dirname(fileURLToPath(import.meta.url)), 'results', argv.length < args.length ? 'full' : 'quick'),
     export: '',
   };
@@ -75,29 +75,6 @@ function parseArgs(args) {
     if (Number.isNaN(options[key])) throw new Error(`${argv[i]} needs a number`);
   }
   return options;
-}
-
-function runPool(tasks, workers) {
-  return new Promise((resolve, reject) => {
-    const results = new Array(tasks.length);
-    let next = 0;
-    let done = 0;
-    if (!tasks.length) resolve([]);
-    for (let w = 0; w < Math.min(workers, tasks.length); ++w) {
-      const worker = new Worker(fileURLToPath(import.meta.url));
-      const feed = () => {
-        if (next < tasks.length) worker.postMessage({ id: next, task: tasks[next++] });
-        else worker.terminate();
-      };
-      worker.on('message', ({ id, rows }) => {
-        results[id] = rows;
-        if (++done === tasks.length) resolve(results);
-        feed();
-      });
-      worker.on('error', reject);
-      feed();
-    }
-  });
 }
 
 // Timed one at a time on the main thread, so parallel load does not distort the figures.
@@ -133,7 +110,7 @@ async function main() {
   for (const suite of ['ordering', 'exact']) {
     for (let i = 0; i < options[suite]; ++i) tasks.push({ suite, index: i, seed, methods: METHODS[suite] });
   }
-  const rows = (await runPool(tasks, options.workers)).flat();
+  const rows = (await runPool(import.meta.url, tasks, options.workers)).flat();
   const order = (r) => Object.keys(METHODS).indexOf(r.suite) * 1e7 + Number(r.field.split('-')[1]) * 10 + METHODS[r.suite].indexOf(r.method);
   rows.sort((a, b) => order(a) - order(b));
 
@@ -149,8 +126,7 @@ async function main() {
   }
 }
 
-if (!isMainThread) {
-  parentPort.on('message', ({ id, task }) => parentPort.postMessage({ id, rows: runTask(task) }));
-} else if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+serveTasks(import.meta.url, runTask);
+if (isMainThread && process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   await main();
 }
