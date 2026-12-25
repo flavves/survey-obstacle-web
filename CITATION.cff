@@ -3,12 +3,14 @@ title: "Survey Obstacle Planner"
 message: "If you use Survey Obstacle Planner in academic work, UAV field deployments, or software projects, please cite it using this metadata."
 type: software
 authors:
-  - given-names: Batuhan
+  - family-names: Ökmen
+    given-names: Batuhan
     alias: flavves
 repository-code: "https://github.com/flavves/survey-obstacle-web"
 url: "https://planner.batuhanokmen.com/"
-abstract: "An open-source obstacle-avoiding UAV survey mission planner and Python library implementing 2D CSG obstacle expansion, parametric transect clipping, lazy Visibility Graph + Dijkstra shortest-path detours, bounded 2-Opt segment reordering, and automatic optimal grid-angle search with multi-format mission conversion (QGroundControl .plan, KML 2.2, GeoJSON, MAVLink WPL 110, GPX, CSV)."
+abstract: "An open-source obstacle-avoiding UAV survey mission planner and the reference implementation of the Ökmen Algorithm (Ökmen Survey Planning Algorithm), which combines 2D CSG obstacle expansion, parametric transect clipping, lazy Visibility Graph + Dijkstra shortest-path detours, bounded 2-Opt segment reordering, and coverage-guarded grid-angle search. Includes multi-format mission conversion (QGroundControl .plan, KML 2.2, GeoJSON, MAVLink WPL 110, GPX, CSV)."
 keywords:
+  - okmen-algorithm
   - uav
   - drone
   - coverage-path-planning

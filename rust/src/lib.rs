@@ -5,6 +5,8 @@
 //! Pure safe Rust obstacle-avoiding UAV / drone survey mission planner with deterministic
 //! parity across JavaScript (`npm`), Python (`PyPI`), C++20, and C# (`.NET`).
 //!
+//! Implements the [Ökmen Algorithm](https://github.com/flavves/survey-obstacle-web/blob/main/ALGORITHM.md) by Batuhan Ökmen.
+//!
 //! Powered by `clipper2-rust`, lazy Visibility Graph + Dijkstra shortest-path detours,
 //! bounded 2-Opt segment reordering, automatic optimal angle search with 95% coverage guard,
 //! photogrammetry GSD / overlap calculator, multi-battery mission splitting, and built-in

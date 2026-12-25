@@ -37,6 +37,7 @@
     "access": "public"
   },
   "keywords": [
+    "okmen-algorithm",
     "uav",
     "drone",
     "survey",
@@ -59,6 +60,6 @@
     "build:seo": "node scripts/build-seo.mjs",
     "serve": "python3 -m http.server 8080"
   },
-  "author": "Batuhan",
+  "author": "Batuhan Ökmen",
   "license": "MIT"
 }

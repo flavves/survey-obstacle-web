@@ -4,6 +4,12 @@ All notable changes to **Survey Obstacle Planner** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- docs: name the planning engine the Ökmen Algorithm (in full, the Ökmen Survey Planning Algorithm). Package names and APIs are unchanged.
+- Add `ALGORITHM.md` with the mathematical model, pseudocode, limits, related work, and citation.
+- Correct source comments that credited the obstacle planner to QGroundControl, and credit QGroundControl for the base survey grid.
+
 ## [0.8.0] - 2026-12-18
 
 - feat: plan multiple fields and corridors and compare route objectives

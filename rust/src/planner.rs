@@ -1,4 +1,6 @@
-//! Core obstacle-avoiding UAV survey planner (Visibility Graph + Dijkstra + 2-Opt + Auto-Angle).
+//! Ökmen Algorithm by Batuhan Ökmen: obstacle-aware UAV survey planning
+//! (Visibility Graph + Dijkstra + 2-Opt + Auto-Angle). See `ALGORITHM.md` in the repository.
+//! Base grid generation is ported from QGroundControl's `SurveyComplexItem`.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::f64::consts::PI;

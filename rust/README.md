@@ -2,6 +2,8 @@
 
 100% safe Rust (`#![forbid(unsafe_code)]`) implementation of the obstacle-avoiding UAV survey mission planner powered by **`clipper2-rust`** — zero C/C++ FFI, compiles cleanly across Linux, macOS, Windows, ARM, and `wasm32`.
 
+Implements the **[Ökmen Algorithm](https://github.com/flavves/survey-obstacle-web/blob/main/ALGORITHM.md)** by Batuhan Ökmen.
+
 ## Quick Start
 
 ```toml

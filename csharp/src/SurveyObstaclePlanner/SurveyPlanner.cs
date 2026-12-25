@@ -1,3 +1,5 @@
+// Ökmen Algorithm by Batuhan Ökmen. See ALGORITHM.md in the repository.
+// Base grid generation is ported from QGroundControl's SurveyComplexItem.
 using System;
 using System.Collections.Generic;
 using System.Linq;

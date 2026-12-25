@@ -1,6 +1,8 @@
 /*
- * Survey Obstacle Planner — Standalone JavaScript port of QGroundControl's
- * SurveyComplexItem obstacle-avoidance algorithm (SurveyPathPlanner):
+ * Survey Obstacle Planner — JavaScript implementation of the
+ * Ökmen Algorithm by Batuhan Ökmen. See ALGORITHM.md.
+ * Obstacle planning is ported from the author's C++ (mavlink/qgroundcontrol#15301);
+ * base grid generation is ported from QGroundControl's SurveyComplexItem.
  *   - WGS84 Local Cartesian (NED) projection
  *   - 2D CSG boolean area operations via ClipperLib (union, difference, miter offset)
  *   - Circumscribed octagon approximation for circular exclusion fences
@@ -504,7 +506,8 @@
   }
 
   // =========================================================================
-  // SurveyPathPlanner (Direct port of SurveyComplexItem.cc:73-336)
+  // Ökmen Algorithm core: SurveyPathPlanner (clipping, detours, reordering)
+  // Direct port of the author's SurveyComplexItem.cc:73-336 in mavlink/qgroundcontrol#15301
   // =========================================================================
 
   class SurveyPathPlanner {

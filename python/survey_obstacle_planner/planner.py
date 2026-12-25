@@ -1,4 +1,8 @@
-"""Core obstacle-avoiding UAV survey planner (Shapely CSG + Visibility Graph + Dijkstra + 2-Opt)."""
+"""Ökmen Algorithm by Batuhan Ökmen: obstacle-aware UAV survey planning.
+
+Combines Shapely CSG, a visibility graph with Dijkstra, and bounded 2-opt. See ALGORITHM.md in the
+repository. Base grid generation is ported from QGroundControl's SurveyComplexItem.
+"""
 
 from __future__ import annotations
 
@@ -328,7 +332,8 @@ def _compute_adjusted_survey_area(
 
 
 # =========================================================================
-# SurveyPathPlanner (Direct port of QGC SurveyComplexItem.cc:73-336)
+# Ökmen Algorithm core: SurveyPathPlanner (clipping, detours, reordering)
+# Direct port of the author's SurveyComplexItem.cc:73-336 in mavlink/qgroundcontrol#15301
 # =========================================================================
 
 

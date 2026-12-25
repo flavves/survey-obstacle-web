@@ -15,6 +15,8 @@
 
 **Survey Obstacle Planner** (`survey-obstacle-planner`) is an open-source, deterministic **UAV / drone survey mission planner and multi-format flight-plan converter** that routes parallel survey transects around polygon and circular exclusion obstacles — available as a **zero-backend browser application** ([planner.batuhanokmen.com](https://planner.batuhanokmen.com/)), **native iPhone app (`ios/`, iOS 17+ SwiftUI)**, **Python library & CLI (`PyPI`)**, **JavaScript / TypeScript package (`npm`)**, **pure C++20 Qt-free library (`CMake`)**, **pure safe Rust crate (`rust/`)**, **pure C# / .NET Standard 2.0 library (`csharp/`)**, and **ROS 2 wrapper node (`ament_python`)**.
 
+Its planning engine is the **[Ökmen Algorithm](https://github.com/flavves/survey-obstacle-web/blob/main/ALGORITHM.md)** (in full, the Ökmen Survey Planning Algorithm), an obstacle-aware UAV coverage path planning algorithm developed by **Batuhan Ökmen** that combines visibility-graph obstacle avoidance, adaptive survey angle selection, and route optimization.
+
 Design your survey area and no-fly obstacles in any standard GCS or GIS tool (**QGroundControl `.plan`**, **KML 2.2**, **GeoJSON**, **MAVLink WPL 110**), automatically compute the shortest collision-free route (with Visibility Graph + Dijkstra + 2-Opt + automatic optimal grid-angle search), and export ready-to-fly missions for **PX4**, **ArduPilot**, **QGroundControl**, **Mission Planner**, **QGIS**, **Google Earth**, or **DJI** workflows.
 
 ## Browser SDK and REST API without installation
@@ -355,7 +357,7 @@ Press **Simulate** to trace the vehicle along Approach, Survey Coverage, Obstacl
 
 ## Algorithm Overview & Benchmarks
 
-Both the browser engine (`planner.js`) and the Python library (`survey_obstacle_planner`) implement the exact same deterministic pipeline:
+Survey Obstacle Planner is the reference implementation of the **Ökmen Algorithm**. See [`ALGORITHM.md`](https://github.com/flavves/survey-obstacle-web/blob/main/ALGORITHM.md) for the mathematical model, pseudocode, limits, and related work. The browser engine (`planner.js`) and the Python library (`survey_obstacle_planner`) follow the same deterministic pipeline:
 
 1. **WGS84 → Local NED Projection:** Converts geographic coordinates into an ellipsoidal local metric tangent plane.
 2. **2D CSG Obstacle Expansion:** Expands polygon obstacles outward with miter joins (`clearance + 0.1 m`), approximates circular obstacles with grid-aligned circumscribed octagons (`8` sides), and unions overlapping obstacles into a single clean region (`ClipperLib` in JS, `Shapely` in Python).
@@ -383,6 +385,7 @@ Yes. The browser app bundles Leaflet and ClipperLib locally with an offline coor
 
 ## Documentation & Citation
 
+- **Algorithm definition:** See [`ALGORITHM.md`](https://github.com/flavves/survey-obstacle-web/blob/main/ALGORITHM.md) for the Ökmen Algorithm.
 - **Academic citation:** See [`CITATION.cff`](https://github.com/flavves/survey-obstacle-web/blob/main/CITATION.cff) or use GitHub's **Cite this repository** button.
 - **Release history:** See [`CHANGELOG.md`](https://github.com/flavves/survey-obstacle-web/blob/main/CHANGELOG.md).
 
@@ -421,6 +424,7 @@ Everyone is always welcome to support and contribute to **Survey Obstacle Planne
 
 ## Third-Party Libraries
 
+- [QGroundControl](https://github.com/mavlink/qgroundcontrol) — Apache-2.0 / GPL-3.0 dual license (base survey grid generation ported from `SurveyComplexItem`)
 - [Shapely](https://shapely.readthedocs.io/) — BSD-3-Clause License (Python geometry backend)
 - [Clipper2](https://github.com/AngusJohnson/Clipper2) — Boost Software License 1.0 (pure C++20 and C# geometry backend)
 - [clipper2-rust](https://crates.io/crates/clipper2-rust) — Boost Software License 1.0 (pure safe Rust geometry backend)

@@ -16,7 +16,7 @@
 
 Standard UAV survey grid generators (including default lawnmower planners) either fly straight through exclusion GeoFences or fail on concave obstacles, multiple adjacent obstacles, and Home/RTL transitions.
 
-`survey-obstacle-planner` provides a deterministic geometric pipeline with cross-language parity across JavaScript/TypeScript (`planner.js` + `ClipperLib`), Python (`shapely>=2.0`), pure C++20 (`Clipper2`), pure safe Rust (`clipper2-rust`), and pure C# (`.NET Standard 2.0` + `Clipper2`):
+`survey-obstacle-planner` is the reference implementation of the Ökmen Algorithm (in full, the Ökmen Survey Planning Algorithm) by Batuhan Ökmen: https://github.com/flavves/survey-obstacle-web/blob/main/ALGORITHM.md. The algorithm covers obstacle expansion, clipping, detours, reordering, and angle search. The package provides a deterministic geometric pipeline with cross-language parity across JavaScript/TypeScript (`planner.js` + `ClipperLib`), Python (`shapely>=2.0`), pure C++20 (`Clipper2`), pure safe Rust (`clipper2-rust`), and pure C# (`.NET Standard 2.0` + `Clipper2`):
 
 1. **WGS84 → Local NED Projection (`LocalProjection`):** Exact ellipsoidal ECEF ↔ East/North tangent plane matching QGroundControl `convertGeoToNed` / `convertNedToGeo`.
 2. **2D CSG Obstacle Expansion:** Polygon obstacles are expanded outward with miter joins by `clearance + 0.1 m` (`ROUTING_TOLERANCE`); circular obstacles are approximated with grid-aligned circumscribed octagons (`8` sides); all exclusion obstacles are unioned into one clean polygonal region. Inclusion fences and invalid obstacles are ignored.

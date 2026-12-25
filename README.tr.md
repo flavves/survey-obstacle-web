@@ -15,6 +15,8 @@
 
 **Tarayıcı tabanlı web uygulaması** ([planner.batuhanokmen.com](https://planner.batuhanokmen.com/)), **yerel iPhone uygulaması (`ios/`, iOS 17+ SwiftUI)**, **Python kütüphanesi & CLI (`PyPI`)**, **JavaScript / TypeScript paketi (`npm`)**, **Qt bağımsız saf C++20 kütüphanesi (`CMake`)**, **saf güvenli Rust paketi (`rust/`)**, **saf C# / .NET Standard 2.0 kütüphanesi (`csharp/`)** ve **ROS 2 paketi (`ament_python`)** olarak kullanılabilen, İHA tarama (survey) alanlarındaki poligon ve dairesel engellerin etrafından güvenli ve en kısa uçuş rotası üreten açık kaynak planlayıcı.
 
+Planlama motoru, **Batuhan Ökmen** tarafından geliştirilen **[Ökmen Algoritması](ALGORITHM.md)**'dır (tam adıyla Ökmen Tarama Planlama Algoritması, İngilizce *Ökmen Algorithm*). Görünürlük grafı tabanlı engel kaçınmayı, uyarlanabilir tarama açısı seçimini ve rota optimizasyonunu birleştiren, engel duyarlı bir İHA kapsama rotası planlama algoritmasıdır.
+
 Tarama alanınızı ve engellerinizi dünyanın kabul ettiği standart formatlarda (**QGroundControl `.plan`**, **KML 2.2**, **GeoJSON**, **MAVLink WPL 110**) hazırlayın; API, CLI veya tarayıcı üzerinden engelden kaçınan rotayı otomatik en uygun açıyla hesaplayın ve **PX4**, **ArduPilot**, **QGroundControl**, **Mission Planner**, **QGIS**, **Google Earth** ya da **DJI** iş akışlarınıza uygun formatta dışa aktarın.
 
 ## Kurulumsuz tarayıcı SDK’sı ve REST API
@@ -295,7 +297,7 @@ Alt çubuktan **Simülasyon** butonuna basarak aracın Yaklaşma, Tarama, Engel 
 
 ## Algoritma Özeti & Karşılaştırma Ölçümleri
 
-Hem tarayıcı motoru (`planner.js`) hem de Python kütüphanesi (`survey_obstacle_planner`) birebir aynı deterministik algoritmayı çalıştırır:
+Bu proje, **Ökmen Algoritması** için referans uygulamadır. Matematiksel model, sözde kod, sınırlar ve ilgili çalışmalar [`ALGORITHM.md`](ALGORITHM.md) dosyasındadır (İngilizce). Tarayıcı motoru (`planner.js`) ve Python kütüphanesi (`survey_obstacle_planner`) aynı deterministik adımları izler:
 
 1. **WGS84 → Yerel NED Projeksiyonu:** Coğrafi koordinatlar elipsoidal yerel metrik düzleme taşınır.
 2. **2D CSG Engel Genişletme:** Poligon engeller miter birleşimle (`clearance + 0.1 m`) dışa genişletilir; daire engeller uçuş açısına hizalı çevrel sekizgen (`8` kenar) olarak modellenir ve örtüşen tüm engeller tek bir bölgede birleştirilir (JS tarafında `ClipperLib`, Python tarafında `Shapely`).
@@ -323,6 +325,7 @@ Evet. Web uygulaması Leaflet ve ClipperLib'i yerel olarak içerir (çevrimdış
 
 ## Dokümantasyon ve Atıf
 
+- **Algoritma tanımı:** Ökmen Algoritması için [`ALGORITHM.md`](ALGORITHM.md) dosyasına bakın.
 - **Akademik atıf:** [`CITATION.cff`](CITATION.cff) dosyasını veya GitHub üzerindeki **Cite this repository** butonunu kullanabilirsiniz.
 - **Değişiklik günlüğü:** [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -361,6 +364,7 @@ dotnet test csharp/tests/SurveyObstaclePlanner.Tests/SurveyObstaclePlanner.Tests
 
 ## Üçüncü Parti Kütüphaneler
 
+- [QGroundControl](https://github.com/mavlink/qgroundcontrol) — Apache-2.0 / GPL-3.0 çift lisans (temel tarama ızgarası üretimi `SurveyComplexItem` kodundan aktarılmıştır)
 - [Shapely](https://shapely.readthedocs.io/) — BSD-3-Clause License (Python geometri motoru)
 - [Clipper2](https://github.com/AngusJohnson/Clipper2) — Boost Software License 1.0 (saf C++20 ve C# geometri motoru)
 - [clipper2-rust](https://crates.io/crates/clipper2-rust) — Boost Software License 1.0 (saf güvenli Rust geometri motoru)

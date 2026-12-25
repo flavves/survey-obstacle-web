@@ -2,6 +2,8 @@
 
 Standard ROS 2 `ament_python` wrapper package around [`survey-obstacle-planner`](https://pypi.org/project/survey-obstacle-planner/) for PX4 / ArduPilot / MAVROS / Nav2 workflows.
 
+Plans with the **[Ökmen Algorithm](https://github.com/flavves/survey-obstacle-web/blob/main/ALGORITHM.md)** by Batuhan Ökmen.
+
 - **Zero algorithm duplication** — delegates all CSG obstacle avoidance, Visibility Graph + Dijkstra routing, 2-Opt reordering, and automatic optimal angle search directly to `survey-obstacle-planner`.
 - **REP-103 ENU `nav_msgs/Path`** — converts WGS84 survey waypoints to local East-North-Up poses with heading quaternions.
 - **Optional `mavros_msgs/WaypointList`** — automatically publishes MAVROS mission items (`NAV_WAYPOINT`, `DO_SET_CAM_TRIGG_DIST`, `NAV_RETURN_TO_LAUNCH`) when `mavros_msgs` is installed.

@@ -2,6 +2,8 @@
 
 100% pure managed C# (`.NET Standard 2.0`) implementation of the obstacle-avoiding UAV survey mission planner powered by **`Clipper2`** — zero native binaries, compatible with **Mission Planner** (.NET Framework 4.7.2 / 4.8), **Unity**, **MAUI**, **Avalonia/WPF**, and **.NET 6 / 8 / 9+**.
 
+Implements the **[Ökmen Algorithm](https://github.com/flavves/survey-obstacle-web/blob/main/ALGORITHM.md)** by Batuhan Ökmen.
+
 ## Quick Start
 
 Download `SurveyObstaclePlanner.<version>.nupkg` directly from [GitHub Releases](https://github.com/flavves/survey-obstacle-web/releases) or install from [GitHub Packages (NuGet)](https://github.com/flavves/survey-obstacle-web/packages):
