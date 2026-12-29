@@ -397,6 +397,64 @@ void test_camera_battery_and_exporters() {
     check(wpl.rfind("QGC WPL 110\n", 0) == 0, "invalid MAVLink WPL 110");
 }
 
+void test_obstacle_in_the_notch_of_a_concave_field() {
+    const LocalProjection proj(GeoPoint{39.0, 35.0});
+    std::vector<GeoPoint> polygon;
+    for (const Point2D p : std::vector<Point2D>{
+             {0, 0}, {200, 0}, {200, 150}, {140, 150}, {140, 50}, {60, 50}, {60, 150}, {0, 150}}) {
+        polygon.push_back(proj.to_geo(p));
+    }
+    CircleObstacle circle;
+    circle.center = proj.to_geo({100.0, 100.0});
+    circle.radius = 15.0;
+    for (const double angle : {90.0, 60.0}) {
+        SurveyOptions options;
+        options.grid_angle = angle;
+        options.spacing = 20.0;
+        const PlanResult res = plan_survey(polygon, {circle}, options);
+        check(res.ok && res.obstacle_avoidance_active, "obstacle in the notch ignored");
+        assert_all_segments_clear_circle(wp_coords(res), circle.center, 15.0);
+    }
+}
+
+void test_battery_legs_keep_clear_or_the_split_fails() {
+    const LocalProjection proj(GeoPoint{39.0, 35.0});
+    const std::vector<GeoPoint> polygon = {
+        proj.to_geo({0.0, 0.0}), proj.to_geo({300.0, 0.0}), proj.to_geo({300.0, 300.0}), proj.to_geo({0.0, 300.0})};
+    CircleObstacle circle;
+    circle.center = proj.to_geo({150.0, 150.0});
+    circle.radius = 40.0;
+    const GeoPoint home = proj.to_geo({-20.0, -20.0});
+    for (const double angle : {10.0, 30.0}) {
+        SurveyOptions options;
+        options.grid_angle = angle;
+        options.spacing = 20.0;
+        options.speed = 5.0;
+        options.home_position = home;
+        options.route_approach = true;
+        options.route_return = true;
+        const PlanResult res = plan_survey(polygon, {circle}, options);
+        for (int minutes = 5; minutes <= 25; ++minutes) {
+            const auto split = split_mission_by_battery(res, polygon, {circle}, options, minutes * 60.0, 20.0);
+            check(split.ok, "battery split failed");
+            for (const auto& part : split.missions) {
+                std::vector<GeoPoint> path = {home};
+                for (const auto& w : part.waypoints) {
+                    path.push_back(w.coord);
+                }
+                path.push_back(home);
+                assert_all_segments_clear_circle(path, circle.center, 40.0, 1.8);
+            }
+        }
+    }
+    SurveyOptions blocked;
+    blocked.spacing = 20.0;
+    blocked.home_position = circle.center;
+    const PlanResult res = plan_survey(polygon, {circle}, blocked);
+    const auto split = split_mission_by_battery(res, polygon, {circle}, blocked, 900.0, 20.0);
+    check(res.ok && !split.ok && split.missions.empty(), "split must fail without a safe path to Home");
+}
+
 // Route lengths recorded from planner.js. PARITY_CASES is set by CMake.
 void test_shared_cases_match_the_javascript_version() {
     std::ifstream file(PARITY_CASES);
@@ -477,6 +535,8 @@ int main() {
         {"coverage_completeness_guard", test_coverage_completeness_guard},
         {"boundary_inset_per_vertex_and_start_corner", test_boundary_inset_per_vertex_and_start_corner},
         {"camera_battery_and_exporters", test_camera_battery_and_exporters},
+        {"obstacle_in_the_notch_of_a_concave_field", test_obstacle_in_the_notch_of_a_concave_field},
+        {"battery_legs_keep_clear_or_the_split_fails", test_battery_legs_keep_clear_or_the_split_fails},
         {"shared_cases_match_the_javascript_version", test_shared_cases_match_the_javascript_version},
     };
 

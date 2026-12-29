@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-29
+
+### Fixed
+
+- **Safety: battery legs could cross an obstacle** ([#1](https://github.com/flavves/survey-obstacle-web/issues/1)). The battery splitter modelled circles without the grid angle, so a survey line could end inside its buffer. It then connected that line to Home with a straight leg through the obstacle. The splitter now uses the same buffers as the planner. If a battery has no safe path to or from Home, the split fails with `ok: false`. In JavaScript, a clearance of 0 is no longer treated as 2 m.
+- **Safety: an obstacle in the notch of a concave field was ignored** ([#2](https://github.com/flavves/survey-obstacle-web/issues/2)). Survey lines cross such a notch by default, but avoidance only ran for obstacles that touch the survey area. It now also runs when the route itself crosses an obstacle.
+- The optimizer returned a rounded grid angle when the requested settings were already the best. Its options now reproduce its route.
+
+All versions are affected: JavaScript, Python, C++, Rust, C#, ROS 2 and the web planner. **If you split a mission by battery around obstacles, or have obstacles in a notch of a concave field, update and plan the mission again.**
+
 ## [0.9.0] - 2026-12-25
 
 ### Fixed

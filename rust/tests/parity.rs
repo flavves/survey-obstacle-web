@@ -413,3 +413,78 @@ fn shared_cases_match_the_javascript_version() {
     }
     assert_eq!(count, 24);
 }
+
+#[test]
+fn obstacle_in_the_notch_of_a_concave_field() {
+    let proj = LocalProjection::new(GeoPoint::new(39.0, 35.0));
+    let g = |x: f64, y: f64| proj.to_geo(Point2D::new(x, y));
+    let polygon = vec![
+        g(0.0, 0.0),
+        g(200.0, 0.0),
+        g(200.0, 150.0),
+        g(140.0, 150.0),
+        g(140.0, 50.0),
+        g(60.0, 50.0),
+        g(60.0, 150.0),
+        g(0.0, 150.0),
+    ];
+    let center = g(100.0, 100.0);
+    for angle in [90.0, 60.0] {
+        let opts = SurveyOptions {
+            grid_angle: angle,
+            spacing: 20.0,
+            ..SurveyOptions::default()
+        };
+        let res = plan_survey(&polygon, &[Obstacle::circle(center, 15.0, "Mast")], &opts);
+        assert!(res.ok && res.obstacle_avoidance_active, "{}", res.error);
+        let coords: Vec<GeoPoint> = res.waypoints.iter().map(|w| w.coord).collect();
+        assert_all_segments_clear_circle(&coords, center, 15.0, 1.95);
+    }
+}
+
+#[test]
+fn battery_legs_keep_clear_or_the_split_fails() {
+    let proj = LocalProjection::new(GeoPoint::new(39.0, 35.0));
+    let g = |x: f64, y: f64| proj.to_geo(Point2D::new(x, y));
+    let polygon = vec![g(0.0, 0.0), g(300.0, 0.0), g(300.0, 300.0), g(0.0, 300.0)];
+    let center = g(150.0, 150.0);
+    let home = g(-20.0, -20.0);
+    let obstacles = [Obstacle::circle(center, 40.0, "Mast")];
+    for angle in [10.0, 30.0] {
+        let opts = SurveyOptions {
+            grid_angle: angle,
+            spacing: 20.0,
+            speed: 5.0,
+            home_position: Some(home),
+            route_approach: true,
+            route_return: true,
+            ..SurveyOptions::default()
+        };
+        let res = plan_survey(&polygon, &obstacles, &opts);
+        for minutes in 5..=25 {
+            let split = split_mission_by_battery(
+                &res,
+                &polygon,
+                &obstacles,
+                &opts,
+                minutes as f64 * 60.0,
+                20.0,
+            );
+            assert!(split.ok);
+            for part in &split.missions {
+                let mut path = vec![home];
+                path.extend(part.waypoints.iter().map(|w| w.coord));
+                path.push(home);
+                assert_all_segments_clear_circle(&path, center, 40.0, 1.8);
+            }
+        }
+    }
+    let blocked = SurveyOptions {
+        spacing: 20.0,
+        home_position: Some(center),
+        ..SurveyOptions::default()
+    };
+    let res = plan_survey(&polygon, &obstacles, &blocked);
+    let split = split_mission_by_battery(&res, &polygon, &obstacles, &blocked, 900.0, 20.0);
+    assert!(res.ok && !split.ok && split.missions.is_empty());
+}

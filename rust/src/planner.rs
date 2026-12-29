@@ -796,6 +796,19 @@ fn optimize_transects_for_shortest_distance(
     }
 }
 
+/// On a concave field the base route also crosses the notches, which lie outside the flight area.
+fn route_crosses(transects: &[Vec<TransectPoint>], area: &Area2D, proj: &LocalProjection) -> bool {
+    let checker = SurveyPathPlanner::new(area.clone());
+    let points: Vec<Point2D> = transects
+        .iter()
+        .flatten()
+        .map(|tp| proj.to_local(tp.coord))
+        .collect();
+    points
+        .windows(2)
+        .any(|leg| !checker.clip(Line2D::new(leg[0], leg[1])).is_empty())
+}
+
 fn build_exclusion_areas(
     obstacles: &[Obstacle],
     proj: &LocalProjection,
@@ -1139,7 +1152,10 @@ fn plan_survey_single(
     let mut unoptimized_distance = None::<f64>;
 
     // Phase 2: Clip transects & connect segments via Visibility Graph + Dijkstra + bounded 2-opt
-    if !transects.is_empty() && !obstacle_area.is_empty() && obstacle_area.intersects(&flight_area) {
+    if !transects.is_empty()
+        && !obstacle_area.is_empty()
+        && (obstacle_area.intersects(&flight_area) || route_crosses(&transects, &obstacle_area, &proj))
+    {
         obstacle_avoidance_active = true;
         let coverage_area = survey_area.subtracted(&obstacle_area);
         let routing_area = flight_area.subtracted(&obstacle_area);
@@ -1981,8 +1997,7 @@ pub fn optimize_survey(
             if bs.total_distance + 1e-4 < rs.total_distance {
                 best_angle = normalize_optimal_angle(options.grid_angle);
                 best_entry = default_entry;
-                best_opts = base_single_opts;
-                best_opts.grid_angle = best_angle as f64;
+                best_opts = base_single_opts; // the exact angle of this result, not the rounded one
                 best_res = baseline;
             }
         }
@@ -2163,46 +2178,16 @@ fn build_swap_obstacle_planner(
     obstacles: &[Obstacle],
     home_coord: GeoPoint,
     extra_coords: &[GeoPoint],
-    clearance: f64,
+    options: &SurveyOptions,
 ) -> Option<SwapObstacleContext> {
-    let valid_obs: Vec<&Obstacle> = obstacles.iter().filter(|o| !o.is_inclusion()).collect();
-    if valid_obs.is_empty() || survey_polygon.len() < 3 {
+    if obstacles.iter().all(|o| o.is_inclusion()) || survey_polygon.len() < 3 {
         return None;
     }
     let proj = LocalProjection::new(survey_polygon[0]);
-    let margin = clearance.max(0.0) + ROUTING_TOLERANCE;
-    let mut expanded = Vec::new();
-
-    for obs in valid_obs {
-        match obs {
-            Obstacle::Polygon(p) if p.vertices.len() >= 3 => {
-                let pts: Vec<Point2D> = p.vertices.iter().map(|&c| proj.to_local(c)).collect();
-                let poly = Area2D::from_polygon(&pts);
-                if !poly.is_empty() {
-                    expanded.push(poly.expanded(margin, 10.0));
-                }
-            }
-            Obstacle::Circle(c) if c.radius > 0.0 => {
-                let c_loc = proj.to_local(c.center);
-                let r = c.radius + margin;
-                let step = 2.0 * PI / CIRCLE_SIDES as f64;
-                let outer_r = r / (step * 0.5).cos();
-                let oct_pts: Vec<Point2D> = (0..CIRCLE_SIDES)
-                    .map(|i| {
-                        let ang = (i as f64 + 0.5) * step;
-                        Point2D::new(c_loc.x + outer_r * ang.cos(), c_loc.y + outer_r * ang.sin())
-                    })
-                    .collect();
-                let poly = Area2D::from_polygon(&oct_pts);
-                if !poly.is_empty() {
-                    expanded.push(poly);
-                }
-            }
-            _ => {}
-        }
-    }
-
-    let obstacle_area = Area2D::union_all(&expanded);
+    // Use the same buffers as plan_survey, or a transect end could lie inside one of them.
+    let margin = options.clearance.max(0.0) + ROUTING_TOLERANCE;
+    let obstacle_area =
+        build_exclusion_areas(obstacles, &proj, options.grid_angle, options.clearance);
     let ob = obstacle_area.bounding_rect()?;
     let (mut min_x, mut min_y, mut max_x, mut max_y) = (ob.min_x, ob.min_y, ob.max_x, ob.max_y);
     for &c in survey_polygon
@@ -2229,6 +2214,7 @@ fn build_swap_obstacle_planner(
     })
 }
 
+/// Returns an empty path when no safe one exists.
 fn route_between_coords(
     swap_ctx: &mut Option<SwapObstacleContext>,
     from_coord: GeoPoint,
@@ -2241,9 +2227,7 @@ fn route_between_coords(
         let path = ctx
             .planner
             .shortest_path(ctx.proj.to_local(from_coord), ctx.proj.to_local(to_coord));
-        if path.len() >= 2 {
-            return path.into_iter().map(|p| ctx.proj.to_geo(p)).collect();
-        }
+        return path.into_iter().map(|p| ctx.proj.to_geo(p)).collect();
     }
     vec![from_coord, to_coord]
 }
@@ -2288,7 +2272,7 @@ pub fn split_mission_by_battery(
         obstacles,
         home,
         &sample_coords,
-        options.clearance,
+        options,
     );
 
     let mut raw_transects = result.transects.clone();
@@ -2413,6 +2397,20 @@ pub fn split_mission_by_battery(
     }
 
     let total_batteries = groups.len();
+    let no_safe_leg = groups.iter().enumerate().any(|(i, grp)| {
+        ((use_home_legs || i > 0) && grp.approach.is_empty())
+            || ((use_home_legs || i + 1 < total_batteries) && grp.ret.is_empty())
+    });
+    if no_safe_leg {
+        return BatterySplitResult {
+            ok: false,
+            battery_count: 0,
+            max_flight_time_sec: max_sec,
+            reserve_percent: res_pct,
+            usable_time_sec: usable_sec,
+            missions: Vec::new(),
+        };
+    }
     let mut missions = Vec::with_capacity(total_batteries);
 
     for (g_idx, grp) in groups.into_iter().enumerate() {

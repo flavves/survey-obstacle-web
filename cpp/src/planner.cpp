@@ -321,6 +321,25 @@ void optimize_transects_for_shortest_distance(
     }
 }
 
+// On a concave field the base route also crosses the notches, which lie outside the flight area.
+bool route_crosses(
+    const std::vector<std::vector<TransectPoint>>& transects,
+    const Area2D& area,
+    const LocalProjection& proj) {
+    const SurveyPathPlanner checker(area);
+    std::optional<Point2D> previous;
+    for (const auto& transect : transects) {
+        for (const auto& tp : transect) {
+            const Point2D point = proj.to_local(tp.coord);
+            if (previous.has_value() && !checker.clip({*previous, point}).empty()) {
+                return true;
+            }
+            previous = point;
+        }
+    }
+    return false;
+}
+
 Area2D build_exclusion_areas(
     const std::vector<Obstacle>& obstacles,
     const LocalProjection& proj,
@@ -640,7 +659,8 @@ PlanResult plan_survey_single(
     std::optional<double> unoptimized_distance = std::nullopt;
 
     // Phase 2: Clip transects & connect segments via Visibility Graph + Dijkstra + bounded 2-opt
-    if (!transects.empty() && !obstacle_area.is_empty() && obstacle_area.intersects(flight_area)) {
+    if (!transects.empty() && !obstacle_area.is_empty() &&
+        (obstacle_area.intersects(flight_area) || route_crosses(transects, obstacle_area, proj))) {
         obstacle_avoidance_active = true;
         const Area2D coverage_area = adjusted.area.subtracted(obstacle_area);
         const Area2D routing_area = flight_area.subtracted(obstacle_area);
@@ -1156,7 +1176,7 @@ std::optional<SwapObstacleContext> build_swap_obstacle_planner(
     const std::vector<Obstacle>& obstacles,
     const GeoPoint& home_coord,
     const std::vector<GeoPoint>& extra_coords,
-    double clearance) {
+    const SurveyOptions& options) {
     std::vector<Obstacle> valid_obs;
     for (const auto& o : obstacles) {
         if (!obstacle_is_inclusion(o)) {
@@ -1168,43 +1188,9 @@ std::optional<SwapObstacleContext> build_swap_obstacle_planner(
     }
 
     LocalProjection proj(survey_polygon[0]);
-    const double margin = std::max(0.0, clearance) + kRoutingTolerance;
-    std::vector<Area2D> expanded;
-
-    for (const auto& obs : valid_obs) {
-        if (const auto* poly_obs = std::get_if<PolygonObstacle>(&obs)) {
-            if (poly_obs->vertices.size() >= 3) {
-                std::vector<Point2D> pts;
-                pts.reserve(poly_obs->vertices.size());
-                for (const auto& c : poly_obs->vertices) {
-                    pts.push_back(proj.to_local(c));
-                }
-                const Area2D poly = Area2D::from_polygon(pts);
-                if (!poly.is_empty()) {
-                    expanded.push_back(poly.expanded(margin, 10.0));
-                }
-            }
-        } else if (const auto* circ_obs = std::get_if<CircleObstacle>(&obs)) {
-            if (circ_obs->radius > 0.0) {
-                const Point2D c_loc = proj.to_local(circ_obs->center);
-                const double r = circ_obs->radius + margin;
-                const double step = (2.0 * std::numbers::pi) / kCircleSides;
-                const double outer_r = r / std::cos(step * 0.5);
-                std::vector<Point2D> oct_pts;
-                oct_pts.reserve(kCircleSides);
-                for (int i = 0; i < kCircleSides; ++i) {
-                    const double ang = (static_cast<double>(i) + 0.5) * step;
-                    oct_pts.push_back({c_loc.x + outer_r * std::cos(ang), c_loc.y + outer_r * std::sin(ang)});
-                }
-                const Area2D poly = Area2D::from_polygon(oct_pts);
-                if (!poly.is_empty()) {
-                    expanded.push_back(poly);
-                }
-            }
-        }
-    }
-
-    const Area2D obstacle_area = Area2D::union_all(expanded);
+    // Use the same buffers as plan_survey, or a transect end could lie inside one of them.
+    const double margin = std::max(0.0, options.clearance) + kRoutingTolerance;
+    const Area2D obstacle_area = build_exclusion_areas(valid_obs, proj, options.grid_angle, options.clearance);
     if (obstacle_area.is_empty()) {
         return std::nullopt;
     }
@@ -1238,6 +1224,7 @@ std::optional<SwapObstacleContext> build_swap_obstacle_planner(
     return SwapObstacleContext{proj, SurveyPathPlanner(free_area)};
 }
 
+// Returns an empty path when no safe one exists.
 std::vector<GeoPoint> route_between_coords(
     std::optional<SwapObstacleContext>& swap_ctx,
     const GeoPoint& from_coord,
@@ -1248,14 +1235,12 @@ std::vector<GeoPoint> route_between_coords(
     if (swap_ctx.has_value()) {
         const auto path = swap_ctx->planner.shortest_path(
             swap_ctx->proj.to_local(from_coord), swap_ctx->proj.to_local(to_coord));
-        if (path.size() >= 2) {
-            std::vector<GeoPoint> out;
-            out.reserve(path.size());
-            for (const auto& p : path) {
-                out.push_back(swap_ctx->proj.to_geo(p));
-            }
-            return out;
+        std::vector<GeoPoint> out;
+        out.reserve(path.size());
+        for (const auto& p : path) {
+            out.push_back(swap_ctx->proj.to_geo(p));
         }
+        return out;
     }
     return {from_coord, to_coord};
 }
@@ -1847,8 +1832,7 @@ OptimizationResult optimize_survey(
         baseline.stats->total_distance + 1e-4 < best_res.stats->total_distance) {
         best_angle = normalize_optimal_angle(options.grid_angle);
         best_entry = default_entry;
-        best_opts = base_single_opts;
-        best_opts.grid_angle = static_cast<double>(best_angle);
+        best_opts = base_single_opts;  // the exact angle of this result, not the rounded one
         best_res = baseline;
     }
 
@@ -1984,7 +1968,7 @@ BatterySplitResult split_mission_by_battery(
     for (const auto& w : result.waypoints) {
         sample_coords.push_back(w.coord);
     }
-    auto swap_ctx = build_swap_obstacle_planner(survey_polygon, obstacles, home, sample_coords, options.clearance);
+    auto swap_ctx = build_swap_obstacle_planner(survey_polygon, obstacles, home, sample_coords, options);
 
     auto raw_transects = result.transects;
     if (result.approach_points.size() > 2) {
@@ -2095,6 +2079,13 @@ BatterySplitResult split_mission_by_battery(
     }
 
     const size_t total_batteries = groups.size();
+    for (size_t i = 0; i < total_batteries; ++i) {
+        if (((use_home_legs || i > 0) && groups[i].approach.empty()) ||
+            ((use_home_legs || i + 1 < total_batteries) && groups[i].ret.empty())) {
+            out.ok = false;
+            return out;
+        }
+    }
     out.missions.reserve(total_batteries);
 
     for (size_t g_idx = 0; g_idx < total_batteries; ++g_idx) {

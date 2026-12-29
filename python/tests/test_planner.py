@@ -716,3 +716,40 @@ def test_shared_cases_match_the_javascript_version(line: str) -> None:
     assert result.ok == (expected > 0), f"{mode}: {result.error}"
     if expected > 0:
         assert result.stats.total_distance == pytest.approx(expected, abs=0.5), mode
+
+
+def test_obstacle_in_the_notch_of_a_concave_field_is_avoided() -> None:
+    proj = LocalProjection(GeoPoint(lat=39.0, lon=35.0))
+    corners = [(0, 0), (200, 0), (200, 150), (140, 150), (140, 50), (60, 50), (60, 150), (0, 150)]
+    polygon = [proj.to_geo((float(x), float(y))) for x, y in corners]
+    center = proj.to_geo((100.0, 100.0))
+    for angle in (90.0, 60.0):
+        opts = SurveyOptions(grid_angle=angle, spacing=20.0, clearance=2.0)
+        res = plan_survey(survey_polygon=polygon, obstacles=[CircleObstacle(center=center, radius=15.0)], options=opts)
+        assert res.ok and res.obstacle_avoidance_active
+        assert_all_segments_clear_circle([w.coord for w in res.waypoints], center, 15.0)
+
+
+def test_battery_legs_keep_clear_of_obstacles_or_the_split_fails() -> None:
+    proj = LocalProjection(GeoPoint(lat=39.0, lon=35.0))
+    polygon = [proj.to_geo(p) for p in ((0.0, 0.0), (300.0, 0.0), (300.0, 300.0), (0.0, 300.0))]
+    center = proj.to_geo((150.0, 150.0))
+    obstacles = [CircleObstacle(center=center, radius=40.0)]
+    home = proj.to_geo((-20.0, -20.0))
+    for angle in (10.0, 30.0):
+        opts = SurveyOptions(
+            grid_angle=angle, spacing=20.0, speed=5.0, home_position=home, route_approach=True, route_return=True
+        )
+        res = plan_survey(survey_polygon=polygon, obstacles=obstacles, options=opts)
+        for minutes in range(5, 26):
+            split = split_mission_by_battery(
+                res, survey_polygon=polygon, obstacles=obstacles, options=opts, max_flight_time_sec=minutes * 60.0
+            )
+            assert split.ok
+            for part in split.missions:
+                assert_all_segments_clear_circle([home, *(w.coord for w in part.waypoints), home], center, 40.0, 1.8)
+
+    blocked = SurveyOptions(spacing=20.0, home_position=center)
+    res = plan_survey(survey_polygon=polygon, obstacles=obstacles, options=blocked)
+    split = split_mission_by_battery(res, survey_polygon=polygon, obstacles=obstacles, options=blocked)
+    assert res.ok and not split.ok and not split.missions

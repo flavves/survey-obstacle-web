@@ -279,6 +279,9 @@ export interface BatteryMissionPart {
 
 export interface BatterySplitResult {
   ok: boolean;
+  /** Set when a battery has no safe path to or from Home. */
+  errorCode?: string;
+  error?: string;
   batteryCount: number;
   maxFlightTimeSec: number;
   reservePercent: number;

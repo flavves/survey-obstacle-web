@@ -1587,8 +1587,18 @@
     let transitionDistance = 0;
     let unoptimizedDistance = null;
 
+    // On a concave field the base route also crosses the notches, which lie outside the flight area.
+    const baseRouteBlocked = () => {
+      const checker = new SurveyPathPlanner(obstacleArea);
+      const points = transects.flat().map((p) => proj.toLocal(p.coord));
+      return points.some((p, i) => i > 0 && checker.clip({ p1: points[i - 1], p2: p }).length > 0);
+    };
+
     // Phase 2: _avoidObstacles()
-    if (clipAll || (transects.length > 0 && !obstacleArea.isEmpty() && obstacleArea.intersects(flightArea))) {
+    if (
+      clipAll ||
+      (transects.length > 0 && !obstacleArea.isEmpty() && (obstacleArea.intersects(flightArea) || baseRouteBlocked()))
+    ) {
       obstacleAvoidanceActive = !obstacleArea.isEmpty();
       const coverageArea = surveyArea.subtracted(obstacleArea);
       const routingArea = flightArea.subtracted(obstacleArea);
@@ -2217,7 +2227,7 @@
       best = {
         angle: normalizeOptimalAngle(baseOpts.gridAngle),
         entryPoint: defaultEntry,
-        options: { ...baseOpts, gridAngle: normalizeOptimalAngle(baseOpts.gridAngle) },
+        options: baseOpts, // the exact angle of this result, not the rounded one
         result: baseline,
       };
     }
@@ -3176,32 +3186,15 @@
     return total;
   }
 
-  function buildSwapObstaclePlanner(surveyPolygon, obstacles, homeCoord, extraCoords, clearance) {
+  function buildSwapObstaclePlanner(surveyPolygon, obstacles, homeCoord, extraCoords, options) {
     const validObs = (obstacles || []).filter((o) => !o.inclusion);
     if (!validObs.length || !surveyPolygon || surveyPolygon.length < 3) return null;
     const origin = surveyPolygon[0];
     const proj = makeLocalProjection(origin);
-    let obstacleArea = new Area2D([]);
-    const margin = Math.max(0, Number(clearance) || DEFAULT_OBSTACLE_CLEARANCE) + ROUTING_TOLERANCE;
-    for (const obs of validObs) {
-      if (obs.type === 'polygon' && obs.vertices && obs.vertices.length >= 3) {
-        const area = Area2D.fromPolygon(obs.vertices.map((c) => proj.toLocal(c)));
-        if (!area.isEmpty()) obstacleArea = obstacleArea.united(area.expanded(margin));
-      } else if (obs.type === 'circle' && obs.center && Number(obs.radius) > 0) {
-        const cLocal = proj.toLocal(obs.center);
-        const r = Number(obs.radius) + margin;
-        const oct = [];
-        const step = (2 * Math.PI) / CIRCLE_SIDES;
-        const cosHalf = Math.cos(step / 2);
-        const outerR = r / cosHalf;
-        for (let i = 0; i < CIRCLE_SIDES; ++i) {
-          const ang = (i + 0.5) * step;
-          oct.push({ x: cLocal.x + outerR * Math.cos(ang), y: cLocal.y + outerR * Math.sin(ang) });
-        }
-        const area = Area2D.fromPolygon(oct);
-        if (!area.isEmpty()) obstacleArea = obstacleArea.united(area);
-      }
-    }
+    // Use the same buffers as planSurvey, or a transect end could lie inside one of them.
+    const clearance = Math.max(0, Number(options.clearance ?? DEFAULT_OBSTACLE_CLEARANCE));
+    const margin = clearance + ROUTING_TOLERANCE;
+    const obstacleArea = buildExclusionAreas(validObs, proj, Number(options.gridAngle) || 0, clearance);
     if (obstacleArea.isEmpty()) return null;
 
     const bounds = obstacleArea.boundingRect();
@@ -3224,12 +3217,13 @@
     return { proj, planner };
   }
 
+  // Returns an empty path when no safe one exists.
   function routeBetweenCoords(swapCtx, fromCoord, toCoord) {
     if (!fromCoord || !toCoord) return [];
     if (geoDistance(fromCoord, toCoord) < 0.25) return [fromCoord, toCoord];
     if (swapCtx) {
       const path = swapCtx.planner.shortestPath(swapCtx.proj.toLocal(fromCoord), swapCtx.proj.toLocal(toCoord));
-      if (path.length >= 2) return path.map((p) => swapCtx.proj.toGeo(p));
+      return path.map((p) => swapCtx.proj.toGeo(p));
     }
     return [fromCoord, toCoord];
   }
@@ -3265,7 +3259,7 @@
     const useHomeLegs = Boolean(options.homePosition);
 
     const sampleCoords = result.waypoints.map((w) => w.coord);
-    const swapCtx = buildSwapObstaclePlanner(surveyPolygon, obstacles, home, sampleCoords, options.clearance);
+    const swapCtx = buildSwapObstaclePlanner(surveyPolygon, obstacles, home, sampleCoords, options);
 
     // Strip any outer Home approach/departure interior nodes that planSurvey prepended/appended
     const rawTransects = result.transects.map((tr) => tr.slice());
@@ -3365,6 +3359,15 @@
     }
 
     const totalBatteries = groups.length;
+    const noSafeLeg = groups.some(
+      (grp, i) =>
+        ((useHomeLegs || i > 0) && grp.approachPath.length === 0) ||
+        ((useHomeLegs || i < totalBatteries - 1) && grp.returnPath.length === 0)
+    );
+    if (noSafeLeg) {
+      return { ok: false, errorCode: 'noTransitionPath', error: getLangPack(options.lang).noTransitionPath,
+        batteryCount: 0, maxFlightTimeSec: maxSec, reservePercent: resPct, usableTimeSec: usableSec, missions: [] };
+    }
     const missions = groups.map((grp, gIdx) => {
       const transects = [];
       const waypoints = [];

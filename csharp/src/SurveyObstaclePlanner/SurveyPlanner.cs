@@ -725,6 +725,18 @@ namespace SurveyObstaclePlanner
             }
         }
 
+        // On a concave field the base route also crosses the notches, which lie outside the flight area.
+        private static bool RouteCrosses(List<List<TransectPoint>> transects, Area2D area, LocalProjection proj)
+        {
+            var checker = new SurveyPathPlanner(area);
+            List<Point2D> points = transects.SelectMany(t => t).Select(tp => proj.ToLocal(tp.Coord)).ToList();
+            for (int i = 1; i < points.Count; i++)
+            {
+                if (checker.Clip(new Line2D(points[i - 1], points[i])).Count > 0) return true;
+            }
+            return false;
+        }
+
         private static Area2D BuildExclusionAreas(
             IReadOnlyList<Obstacle> obstacles, LocalProjection proj, double gridAngleDeg, double clearance)
         {
@@ -979,7 +991,8 @@ namespace SurveyObstaclePlanner
             double transitionDistance = 0.0;
             double? unoptimizedDistance = null;
 
-            if (transects.Count > 0 && !obstacleArea.IsEmpty && obstacleArea.Intersects(flightArea))
+            if (transects.Count > 0 && !obstacleArea.IsEmpty &&
+                (obstacleArea.Intersects(flightArea) || RouteCrosses(transects, obstacleArea, proj)))
             {
                 obstacleAvoidanceActive = true;
                 Area2D coverageArea = surveyArea.Subtracted(obstacleArea);
@@ -1597,8 +1610,7 @@ namespace SurveyObstaclePlanner
             {
                 bestAngle = NormalizeOptimalAngle(opts.GridAngle);
                 bestEntry = defaultEntry;
-                bestOpts = baseSingleOpts.Clone();
-                bestOpts.GridAngle = bestAngle;
+                bestOpts = baseSingleOpts.Clone(); // the exact angle of this result, not the rounded one
                 bestRes = baseline;
             }
 
@@ -1698,40 +1710,15 @@ namespace SurveyObstaclePlanner
             IReadOnlyList<Obstacle> obstacles,
             GeoPoint homeCoord,
             IReadOnlyList<GeoPoint> extraCoords,
-            double clearance)
+            SurveyOptions options)
         {
             List<Obstacle> validObs = obstacles.Where(o => !o.Inclusion).ToList();
             if (validObs.Count == 0 || surveyPolygon.Count < 3) return null;
 
             var proj = new LocalProjection(surveyPolygon[0]);
-            double margin = Math.Max(0.0, clearance) + PlannerConstants.RoutingTolerance;
-            var expanded = new List<Area2D>();
-
-            foreach (Obstacle obs in validObs)
-            {
-                if (obs is PolygonObstacle p && p.Vertices.Count >= 3)
-                {
-                    Area2D poly = Area2D.FromPolygon(p.Vertices.Select(proj.ToLocal).ToList());
-                    if (!poly.IsEmpty) expanded.Add(poly.Expanded(margin, 10.0));
-                }
-                else if (obs is CircleObstacle c && c.Radius > 0.0)
-                {
-                    Point2D cLoc = proj.ToLocal(c.Center);
-                    double r = c.Radius + margin;
-                    double step = 2.0 * Math.PI / PlannerConstants.CircleSides;
-                    double outerR = r / Math.Cos(step * 0.5);
-                    var octPts = new List<Point2D>(PlannerConstants.CircleSides);
-                    for (int i = 0; i < PlannerConstants.CircleSides; i++)
-                    {
-                        double ang = (i + 0.5) * step;
-                        octPts.Add(new Point2D(cLoc.X + outerR * Math.Cos(ang), cLoc.Y + outerR * Math.Sin(ang)));
-                    }
-                    Area2D poly = Area2D.FromPolygon(octPts);
-                    if (!poly.IsEmpty) expanded.Add(poly);
-                }
-            }
-
-            Area2D obstacleArea = Area2D.UnionAll(expanded);
+            // Use the same buffers as PlanSurvey, or a transect end could lie inside one of them.
+            double margin = Math.Max(0.0, options.Clearance) + PlannerConstants.RoutingTolerance;
+            Area2D obstacleArea = BuildExclusionAreas(validObs, proj, options.GridAngle, options.Clearance);
             Bounds2D? ob = obstacleArea.BoundingRect();
             if (!ob.HasValue) return null;
 
@@ -1753,13 +1740,14 @@ namespace SurveyObstaclePlanner
             return freeArea.IsEmpty ? null : new SwapContext(proj, new SurveyPathPlanner(freeArea));
         }
 
+        // Returns an empty path when no safe one exists.
         private static List<GeoPoint> RouteBetweenCoords(SwapContext? swapCtx, GeoPoint fromCoord, GeoPoint toCoord)
         {
             if (GeoMath.Distance(fromCoord, toCoord) < 0.25) return new List<GeoPoint> { fromCoord, toCoord };
             if (swapCtx != null)
             {
                 List<Point2D> path = swapCtx.Planner.ShortestPath(swapCtx.Proj.ToLocal(fromCoord), swapCtx.Proj.ToLocal(toCoord));
-                if (path.Count >= 2) return path.Select(swapCtx.Proj.ToGeo).ToList();
+                return path.Select(swapCtx.Proj.ToGeo).ToList();
             }
             return new List<GeoPoint> { fromCoord, toCoord };
         }
@@ -1807,7 +1795,7 @@ namespace SurveyObstaclePlanner
                 obstacles ?? Array.Empty<Obstacle>(),
                 home,
                 result.Waypoints.Select(w => w.Coord).ToList(),
-                opts.Clearance);
+                opts);
 
             List<List<TransectPoint>> rawTransects = result.Transects.Select(t => new List<TransectPoint>(t)).ToList();
             int intermediate = Math.Max(0, result.ApproachPoints.Count - 2);
@@ -1892,6 +1880,14 @@ namespace SurveyObstaclePlanner
             }
 
             int totalBatteries = groups.Count;
+            for (int i = 0; i < totalBatteries; i++)
+            {
+                if (((useHomeLegs || i > 0) && groups[i].Approach.Count == 0) ||
+                    ((useHomeLegs || i + 1 < totalBatteries) && groups[i].Ret.Count == 0))
+                {
+                    return outResult;
+                }
+            }
             for (int gIdx = 0; gIdx < totalBatteries; gIdx++)
             {
                 var grp = groups[gIdx];

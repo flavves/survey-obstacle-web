@@ -1230,7 +1230,7 @@
     const split = state.battery.splitResult;
     if (state.battery.enabled && split && !split.ok) {
       el.batterySummary.hidden = false;
-      el.batterySummary.textContent = t().batteryExceeded;
+      el.batterySummary.textContent = (state.battery.splitResult?.error || t().batteryExceeded);
       el.batteryChips.hidden = true;
       el.batteryChips.replaceChildren();
       return;
@@ -2228,12 +2228,12 @@
     const failedSplit = state.battery.enabled && !state.battery.splitResult?.ok;
     const disabled = !valid || !result || !result.ok || result.waypoints.length < 2 || failedSplit;
     if (failedSplit) {
-      checks.textContent = t().batteryExceeded;
+      checks.textContent = (state.battery.splitResult?.error || t().batteryExceeded);
       checks.dataset.level = 'error';
     }
     if (failedSplit && result?.ok) {
       el.errorBox.hidden = false;
-      el.errorBox.textContent = t().batteryExceeded;
+      el.errorBox.textContent = (state.battery.splitResult?.error || t().batteryExceeded);
     }
     el.btnExportPlan.textContent = state.battery.splitResult?.batteryCount > 1 && !getActiveBatteryPart()
       ? 'QGC .plan (ZIP)' : t().btnExportPlan;

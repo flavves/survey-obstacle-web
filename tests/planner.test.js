@@ -935,3 +935,66 @@ test('free endpoints fly the same lines on a route that is never longer', () => 
   }
   assert.ok(shorter > 0, 'free endpoints never helped');
 });
+
+test('an obstacle in the notch of a concave field is avoided', () => {
+  const proj = makeLocalProjection({ lat: 39, lon: 35 });
+  const g = (x, y) => proj.toGeo({ x, y });
+  const surveyPolygon = [g(0, 0), g(200, 0), g(200, 150), g(140, 150), g(140, 50), g(60, 50), g(60, 150), g(0, 150)];
+  const obstacles = [{ type: 'circle', center: g(100, 100), radius: 15 }];
+  for (const gridAngle of [90, 60]) {
+    const options = { gridAngle, spacing: 20, clearance: 2 };
+    const result = planSurvey({ surveyPolygon, obstacles, options });
+    assert.equal(result.ok, true);
+    assert.equal(result.obstacleAvoidanceActive, true);
+    assertAllSegmentsClearCircle(result.waypoints, obstacles[0].center, 15);
+    assert.deepEqual(planner.validateMission({ result, surveyPolygon, obstacles, options }).errors, []);
+  }
+  // An obstacle that the route does not reach changes nothing.
+  const far = planSurvey({ surveyPolygon, obstacles: [{ ...obstacles[0], center: g(100, 400) }], options: { gridAngle: 90 } });
+  assert.equal(far.obstacleAvoidanceActive, false);
+});
+
+test('battery legs keep clear of obstacles at any grid angle and clearance', () => {
+  const proj = makeLocalProjection({ lat: 39, lon: 35 });
+  const g = (x, y) => proj.toGeo({ x, y });
+  const surveyPolygon = [g(0, 0), g(300, 0), g(300, 300), g(0, 300)];
+  const circle = { type: 'circle', center: g(150, 150), radius: 40 };
+  const box = { type: 'polygon', vertices: [g(110, 110), g(190, 110), g(190, 190), g(110, 190)] };
+  const home = { homePosition: g(-20, -20), routeApproach: true, routeReturn: true };
+  for (const [obstacle, gridAngle, clearance] of [[circle, 10, 2], [circle, 30, 2], [circle, 30, 0], [box, 0, 0]]) {
+    const input = { surveyPolygon, obstacles: [obstacle], options: { gridAngle, clearance, spacing: 20, speed: 5, ...home } };
+    const result = planSurvey(input);
+    for (let minutes = 5; minutes <= 25; ++minutes) {
+      const split = planner.splitMissionByBattery({ ...input, result, maxFlightTimeSec: minutes * 60 });
+      assert.equal(split.ok, true);
+      for (const part of split.missions) {
+        assert.deepEqual(planner.validateMission({ ...input, result: part.result }).errors, []);
+      }
+    }
+  }
+});
+
+test('battery split fails when Home has no safe path instead of flying straight', () => {
+  const { origin, polygon } = makeSquareField();
+  const center = makeLocalProjection(origin).toGeo({ x: 50, y: -50 });
+  const input = { surveyPolygon: polygon, obstacles: [{ type: 'circle', center, radius: 15 }],
+    options: { spacing: 15, homePosition: center } };
+  const result = planSurvey(input);
+  assert.equal(result.ok, true);
+  const split = planner.splitMissionByBattery({ ...input, result });
+  assert.equal(split.ok, false);
+  assert.equal(split.errorCode, 'noTransitionPath');
+  assert.ok(split.error);
+  assert.deepEqual(split.missions, []);
+});
+
+test('optimizer returns the options that reproduce its result', () => {
+  const proj = makeLocalProjection({ lat: 39, lon: 35 });
+  const g = (x, y) => proj.toGeo({ x, y });
+  const turn = (12.4 * Math.PI) / 180;
+  const surveyPolygon = [[0, 0], [60, 0], [60, 300], [0, 300]].map(([x, y]) =>
+    g(x * Math.cos(turn) + y * Math.sin(turn), y * Math.cos(turn) - x * Math.sin(turn)));
+  const best = planner.findOptimalSurveyPlan({ surveyPolygon, options: { gridAngle: 12.4, spacing: 20 } });
+  const again = planSurvey({ surveyPolygon, options: best.bestOptions });
+  assert.equal(again.stats.totalDistance, best.result.stats.totalDistance);
+});

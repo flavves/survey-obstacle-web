@@ -73,6 +73,62 @@ namespace SurveyObstaclePlanner.Tests
             }
         }
 
+        [Theory]
+        [InlineData(90.0)]
+        [InlineData(60.0)]
+        public void ObstacleInTheNotchOfAConcaveField(double angle)
+        {
+            var proj = new LocalProjection(new GeoPoint(39.0, 35.0));
+            GeoPoint G(double x, double y) => proj.ToGeo(new Point2D(x, y));
+            var polygon = new List<GeoPoint>
+            {
+                G(0, 0), G(200, 0), G(200, 150), G(140, 150), G(140, 50), G(60, 50), G(60, 150), G(0, 150),
+            };
+            GeoPoint center = G(100, 100);
+            PlanResult res = SurveyPlanner.PlanSurvey(polygon, new Obstacle[] { new CircleObstacle(center, 15.0) },
+                new SurveyOptions { GridAngle = angle, Spacing = 20.0 });
+            Assert.True(res.Ok, res.Error);
+            Assert.True(res.ObstacleAvoidanceActive);
+            AssertAllSegmentsClearCircle(res.Waypoints.Select(w => w.Coord).ToList(), center, 15.0);
+        }
+
+        [Fact]
+        public void BatteryLegsKeepClearOrTheSplitFails()
+        {
+            var proj = new LocalProjection(new GeoPoint(39.0, 35.0));
+            GeoPoint G(double x, double y) => proj.ToGeo(new Point2D(x, y));
+            var polygon = new List<GeoPoint> { G(0, 0), G(300, 0), G(300, 300), G(0, 300) };
+            GeoPoint center = G(150, 150);
+            GeoPoint home = G(-20, -20);
+            var obstacles = new Obstacle[] { new CircleObstacle(center, 40.0) };
+            foreach (double angle in new[] { 10.0, 30.0 })
+            {
+                var options = new SurveyOptions
+                {
+                    GridAngle = angle, Spacing = 20.0, Speed = 5.0, HomePosition = home, RouteApproach = true, RouteReturn = true,
+                };
+                PlanResult res = SurveyPlanner.PlanSurvey(polygon, obstacles, options);
+                for (int minutes = 5; minutes <= 25; minutes++)
+                {
+                    BatterySplitResult split = SurveyPlanner.SplitMissionByBattery(res, polygon, obstacles, options, minutes * 60.0);
+                    Assert.True(split.Ok);
+                    foreach (BatteryMissionPart part in split.Missions)
+                    {
+                        var path = new List<GeoPoint> { home };
+                        path.AddRange(part.Waypoints.Select(w => w.Coord));
+                        path.Add(home);
+                        AssertAllSegmentsClearCircle(path, center, 40.0, 1.8);
+                    }
+                }
+            }
+            var blocked = new SurveyOptions { Spacing = 20.0, HomePosition = center };
+            PlanResult plan = SurveyPlanner.PlanSurvey(polygon, obstacles, blocked);
+            BatterySplitResult failed = SurveyPlanner.SplitMissionByBattery(plan, polygon, obstacles, blocked);
+            Assert.True(plan.Ok);
+            Assert.False(failed.Ok);
+            Assert.Empty(failed.Missions);
+        }
+
         [Fact]
         public void PolygonObstacleClearance()
         {

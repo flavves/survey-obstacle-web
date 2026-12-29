@@ -743,6 +743,17 @@ def _optimize_transects_for_shortest_distance(distance_coord: GeoPoint, transect
             t.reverse()
 
 
+def _route_crosses(
+    transects: Sequence[Sequence[tuple[GeoPoint, CoordType]]],
+    area: BaseGeometry,
+    proj: LocalProjection,
+) -> bool:
+    """On a concave field the base route also crosses the notches, which lie outside the flight area."""
+    checker = SurveyPathPlanner(area)
+    points = [proj.to_local(coord) for transect in transects for coord, _ in transect]
+    return any(checker.clip(leg) for leg in zip(points, points[1:]))
+
+
 def _build_exclusion_areas(
     obstacles: Sequence[Obstacle],
     proj: LocalProjection,
@@ -960,7 +971,11 @@ def _plan_survey_single(
     unoptimized_distance: float | None = None
 
     # Phase 2: Clip transects & connect segments via Visibility Graph + Dijkstra + bounded 2-opt
-    if transects and not obstacle_area.is_empty and obstacle_area.intersects(flight_area):
+    if (
+        transects
+        and not obstacle_area.is_empty
+        and (obstacle_area.intersects(flight_area) or _route_crosses(transects, obstacle_area, proj))
+    ):
         obstacle_avoidance_active = True
         coverage_area = _clean_polygonal(survey_area.difference(obstacle_area))
         routing_area = _clean_polygonal(flight_area.difference(obstacle_area))
@@ -1503,7 +1518,7 @@ def optimize_survey(
     ):
         best_angle = _normalize_optimal_angle(base_opts.grid_angle)
         best_entry = default_entry
-        best_opts = replace(base_single_opts, grid_angle=float(best_angle))
+        best_opts = base_single_opts  # the exact angle of this result, not the rounded one
         best_res = baseline
 
     best_dist = best_res.stats.total_distance if best_res.stats is not None else 0.0
@@ -1886,36 +1901,15 @@ def _build_swap_obstacle_planner(
     obstacles: Sequence[Obstacle],
     home_coord: GeoPoint,
     extra_coords: Sequence[GeoPoint],
-    clearance: float,
+    options: SurveyOptions,
 ) -> tuple[LocalProjection, SurveyPathPlanner] | None:
     valid_obs = [o for o in obstacles if not o.inclusion]
     if not valid_obs or len(survey_polygon) < 3:
         return None
     proj = LocalProjection(survey_polygon[0])
-    margin = max(0.0, float(clearance)) + ROUTING_TOLERANCE
-    expanded: list[BaseGeometry] = []
-    for obs in valid_obs:
-        if isinstance(obs, PolygonObstacle) and len(obs.vertices) >= 3:
-            pts = [proj.to_local(c) for c in obs.vertices]
-            poly = make_valid(Polygon([(p[0], p[1]) for p in pts]))
-            if not poly.is_empty:
-                expanded.append(make_valid(poly.buffer(margin, join_style="mitre", mitre_limit=10.0)))
-        elif isinstance(obs, CircleObstacle) and obs.radius > 0:
-            c_loc = proj.to_local(obs.center)
-            r = float(obs.radius) + margin
-            step = (2.0 * math.pi) / CIRCLE_SIDES
-            outer_r = r / math.cos(step / 2.0)
-            oct_pts = [
-                (c_loc[0] + outer_r * math.cos((i + 0.5) * step), c_loc[1] + outer_r * math.sin((i + 0.5) * step))
-                for i in range(CIRCLE_SIDES)
-            ]
-            poly = make_valid(Polygon(oct_pts))
-            if not poly.is_empty:
-                expanded.append(poly)
-
-    if not expanded:
-        return None
-    obstacle_area = make_valid(unary_union(expanded))
+    # Use the same buffers as plan_survey, or a transect end could lie inside one of them.
+    margin = max(0.0, float(options.clearance)) + ROUTING_TOLERANCE
+    obstacle_area = _build_exclusion_areas(valid_obs, proj, options.grid_angle, options.clearance)
     if obstacle_area.is_empty:
         return None
 
@@ -1940,13 +1934,13 @@ def _route_between_coords(
     from_coord: GeoPoint,
     to_coord: GeoPoint,
 ) -> list[GeoPoint]:
+    """Return an empty path when no safe one exists."""
     if geo_distance(from_coord, to_coord) < 0.25:
         return [from_coord, to_coord]
     if swap_ctx is not None:
         proj, planner = swap_ctx
         path = planner.shortest_path(proj.to_local(from_coord), proj.to_local(to_coord))
-        if len(path) >= 2:
-            return [proj.to_geo(p) for p in path]
+        return [proj.to_geo(p) for p in path]
     return [from_coord, to_coord]
 
 
@@ -1983,7 +1977,7 @@ def split_mission_by_battery(
     use_home_legs = opts.home_position is not None
 
     sample_coords = [w.coord for w in result.waypoints]
-    swap_ctx = _build_swap_obstacle_planner(survey_polygon, obstacles, home, sample_coords, opts.clearance)
+    swap_ctx = _build_swap_obstacle_planner(survey_polygon, obstacles, home, sample_coords, opts)
 
     raw_transects = [list(tr) for tr in result.transects]
     # Home and entry are endpoints. Only intermediate nodes were prepended.
@@ -2066,6 +2060,19 @@ def split_mission_by_battery(
         )
 
     total_batteries = len(groups)
+    if any(
+        ((use_home_legs or i > 0) and not grp["approach"])
+        or ((use_home_legs or i < total_batteries - 1) and not grp["ret"])
+        for i, grp in enumerate(groups)
+    ):
+        return BatterySplitResult(
+            ok=False,
+            battery_count=0,
+            max_flight_time_sec=max_sec,
+            reserve_percent=res_pct,
+            usable_time_sec=usable_sec,
+            missions=[],
+        )
     missions: list[BatteryMissionPart] = []
 
     for g_idx, grp in enumerate(groups):

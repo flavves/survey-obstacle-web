@@ -62,7 +62,7 @@ The first sum does not depend on $\pi$ or $\delta$, so reordering only changes t
 PLAN(P, O, θ, s, c, τ):
     K ← union of buffered obstacles
     T ← survey grid over P at angle θ, spacing s, in back-and-forth order
-    if K does not intersect P ⊕ τ:
+    if K intersects neither P ⊕ τ nor any line or connection of T:
         return T
     C ← P \ K
     F ← (P ⊕ τ) \ K
